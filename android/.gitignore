@@ -1,0 +1,14 @@
+.gradle/
+build/
+app/build/
+local.properties
+*.apk
+dist/
+debug.keystore
+.idea/
+.DS_Store
+.sdk-root
+.android-sdk/
+__pycache__/
+*.pyc
+tools/.source-health-cache.json

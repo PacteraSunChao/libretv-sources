@@ -1,0 +1,21 @@
+{
+  "abi": "arm64-v8a",
+  "nodeVersion": "24.22.2-1",
+  "nodeLib": "libnode.so",
+  "libs": [
+    "libnode.so",
+    "libc++_shared.so",
+    "libcares.so",
+    "libsqlite3.so",
+    "libz.so",
+    "libcrypto.so",
+    "libssl.so",
+    "libicui18n.so",
+    "libicuuc.so",
+    "libicudata.so"
+  ],
+  "runtimeArchive": "libretv-standalone.bin",
+  "runtimeSha256": "442e66f6176a2e9f03e8836ac730301bafee23dc95c6131f957fe52cf6e9ab01",
+  "defaultPort": 8899,
+  "note": "LibreTV 2.24.1 standalone + runtime extracted from release APK"
+}
