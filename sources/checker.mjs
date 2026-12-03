@@ -460,7 +460,7 @@ function buildOutputs(results, liveResults = []) {
       if (r.epg) item.epg = r.epg;
       return item;
     }),
-    notice: `配置每日 08:30 自动更新；如当前地址失效，可依次尝试：${ACCEL_PREFIX.slice(0, -1)} / gh-proxy.com / cdn.jsdelivr.net 加速的同一仓库路径`,
+    notice: `配置每日北京时间 00:00 自动更新；如当前地址失效，可依次尝试：${ACCEL_PREFIX.slice(0, -1)} / gh-proxy.com / cdn.jsdelivr.net 加速的同一仓库路径`,
   };
 
   // LibreTV 数据源订阅（SourceList v2）：可直接给「数据源订阅」使用

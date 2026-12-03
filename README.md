@@ -21,7 +21,7 @@ https://ghfast.top/https://raw.githubusercontent.com/PacteraSunChao/libretv-sour
 ## 自动更新
 
 - Workflow：**Daily Source Check**（唯一 Actions）
-- 每天 UTC 00:30（约北京时间 08:30），也可手动 Run workflow
+- 每天**北京时间 00:00**（UTC 16:00），也可手动 Run workflow
 
 | 文件 | 说明 |
 |---|---|
