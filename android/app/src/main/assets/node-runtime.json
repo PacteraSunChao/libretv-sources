@@ -15,7 +15,7 @@
     "libicudata.so"
   ],
   "runtimeArchive": "libretv-standalone.bin",
-  "runtimeSha256": "442e66f6176a2e9f03e8836ac730301bafee23dc95c6131f957fe52cf6e9ab01",
+  "runtimeSha256": "26a79002f3ef072e304b50cf97ab668f13cd79ad49c38e5d213ddbc2eecdf8a4",
   "defaultPort": 8899,
-  "note": "LibreTV 2.24.1 standalone + runtime extracted from release APK"
+  "note": "built from web/ via scripts/build-web-to-android.sh"
 }

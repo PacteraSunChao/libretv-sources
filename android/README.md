@@ -2,17 +2,24 @@
 
 本目录是可打包 APK 的 Android 工程（内置 Node 运行时 + LibreTV standalone）。
 
-默认订阅本仓库根目录每日测活产物：
+壳层为**全屏 WebView**：日志 / 设置 / 沉浸等原生面板已移除，UI 由 `../web` 影视化前端提供。
+
+默认订阅本仓库根目录每日测活产物（静默同步，无源管理页）：
 
 ```text
 https://cdn.jsdelivr.net/gh/PacteraSunChao/libretv-sources@main/a.json
 ```
+
+`assets/default-sources.json` 默认为空数组，首启靠 `DEFAULT_SUBSCRIPTIONS` 拉 `a.json`。
 
 ## 构建
 
 需要 JDK 17、Android SDK 34、Gradle 8.6。
 
 ```bash
+# 可选：改完 web/ 后重打 standalone 进 assets
+../scripts/build-web-to-android.sh
+
 cd android
 ./prepare-tools.sh   # 首次：准备工具链
 ./build-apk.sh       # 产出 dist/LibreTV-*-debug.apk
@@ -24,4 +31,5 @@ cd android
 
 - 包名：`com.libretv.client`
 - 仅 arm64-v8a
+- Phone + Pad 响应式；配色为深色影院风（琥珀金强调）
 - `jniLibs/` 与 `libretv-standalone.bin` 为构建期运行时，已随仓库提供
