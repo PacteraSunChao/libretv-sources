@@ -53,7 +53,6 @@ export interface SegmentMetaEntry {
   lastAccess: number;
 }
 
-
 export const db = new Dexie('libretv') as Dexie & {
   history: EntityTable<HistoryEntry, 'id'>;
   progress: EntityTable<ProgressEntry, 'key'>;
@@ -227,7 +226,20 @@ export async function importConfig(content: string): Promise<void> {
     // 关键：先 flush 节流缓冲中的旧状态再写导入配置，否则缓冲会在
     // 之后 flush 时用导入前的旧状态覆盖刚写入的配置（导入静默丢失）
     flushPendingPersist();
-    localStorage.setItem(PERSIST_KEY, data[PERSIST_KEY]);
+    // 订阅 URL 不可通过配置导入注入：剥离 subscriptions / envSubsSeen，
+    // 由启动时 DEFAULT_SUBSCRIPTIONS（仅 a.json）重新同步。
+    let persistRaw = data[PERSIST_KEY];
+    try {
+      const snap = JSON.parse(persistRaw) as { state?: Record<string, unknown>; version?: number };
+      if (snap.state && typeof snap.state === 'object') {
+        delete snap.state.subscriptions;
+        delete snap.state.envSubsSeen;
+        persistRaw = JSON.stringify(snap);
+      }
+    } catch {
+      /* 解析失败则原样写入，migrate/prune 仍会收敛 */
+    }
+    localStorage.setItem(PERSIST_KEY, persistRaw);
   }
 
   if (typeof data['viewingHistory'] === 'string') {
