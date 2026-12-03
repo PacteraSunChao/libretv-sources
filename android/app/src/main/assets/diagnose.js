@@ -43,7 +43,7 @@
           var q = JSON.parse(localStorage.getItem('libretv-settings') || 'null');
           n = q && q.state && Array.isArray(q.state.customAPIs) ? q.state.customAPIs.length : 0;
         } catch (e) { }
-        push('【源】网页本地源 ' + n + ' 条；服务端没有预置源，请配置 DEFAULT_SOURCES');
+        push('【源】网页本地源 ' + n + ' 条；服务端无预置源（源应来自订阅同步）');
         finish();
         return null;
       }

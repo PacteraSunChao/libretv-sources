@@ -4,13 +4,14 @@
 
 壳层为**全屏 WebView**：日志 / 设置 / 沉浸等原生面板已移除，UI 由 `../web` 影视化前端提供。
 
-默认订阅本仓库根目录每日测活产物（静默同步，无源管理页）：
+默认订阅本仓库根目录每日测活产物（静默同步）：
 
 ```text
 https://cdn.jsdelivr.net/gh/PacteraSunChao/libretv-sources@main/a.json
 ```
 
-`assets/default-sources.json` 默认为空数组，首启靠 `DEFAULT_SUBSCRIPTIONS` 拉 `a.json`。
+`assets/default-sources.json` 与 `assets/default-live-sources.json` 均为空数组：
+拉取订阅成功前，应用内没有任何内置点播/直播源。首启靠 `DEFAULT_SUBSCRIPTIONS` 拉 `a.json` 后才出现源。
 
 ## 构建
 
@@ -25,7 +26,7 @@ cd android
 ./build-apk.sh       # 产出 dist/LibreTV-*-debug.apk
 ```
 
-`KEEP_BUILTIN_SOURCES=1`（默认）会把 `assets/default-*.json` 打进 APK。
+`KEEP_BUILTIN_SOURCES=1`（默认）会把 `assets/default-*.json` 打进 APK（点播/直播表为空，仅保留订阅入口）。
 
 ## 说明
 

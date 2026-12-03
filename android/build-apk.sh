@@ -23,9 +23,9 @@ printf 'sdk.dir=%s\n' "$SDK" > "$ROOT/local.properties"
 
 # ---------------------------------------------------------------- 预置源策略
 #
-# 默认 KEEP_BUILTIN_SOURCES=1：把 assets 里的 default-sources /
-# default-live-sources / default-subscriptions 打进 APK，开箱可搜、可切换。
-# 设 KEEP_BUILTIN_SOURCES=0 则恢复开源版行为（构建期临时移开源资产）。
+# 默认 KEEP_BUILTIN_SOURCES=1：把 assets 里的 default-*.json 打进 APK。
+# 点播/直播源表应为空；只保留 DEFAULT_SUBSCRIPTIONS 订阅入口，
+# 真正的源在首启同步订阅后才出现。设 KEEP_BUILTIN_SOURCES=0 则构建期移开这些资产。
 SOURCE_ASSETS="libretv-settings.json sources.json default-sources.json default-live-sources.json default-subscriptions.json"
 MOVED_ASSETS=""
 restore_source_assets() {
@@ -47,7 +47,7 @@ if [ "${KEEP_BUILTIN_SOURCES:-1}" = "0" ]; then
   done
   echo "[源] 开源版：APK 内不含任何预置源"
 else
-  echo "[源] 保留预置源资产（KEEP_BUILTIN_SOURCES=1）"
+  echo "[源] 保留预置资产（KEEP_BUILTIN_SOURCES=1；点播/直播表应为空，仅订阅入口有内容）"
   for f in default-sources.json default-live-sources.json default-subscriptions.json; do
     if [ -f "$ROOT/app/src/main/assets/$f" ]; then
       echo "[源]   - $f"
