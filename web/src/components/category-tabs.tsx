@@ -26,6 +26,7 @@ export function CategoryTabs({
     <div
       role="tablist"
       aria-label="内容分类"
+      data-swipe-back-ignore
       className={cn(
         'flex gap-1 overflow-x-auto hide-scrollbar -mx-1 px-1 snap-x',
         className

@@ -6,6 +6,7 @@ import { ToastProvider } from './toast';
 import { AuthProvider } from './auth';
 import { ThemeProvider } from './theme';
 import { HiddenSettingsListener } from './header';
+import { SwipeBackRoot } from './swipe-back-root';
 import { useAppStore, hydrateLiveProbeResults } from '@/lib/store';
 import { api, STATUS_QUERY_KEY } from '@/lib/client-api';
 import { applyEnvPresets } from '@/lib/subscription-sync';
@@ -48,6 +49,7 @@ export function Providers({ children }: { children: ReactNode }) {
       <ThemeProvider>
         <ToastProvider>
           <HiddenSettingsListener />
+          <SwipeBackRoot />
           <AuthProvider>{children}</AuthProvider>
         </ToastProvider>
       </ThemeProvider>

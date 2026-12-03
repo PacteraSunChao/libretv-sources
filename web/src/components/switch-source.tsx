@@ -318,6 +318,7 @@ export function SwitchSourceModal({
             <div className="relative">
               <div
                 ref={tabBarRef}
+                data-swipe-back-ignore
                 className="flex gap-1.5 overflow-x-auto pb-1 scrollbar-thin"
                 role="tablist"
                 aria-label="选择播放源"

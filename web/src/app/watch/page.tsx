@@ -40,6 +40,7 @@ import {
   db,
 } from '@/lib/db';
 import { cn, formatTime } from '@/lib/utils';
+import { canNavigateBack } from '@/lib/navigation-back';
 
 /**
  * 播放页（唯一入口，替代旧版 watch.html → player.html 跳转链）。
@@ -501,7 +502,8 @@ function BackButton() {
     <button
       className="p-2 -ml-2 rounded-md text-muted hover:text-content hover:bg-hover transition-colors"
       onClick={() => {
-        if (window.history.length > 1) router.back();
+        // 与全站滑动返回同一套深度判断，避免 history.length 误判滑出应用
+        if (canNavigateBack()) router.back();
         else router.push('/');
       }}
       aria-label="返回"

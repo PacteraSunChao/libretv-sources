@@ -23,7 +23,10 @@ export function PosterRow({
           {action}
         </div>
       )}
-      <div className="flex gap-2.5 overflow-x-auto hide-scrollbar pb-1 -mx-4 px-4 snap-x">
+      <div
+        data-swipe-back-ignore
+        className="flex gap-2.5 overflow-x-auto hide-scrollbar pb-1 -mx-4 px-4 snap-x"
+      >
         {children}
       </div>
     </section>
