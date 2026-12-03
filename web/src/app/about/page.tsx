@@ -41,7 +41,6 @@ export default function AboutPage() {
             LibreTV 是一个免费的在线视频搜索与观看平台。输入片名即可在多个点播源中聚合搜索，
             无需注册、无内嵌广告、不存储任何视频文件。所有播放内容均来自第三方公开接口。
           </p>
-          <p className="text-xs text-faint mt-2">长按本段可打开高级设置</p>
         </section>
 
         <section>
