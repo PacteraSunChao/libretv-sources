@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useState, type ReactNode } from 'react';
-import { cn, formatDisableTtl } from '@/lib/utils';
+import { cn } from '@/lib/utils';
 import { isInDisabledSubscription, useAppStore } from '@/lib/store';
 import { useToast } from './toast';
 import { Icon } from './icon';
@@ -239,26 +239,17 @@ export function HealthBadge({ sourceKey }: { sourceKey: string }) {
 
   if (!entry) return null;
 
-  const permanent = entry.permanent === true;
-  const disabled = permanent || (!!entry.disabledUntil && entry.disabledUntil > Date.now());
+  const disabled =
+    entry.permanent === true || (!!entry.disabledUntil && entry.disabledUntil > Date.now());
   if (disabled) {
-    // 长期停用（阶梯用尽）没有到期时间，展示为红色并提示需手动恢复
-    const remainText = formatDisableTtl((entry.disabledUntil ?? 0) - Date.now());
     return (
       <span className="flex items-center gap-1 shrink-0">
         <span
-          className={cn(
-            'inline-flex items-center gap-0.5 text-[10px] px-1.5 py-0.5 rounded',
-            permanent ? 'bg-danger/15 text-danger' : 'bg-warning/15 text-warning'
-          )}
-          title={
-            permanent
-              ? `已第 ${entry.disableCount} 次被自动停用，暂停参与搜索；点「恢复」重新启用`
-              : `连续 ${entry.failStreak} 次超时/失败，${remainText}后自动恢复`
-          }
+          className="inline-flex items-center gap-0.5 text-[10px] px-1.5 py-0.5 rounded bg-danger/15 text-danger"
+          title={`连续失败已自动停用，下次更新片源前不再参与搜索；也可点「恢复」立即启用`}
         >
           <Icon name="clock" className="w-3 h-3" />
-          {permanent ? '已停用' : remainText}
+          已停用
         </span>
         <button
           className="text-[10px] px-1.5 py-0.5 rounded text-muted hover:text-accent hover:bg-hover transition-colors"

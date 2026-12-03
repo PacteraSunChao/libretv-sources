@@ -173,23 +173,17 @@ export function keyBelongsToSubscription(key: string, prefix: string): boolean {
 
 /** 点播源自动停用阈值：连续失败/超时达到该次数即暂停该源参与搜索 */
 export const SOURCE_DISABLE_THRESHOLD = 2;
-/**
- * 自动停用阶梯（毫秒），按「第几次被自动停用」逐级加重：
- * 固定时长的问题是，彻底挂掉的源会每隔 30 分钟被重新试一次、每次都要白等一轮超时；
- * 而偶发的网络抖动又不该被长期惩罚，所以第 1 级保持得很轻。
- * 下标 i 对应第 i+1 次停用；超出数组长度则进入长期停用（permanent）。
- */
-export const SOURCE_DISABLE_LADDER = [30 * 60 * 1000, 24 * 60 * 60 * 1000];
 
-/** 一次「源被自动停用」的事件，供调用方按级别提示 */
+/** 一次「源被自动停用」的事件，供调用方提示 */
 export interface SourceDisableEvent {
   key: string;
   /** 本次是第几次被自动停用（从 1 起） */
   level: number;
-  /** 是否已进入长期停用（阶梯用尽，需手动恢复） */
+  /**
+   * 停用后不再按时长自动恢复（须等下次订阅同步或手动恢复）。
+   * 恒为 true；保留字段以便调用方/旧 toast 分支兼容。
+   */
   permanent: boolean;
-  /** 本次停用时长（毫秒）；长期停用时为 undefined */
-  ttlMs?: number;
 }
 
 /** 点播源健康度条目（按 sourceKey），随搜索结果滚动更新 */
@@ -200,11 +194,17 @@ export interface SourceHealthEntry {
   timedOut?: boolean;
   /** 连续失败/超时次数；成功时归零 */
   failStreak: number;
-  /** 命中阈值后的停用截止时间（epoch ms）；恢复成功后清除 */
+  /**
+   * 旧版时间窗停用截止时间（epoch ms）。新逻辑不再写入；
+   * 读取时仍兼容：窗口未结束前继续排除该源。
+   */
   disabledUntil?: number;
-  /** 累计的自动停用等级（决定惩罚时长）；每成功一次降一级 */
+  /** 累计被自动停用次数；成功一次降一级 */
   disableCount?: number;
-  /** 阶梯用尽后的长期停用：不设到期时间，只能由用户手动恢复 */
+  /**
+   * 命中阈值后的停用标记：不设到期时间，直到订阅同步
+   *（applySubscriptionSources）或手动恢复（clearSourceHealth）才解除。
+   */
   permanent?: boolean;
   timestamp: number;
 }
@@ -284,12 +284,11 @@ interface AppState extends AppSettings {
   setLiveProbeResults: (entries: Record<string, LiveProbeEntry>) => void;
   clearLiveProbeResults: () => void;
   /**
-   * 记录一次搜索的逐源健康度；连续失败/超时达到阈值即暂停该源参与搜索。
-   * 停用时长按阶梯逐级加重（30 分钟 → 24 小时 → 长期停用），且每成功一次降一级：
-   * 偶发抽风的源会自行回落，从未成功过的死源才会升到长期停用。
+   * 记录一次搜索的逐源健康度；连续失败/超时达到阈值即暂停该源参与搜索，
+   * 直至下次订阅同步（applySubscriptionSources）或手动恢复。
    * 不直接改 selectedKeys（用户勾选意图保留，且避免变更引用触发搜索重发），
    * 参与搜索与否由调用方经 isSourceDisabled 过滤。
-   * 返回本次「新进入停用」的事件列表（供调用方按级别 toast 提示）。
+   * 返回本次「新进入停用」的事件列表（供调用方 toast 提示）。
    */
   recordSourceHealth: (outcomes: SourceSearchOutcome[]) => SourceDisableEvent[];
   /** 清除单个源的健康度记录（手动恢复入口） */
@@ -546,9 +545,15 @@ export const useAppStore = create<AppState>()(
             return prevUrlSet.has(u) ? prevSelectedUrls.has(u) : !s.isAdult || !get().yellowFilter;
           })
           .map((s) => s.key);
+        // 订阅同步成功即清空本订阅下源的停用标记，让刷新后的片源重新参与搜索
+        const nextHealth = { ...get().sourceHealth };
+        for (const key of Object.keys(nextHealth)) {
+          if (keyBelongsToSubscription(key, prefix)) delete nextHealth[key];
+        }
         set({
           customAPIs: [...keptCustom, ...incoming],
           selectedKeys: [...get().selectedKeys.filter((k) => !keyBelongsToSubscription(k, prefix)), ...toSelect],
+          sourceHealth: nextHealth,
         });
         return incoming.length;
       },
@@ -731,18 +736,18 @@ export const useAppStore = create<AppState>()(
         if (outcomes.length === 0) return [];
         const now = Date.now();
         const health: Record<string, SourceHealthEntry> = {};
-        // 顺带清理陈旧条目：超过 7 天没再参与过搜索的源，其惩罚等级一并作废
+        // 顺带清理陈旧条目：超过 7 天没再参与过搜索的源一并作废
         for (const [key, e] of Object.entries(get().sourceHealth)) {
           if (now - e.timestamp < 7 * 24 * 60 * 60 * 1000) health[key] = e;
         }
         const events: SourceDisableEvent[] = [];
         for (const o of outcomes) {
           const prev = health[o.sourceKey];
-          // 停用期已过 → 上一次的连续失败已被「停用 + 恢复」打断，重新从 1 开始累计
-          const interrupted = !!prev?.disabledUntil && prev.disabledUntil <= now;
+          // 旧版时间窗已到期且未标 permanent → 视为曾被「停用+到期」打断，连击从 1 重计
+          const interrupted =
+            !prev?.permanent && !!prev?.disabledUntil && prev.disabledUntil <= now;
           const failStreak = o.ok ? 0 : interrupted ? 1 : (prev?.failStreak ?? 0) + 1;
-          // 成功一次即降一级（而非清零）：偶发抽风的源会自己降回来，
-          // 从未成功过的死源才会一路升到长期停用
+          // 成功一次降一级（测活成功等路径可逐步消化历史停用次数）
           const disableCount = o.ok
             ? Math.max(0, (prev?.disableCount ?? 0) - 1)
             : (prev?.disableCount ?? 0);
@@ -759,21 +764,16 @@ export const useAppStore = create<AppState>()(
           if (!o.ok && failStreak >= SOURCE_DISABLE_THRESHOLD) {
             const alreadyDisabled = prev?.permanent === true || (prev?.disabledUntil ?? 0) > now;
             if (alreadyDisabled) {
-              // 已在停用期内（正常不会参与搜索，此处仅作防御）：保持原等级与截止时间
+              // 已在停用中（正常不会参与搜索，此处仅作防御）：保持原标记
               entry.disableCount = prev?.disableCount ?? disableCount;
               entry.disabledUntil = prev?.disabledUntil;
-              entry.permanent = prev?.permanent;
+              entry.permanent = prev?.permanent ?? true;
             } else {
-              // 第 N 次被停用 → 取阶梯第 N 级；阶梯用尽则进入长期停用
               const nextLevel = disableCount + 1;
-              const ttlMs: number | undefined = SOURCE_DISABLE_LADDER[nextLevel - 1];
               entry.disableCount = nextLevel;
-              if (ttlMs === undefined) {
-                entry.permanent = true;
-              } else {
-                entry.disabledUntil = now + ttlMs;
-              }
-              events.push({ key: o.sourceKey, level: nextLevel, permanent: ttlMs === undefined, ttlMs });
+              // 不再按时长自动恢复：等到订阅同步或手动「恢复」
+              entry.permanent = true;
+              events.push({ key: o.sourceKey, level: nextLevel, permanent: true });
             }
           }
           health[o.sourceKey] = entry;
@@ -1035,9 +1035,9 @@ export function resolveSource(
 }
 
 /**
- * 源当前是否处于自动停用期（连续超时/失败触发）。
- * 临时停用到期后此判断自然翻转为 false，即「到期自动恢复参与搜索」的懒实现；
- * 长期停用（阶梯用尽）没有到期时间，只有手动恢复（clearSourceHealth）才能解除。
+ * 源当前是否处于自动停用（连续超时/失败触发）。
+ * 新逻辑以 permanent 为准，须等订阅同步或 clearSourceHealth 才能解除；
+ * 仍兼容旧版 disabledUntil 时间窗（窗口内排除，到期后不再写入）。
  */
 export function isSourceDisabled(
   state: Pick<AppState, 'sourceHealth'>,

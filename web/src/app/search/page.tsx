@@ -12,7 +12,7 @@ import { useAppStore, resolveSource, isInDisabledSubscription, isSourceDisabled 
 import { api } from '@/lib/client-api';
 import type { SearchResultItem, SourceSearchOutcome } from '@/lib/types';
 import { SearchHistoryDropdown, useSearchHistory } from '@/components/search-history';
-import { cn, formatDisableTtl, validateSourceUrl } from '@/lib/utils';
+import { cn, validateSourceUrl } from '@/lib/utils';
 import { useToast } from '@/components/toast';
 import { EmptyState } from '@/components/states';
 import { Icon } from '@/components/icon';
@@ -75,9 +75,7 @@ function SearchContent() {
           setStreamedOutcomes((prev) => [...prev, outcome]);
           for (const ev of useAppStore.getState().recordSourceHealth([outcome])) {
             toast(
-              ev.permanent
-                ? `「${sourceName(ev.key)}」多次失败，已暂停参与搜索`
-                : `「${sourceName(ev.key)}」连续失败，已停用 ${formatDisableTtl(ev.ttlMs ?? 0)}`,
+              `「${sourceName(ev.key)}」连续失败，已暂停参与搜索（下次更新片源前不再使用）`,
               'warning'
             );
           }
