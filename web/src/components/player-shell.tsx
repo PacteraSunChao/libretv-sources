@@ -14,7 +14,6 @@ import { attachVolumeBoost, type VolumeBoostHandle } from '@/lib/volume-boost';
 import { CONTROL_SHOW_CLASS, syncMiniProgressBar } from '@/lib/mini-progress-bar';
 import { loadCacheSettings } from '@/lib/video-cache';
 import { formatTime } from '@/lib/utils';
-import { prefersTouchPointer } from '@/lib/touch-pointer';
 import {
   findActiveSegment,
   findCrossedEnding,
@@ -25,11 +24,8 @@ import {
   type SkipMark,
   type SkipSegment,
 } from '@/lib/skip-marks';
-import {
-  ART_DEFAULT_CONTROL_HIDE_MS,
-  DESKTOP_CONTROL_HIDE_MS,
-  TOUCH_CONTROL_HIDE_MS,
-} from '@/lib/control-hide';
+import { ART_DEFAULT_CONTROL_HIDE_MS, TOUCH_CONTROL_HIDE_MS } from '@/lib/control-hide';
+import { applyPhonePadGestures } from '@/lib/player-gestures';
 
 /** 片段时间统一保留 1 位小数：与面板展示保持一致，避免浮点尾巴 */
 const round1 = (v: number) => Math.round(v * 10) / 10;
@@ -506,11 +502,9 @@ export function PlayerShell({
   useEffect(() => {
     if (!containerRef.current || !propsRef.current.url) return;
     const initialUrl = propsRef.current.url;
-    // ArtPlayer 默认 3 秒才隐藏控制栏；桌面失去鼠标悬停后缩短为 0.8 秒。
-    // 触屏没有 hover，自动隐藏会让按钮来不及点（issue #937）：改为常驻，
-    // 由「点按视频 toggle」收起。CONTROL_HIDE_TIME 是 static，创建后修改立即生效。
-    const touchPointer = prefersTouchPointer();
-    Artplayer.CONTROL_HIDE_TIME = touchPointer ? TOUCH_CONTROL_HIDE_MS : DESKTOP_CONTROL_HIDE_MS;
+    // Phone/Pad：控制栏不自动隐藏（issue #937），由单击视频 toggle 收起。
+    // CONTROL_HIDE_TIME 是 static，创建后修改立即生效。
+    Artplayer.CONTROL_HIDE_TIME = TOUCH_CONTROL_HIDE_MS;
 
     // 初始化每集状态
     mediaHealthyRef.current = true;
@@ -560,7 +554,7 @@ export function PlayerShell({
           index: 11,
           position: 'left',
           html: '<svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24"><path fill="currentColor" d="M6 6h2v12H6V6zm3.5 6l8.5 6V6l-8.5 6z"/></svg>',
-          tooltip: '上一集 (Alt+←)',
+          tooltip: '上一集',
           click: () => {
             if (propsRef.current.hasPrevEpisode) propsRef.current.onPrevEpisode?.();
           },
@@ -570,7 +564,7 @@ export function PlayerShell({
           index: 12,
           position: 'left',
           html: '<svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24"><path fill="currentColor" d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>',
-          tooltip: '下一集 (Alt+→)',
+          tooltip: '下一集',
           click: () => {
             if (propsRef.current.hasNextEpisode) propsRef.current.onNextEpisode?.();
           },
@@ -583,6 +577,7 @@ export function PlayerShell({
       },
     });
     artRef.current = art;
+    const disposeGestures = applyPhonePadGestures(art);
 
     // 音量放大：起播后（src 已就绪）才挂 Web Audio 增益图，避免空 src / CORS 误判。
     // 默认关闭（设置项 volumeBoost）：不接入时完全不碰音频链路。
@@ -801,38 +796,14 @@ export function PlayerShell({
       propsRef.current.onEnded?.();
     });
 
-    // —— 键盘快捷键（旧版 hotkey:false + 自定义逻辑的移植） ——
+    // —— 跳过标记快捷键（面板按钮为主；Shift 组合键保留，避免误触写盘） ——
     const shortcuts = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement;
-      // 输入框或按钮获得焦点时不劫持按键：否则空格会吞掉按钮的默认激活
       if (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.closest('button')) return;
       const current = artRef.current;
-      if (!current) return;
-      if (e.altKey && e.key === 'ArrowLeft') { e.preventDefault(); return; } // 由父层处理集数切换
-      if (e.altKey && e.key === 'ArrowRight') { e.preventDefault(); return; }
+      if (!current || !e.shiftKey) return;
       switch (e.key) {
-        case 'ArrowLeft':
-          if (current.currentTime > 5) { current.currentTime -= 5; showHint('快退 5s'); e.preventDefault(); }
-          break;
-        case 'ArrowRight':
-          if (current.duration - current.currentTime > 5) { current.currentTime += 5; showHint('快进 5s'); e.preventDefault(); }
-          break;
-        case 'ArrowUp':
-          if (current.volume < 1) { current.volume = Math.min(1, current.volume + 0.1); showHint(`音量 ${Math.round(current.volume * 100)}%`); e.preventDefault(); }
-          break;
-        case 'ArrowDown':
-          if (current.volume > 0) { current.volume = Math.max(0, current.volume - 0.1); showHint(`音量 ${Math.round(current.volume * 100)}%`); e.preventDefault(); }
-          break;
-        case ' ':
-          current.toggle(); showHint('播放/暂停'); e.preventDefault();
-          break;
-        case 'f': case 'F':
-          current.fullscreen = !current.fullscreen; e.preventDefault();
-          break;
-        // 标记类快捷键一律要求 Shift：这几键会直接写盘并影响整部剧，
-        // 单键太容易误触（误记片头 = 之后每集都被跳过一大段）
         case 'i': case 'I':
-          if (!e.shiftKey) break;
           propsRef.current.onRecordSegment?.({
             type: 'opening',
             start: 0,
@@ -841,7 +812,6 @@ export function PlayerShell({
           e.preventDefault();
           break;
         case 'o': case 'O':
-          if (!e.shiftKey) break;
           propsRef.current.onRecordSegment?.({
             type: 'ending',
             start: round1(current.currentTime),
@@ -850,13 +820,11 @@ export function PlayerShell({
           e.preventDefault();
           break;
         case 's': case 'S':
-          if (!e.shiftKey) break;
           propsRef.current.onPendingStart(round1(current.currentTime));
           showHint('片段起点已记录，播放到终点后按 Shift+E');
           e.preventDefault();
           break;
         case 'e': case 'E': {
-          if (!e.shiftKey) break;
           const start = propsRef.current.pendingStart;
           if (start === null) {
             showHint('请先按 Shift+S 记录片段起点');
@@ -872,35 +840,11 @@ export function PlayerShell({
     };
     document.addEventListener('keydown', shortcuts);
 
-    // —— 移动端长按 3 倍速 ——
+    // —— 长按 3 倍速（Phone/Pad） ——
     let longPressTimer: ReturnType<typeof setTimeout> | null = null;
     let isLongPress = false;
     let originalRate = 1.0;
     const el = containerRef.current;
-
-    // 全屏时播放器覆盖整个视口，无法依赖 mouseleave 判断“移出播放器”。
-    // 改为按鼠标活动计时：停止移动后快速收起控制栏，移动时立即显示。
-    let controlHideTimer: ReturnType<typeof setTimeout> | null = null;
-    const showControlsOnPointerMove = () => {
-      art.controls.show = true;
-      if (controlHideTimer) clearTimeout(controlHideTimer);
-      controlHideTimer = setTimeout(() => {
-        if (!art.setting.show) art.controls.show = false;
-      }, 800);
-    };
-    const hideControlsOnMouseLeave = () => {
-      if (controlHideTimer) clearTimeout(controlHideTimer);
-      controlHideTimer = null;
-      art.controls.show = false;
-    };
-    // 触屏不监听 mousemove/mouseleave，也跳过初始显示：iOS 点按视频的合成事件
-    // 序列是 mousemove → click，若 mousemove 先把 show 置 true，紧跟的 ArtPlayer
-    // click toggle 会把它翻回 false——控制栏「闪一下即隐」，正是 issue #937 的病灶
-    if (!touchPointer) {
-      el?.addEventListener('mousemove', showControlsOnPointerMove);
-      el?.addEventListener('mouseleave', hideControlsOnMouseLeave);
-      showControlsOnPointerMove();
-    }
 
     const onTouchStart = (e: TouchEvent) => {
       if (art.video?.paused) return;
@@ -965,9 +909,7 @@ export function PlayerShell({
       el?.removeEventListener('touchmove', onTouchMove);
       el?.removeEventListener('contextmenu', onContextMenu);
       art.video?.removeEventListener('resize', reportVideoHeight);
-      el?.removeEventListener('mousemove', showControlsOnPointerMove);
-      el?.removeEventListener('mouseleave', hideControlsOnMouseLeave);
-      if (controlHideTimer) clearTimeout(controlHideTimer);
+      disposeGestures();
       restoreCleanupRef.current?.();
       restoreCleanupRef.current = null;
       Artplayer.CONTROL_HIDE_TIME = ART_DEFAULT_CONTROL_HIDE_MS;
