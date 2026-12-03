@@ -213,6 +213,27 @@ function parseUpstream(name, format, rawText) {
         detail: s.detail || null,
       });
     }
+  } else if (format === 'ziyuanzhan_online' && Array.isArray(data.data)) {
+    // mylazily/ziyuanzhan：{ timestamp, total, data: [{ name, api, link, status, ... }] }
+    for (const s of data.data) {
+      if (!s || typeof s !== 'object') continue;
+      // 优先 api（苹果CMS）；link 多为站点首页，不能当采集口
+      const api = typeof s.api === 'string' ? s.api.trim() : '';
+      if (!api || !/^https?:\/\//i.test(api)) continue;
+      if (/\/at\/xml|xml$/i.test(api)) continue;
+      if (!/provide\/vod|inc\/apijson|\/api\/json/i.test(api)) continue;
+      // online.json 已筛在线；若带 status 字段则再跳过非 ok
+      if (s.status && String(s.status).toLowerCase() !== 'ok' && s.status !== true) continue;
+      const homepage = typeof s.link === 'string' && /^https?:\/\//i.test(s.link) ? s.link.replace(/\/+$/, '') : null;
+      out.push({
+        name: s.name || '未命名源',
+        api,
+        from: null,
+        upstream: name,
+        isAdult: Array.isArray(s.tags) && s.tags.some((t) => /成人|伦理|福利|18\+|里番/i.test(String(t))),
+        detail: homepage,
+      });
+    }
   }
   return out;
 }

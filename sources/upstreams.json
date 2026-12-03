@@ -140,6 +140,12 @@
       "comment": "smallmain/moontv-aggr-config 完整版（无成人源）"
     },
     {
+      "name": "ziyuanzhan-online",
+      "url": "https://mylazily.github.io/ziyuanzhan/data/online.json",
+      "format": "ziyuanzhan_online",
+      "comment": "mylazily/ziyuanzhan 在线资源站（ziyuanzu 监测，取 data[].api 苹果CMS）"
+    },
+    {
       "name": "raretone-all",
       "url": "https://raretone.github.io/libretv-sources/sources/all.json",
       "format": "libretv_list",
