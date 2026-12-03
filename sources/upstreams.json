@@ -1,0 +1,176 @@
+{
+  "upstreams": [
+    {
+      "name": "applecms-sources",
+      "repo": "andywe0921-ops/applecms-sources",
+      "branch": "master",
+      "file": "applecms_sources.json",
+      "format": "maccms_list",
+      "comment": "苹果CMS V10 可用采集接口列表，作者脚本每日自动实测更新"
+    },
+    {
+      "name": "tvbox-config",
+      "repo": "muzheya/tvbox-config",
+      "branch": "main",
+      "file": "tvbox-diy.json",
+      "format": "tvbox_sites",
+      "comment": "影视仓Win 自制 TVBox 纯API采集配置"
+    },
+    {
+      "name": "tvbox-sub",
+      "repo": "efefsdwd/tvbox-sub",
+      "branch": "main",
+      "file": "tvconfig.json",
+      "format": "tvbox_sites",
+      "comment": "TVBox/FongMi TV 订阅配置（公开苹果CMS采集接口）"
+    },
+    {
+      "name": "gao-0825",
+      "repo": "gaotianliuyun/gao",
+      "branch": "master",
+      "file": "0825.json",
+      "format": "tvbox_sites",
+      "comment": "8.2k star 的 TVBox 配置仓库，提取其中 type=1 的标准接口"
+    },
+    {
+      "name": "xiaoma",
+      "url": "https://szyyds.cn/tv/x.json",
+      "format": "tvbox_sites",
+      "comment": "小马接口（62站，含15个苹果CMS接口，2026-11-19实测）"
+    },
+    {
+      "name": "eryuehong",
+      "url": "https://700sjro44343.vicp.fun/eggp/0211/tv.json",
+      "format": "tvbox_sites",
+      "comment": "二月红接口（31站，含1个苹果CMS接口，2026-11-19实测）"
+    },
+    {
+      "name": "qiezi",
+      "url": "https://700sjro44343.vicp.fun/eggp/qzku/tv.json",
+      "format": "tvbox_sites",
+      "comment": "茄子接口（31站，含1个苹果CMS接口，2026-11-19实测）"
+    },
+    {
+      "name": "canglan",
+      "url": "http://xn--6orr3pi6g9uu.top",
+      "ua": "okhttp/4.9.3",
+      "format": "tvbox_sites",
+      "comment": "苍蓝接口（77站，含28个苹果CMS接口，需TVBox UA，2026-11-19实测）"
+    },
+    {
+      "name": "fengdou",
+      "url": "http://枫斗.top/tv",
+      "ua": "okhttp/4.9.3",
+      "format": "tvbox_sites",
+      "comment": "枫斗接口（198站，含12个苹果CMS接口，需TVBox UA；TVBox端可能要求激活码5678，2026-11-19实测）"
+    },
+    {
+      "name": "uuccc",
+      "url": "http://xn--5mqx81b535a.com",
+      "ua": "okhttp/4.9.3",
+      "format": "tvbox_sites",
+      "comment": "UUCCC接口（31站，含1个苹果CMS接口，需TVBox UA，2026-11-19实测）"
+    },
+    {
+      "name": "yingshicang",
+      "url": "http://影视仓.com/",
+      "ua": "okhttp/4.9.3",
+      "format": "tvbox_sites",
+      "comment": "影视仓接口（31站，含1个苹果CMS接口，需TVBox UA，2026-11-19实测）"
+    },
+    {
+      "name": "cainisi",
+      "url": "https://tv.菜妮丝.top",
+      "ua": "okhttp/4.9.3",
+      "format": "tvbox_sites",
+      "comment": "菜妮丝接口（37站，含1个苹果CMS接口，需TVBox UA，2026-11-19实测）"
+    },
+    {
+      "name": "moyu-er-top",
+      "url": "http://我不是.摸鱼儿.top",
+      "format": "tvbox_sites",
+      "comment": "摸鱼儿 TVBox 聚合配置（社区知名接口；域名曾失效，保留每日探测，若恢复将自动纳入其中的采集源）"
+    },
+    {
+      "name": "moyu-er-com",
+      "url": "http://我不是.摸鱼儿.com",
+      "format": "tvbox_sites",
+      "comment": "摸鱼儿备用域名（探测发现曾为域名停放页；保留每日探测）"
+    },
+    {
+      "name": "haojun-libretv",
+      "url": "https://cdn.jsdelivr.net/gh/haojun19980728-prog/libretv-source-list@main/libretv-sources.json",
+      "format": "libretv_list",
+      "comment": "LibreTV 双源合集"
+    },
+    {
+      "name": "ljfbin2-tv-sources",
+      "url": "https://cdn.jsdelivr.net/gh/ljfbin2/tv-sources@main/sources.json",
+      "format": "libretv_list",
+      "comment": "龙哥影视源"
+    },
+    {
+      "name": "rss1126-libretv",
+      "url": "https://cdn.jsdelivr.net/gh/rss1126/libretv-sources@fa4eb6c/libretv-sources.json",
+      "format": "libretv_list",
+      "comment": "rss1126 实测可用源"
+    },
+    {
+      "name": "erxuw196-libretv",
+      "url": "https://cdn.jsdelivr.net/gh/erxuw196/libretv-sources@main/libretv-sources.json",
+      "format": "libretv_list",
+      "comment": "erxuw196 自建源清单"
+    },
+    {
+      "name": "raretone-all",
+      "url": "https://raretone.github.io/libretv-sources/sources/all.json",
+      "format": "libretv_list",
+      "comment": "raretone all"
+    },
+    {
+      "name": "raretone-stable",
+      "url": "https://raretone.github.io/libretv-sources/sources/stable.json",
+      "format": "libretv_list",
+      "comment": "raretone stable"
+    }
+  ],
+  "liveUpstreams": [
+    {
+      "name": "聚合直播IPTV4",
+      "url": "https://raw.githubusercontent.com/vbskycn/iptv/master/tv/iptv4.m3u",
+      "kind": "m3u",
+      "comment": "vbskycn/iptv（10k star）每日自动聚合更新，央视+卫视+地方频道"
+    },
+    {
+      "name": "直播聚合lite",
+      "url": "https://raw.githubusercontent.com/kimwang1978/collect-tv-txt/main/bbxx365_lite.txt",
+      "kind": "txt",
+      "comment": "collect-tv-txt 聚合轻量版，25 个分组，含央视/卫视/地方/港澳台"
+    },
+    {
+      "name": "全球中文台",
+      "url": "https://raw.githubusercontent.com/iptv-org/iptv/master/streams/cn.m3u",
+      "kind": "m3u",
+      "comment": "iptv-org（144k star）中国频道集合，含省级台与网络频道"
+    },
+    {
+      "name": "广东电信IPTV",
+      "url": "https://raw.githubusercontent.com/YueChan/Live/main/GNTV.m3u",
+      "kind": "m3u",
+      "comment": "YueChan/Live 维护的广东电信直播列表（http 频道占比过低时自动剔除）"
+    },
+    {
+      "name": "北京联通IPTV",
+      "url": "https://raw.githubusercontent.com/YueChan/Live/main/IPTV.m3u",
+      "kind": "m3u",
+      "comment": "YueChan/Live 北京联通列表（多为 rtp 组播，公网不可播将自动剔除）"
+    },
+    {
+      "name": "肥羊IPv6",
+      "url": "https://live.fanmingming.com/tv/m3u/ipv6.m3u",
+      "kind": "m3u",
+      "epg": "https://live.fanmingming.com/e.xml",
+      "comment": "肥羊直播（外部域名，不走 GitHub 加速；IPv6 网络环境可用性最佳，附带 EPG）"
+    }
+  ]
+}
