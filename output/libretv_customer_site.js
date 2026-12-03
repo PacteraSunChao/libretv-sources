@@ -1,4 +1,4 @@
-// 由 maccms-source-checker 自动生成于 2026-12-03T03:37:06.856Z
+// 由 maccms-source-checker 自动生成于 2026-12-03T03:45:13.364Z
 // 检测通过 71/103 个接口。仅用于个人学习研究。
 const CUSTOMER_SITES = {
     juliang: {

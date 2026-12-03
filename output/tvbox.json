@@ -1,7 +1,7 @@
 {
   "name": "LibreTV/TVBox 每日实测源（点播+直播）",
-  "notes": "检测时间 2026-12-03T03:37:06.856Z；点播 71 个实测可用接口，直播 5 个可用源。仅供学习研究，请勿商用。",
-  "updated": "2026-12-03T03:37:06.856Z",
+  "notes": "检测时间 2026-12-03T03:45:13.364Z；点播 71 个实测可用接口，直播 5 个可用源。仅供学习研究，请勿商用。",
+  "updated": "2026-12-03T03:45:13.364Z",
   "sites": [
     {
       "key": "s1",
@@ -655,14 +655,14 @@
       "url": "https://ghfast.top/https://raw.githubusercontent.com/kimwang1978/collect-tv-txt/main/bbxx365_lite.txt"
     },
     {
-      "name": "全球中文台（510台）",
-      "type": 0,
-      "url": "https://ghfast.top/https://raw.githubusercontent.com/iptv-org/iptv/master/streams/cn.m3u"
-    },
-    {
       "name": "广东电信IPTV（130台）",
       "type": 0,
       "url": "https://ghfast.top/https://raw.githubusercontent.com/YueChan/Live/main/GNTV.m3u"
+    },
+    {
+      "name": "全球中文台（510台）",
+      "type": 0,
+      "url": "https://ghfast.top/https://raw.githubusercontent.com/iptv-org/iptv/master/streams/cn.m3u"
     },
     {
       "name": "肥羊IPv6（82台）",
@@ -671,5 +671,5 @@
       "epg": "https://live.fanmingming.com/e.xml"
     }
   ],
-  "notice": "配置每日 08:30 自动更新；如当前地址失效，可依次尝试：https://ghfast.top / gh-proxy.com / cdn.jsdelivr.net 加速的同一仓库路径"
+  "notice": "配置每日北京时间 00:00 自动更新；如当前地址失效，可依次尝试：https://ghfast.top / gh-proxy.com / cdn.jsdelivr.net 加速的同一仓库路径"
 }

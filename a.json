@@ -1,7 +1,7 @@
 {
   "name": "LibreTV 每日实测源（2026-12-03）",
   "version": 2,
-  "updated": "2026-12-03T03:37:06.856Z",
+  "updated": "2026-12-03T03:45:13.364Z",
   "sources": [
     {
       "name": "巨量资源",
@@ -375,12 +375,12 @@
       "url": "https://ghfast.top/https://raw.githubusercontent.com/kimwang1978/collect-tv-txt/main/bbxx365_lite.txt"
     },
     {
-      "name": "全球中文台",
-      "url": "https://ghfast.top/https://raw.githubusercontent.com/iptv-org/iptv/master/streams/cn.m3u"
-    },
-    {
       "name": "广东电信IPTV",
       "url": "https://ghfast.top/https://raw.githubusercontent.com/YueChan/Live/main/GNTV.m3u"
+    },
+    {
+      "name": "全球中文台",
+      "url": "https://ghfast.top/https://raw.githubusercontent.com/iptv-org/iptv/master/streams/cn.m3u"
     },
     {
       "name": "肥羊IPv6",
