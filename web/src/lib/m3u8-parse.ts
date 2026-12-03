@@ -1,7 +1,7 @@
 import { makeAbsolute, stripAdGroups, documentBaseURI } from './m3u8';
 
 /**
- * m3u8 播放列表解析（预取器与离线下载共用）。
+ * m3u8 播放列表解析（在线播放预取器使用）。
  *
  * 与 hls.js loader 侧的一致性是本地缓存命中的前提：
  * 两侧都通过 `new URL()` 绝对化地址（见 video-cache.buildSegmentCacheKey），
