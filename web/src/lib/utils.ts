@@ -112,3 +112,22 @@ export function buildWatchUrl(params: {
   if (params.detail) sp.set('detail', params.detail);
   return `/watch?${sp.toString()}`;
 }
+
+/** 搜豆瓣条目 → 简介+播放源子页（/title） */
+export function buildTitleUrl(params: {
+  title: string;
+  id?: string;
+  cover?: string;
+  year?: string;
+  rating?: string;
+  isTv?: boolean;
+}): string {
+  const sp = new URLSearchParams();
+  sp.set('s', params.title.trim().slice(0, 100));
+  if (params.id) sp.set('id', params.id);
+  if (params.cover) sp.set('cover', params.cover);
+  if (params.year) sp.set('year', params.year);
+  if (params.rating) sp.set('rating', params.rating);
+  if (params.isTv) sp.set('tv', '1');
+  return `/title?${sp.toString()}`;
+}

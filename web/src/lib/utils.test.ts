@@ -1,5 +1,28 @@
 import { describe, expect, it } from 'vitest';
-import { buildImageCandidates, buildImageUrl } from './utils';
+import { buildImageCandidates, buildImageUrl, buildTitleUrl } from './utils';
+
+describe('buildTitleUrl', () => {
+  it('以片名为主参数，并附带可选元数据', () => {
+    expect(
+      buildTitleUrl({
+        title: '白夜追凶',
+        id: '26883064',
+        cover: 'https://img.example/c.jpg',
+        year: '2017',
+        rating: '8.9',
+        isTv: true,
+      })
+    ).toBe(
+      '/title?s=%E7%99%BD%E5%A4%9C%E8%BF%BD%E5%87%B6&id=26883064&cover=https%3A%2F%2Fimg.example%2Fc.jpg&year=2017&rating=8.9&tv=1'
+    );
+  });
+
+  it('无可选字段时仅保留片名', () => {
+    expect(buildTitleUrl({ title: '  肖申克  ' })).toBe(
+      '/title?s=%E8%82%96%E7%94%B3%E5%85%8B'
+    );
+  });
+});
 
 describe('buildImageUrl', () => {
   it('proxy 模式走查询串形式（路径形式会被 EdgeOne 等网关归一化破坏）', () => {
