@@ -26,6 +26,7 @@ import {
 } from '@/lib/skip-marks';
 import { ART_DEFAULT_CONTROL_HIDE_MS, TOUCH_CONTROL_HIDE_MS } from '@/lib/control-hide';
 import { applyPhonePadGestures } from '@/lib/player-gestures';
+import { lockLandscapeForNativeFullscreen } from '@/lib/fullscreen-orientation';
 
 /** 片段时间统一保留 1 位小数：与面板展示保持一致，避免浮点尾巴 */
 const round1 = (v: number) => Math.round(v * 10) / 10;
@@ -602,8 +603,12 @@ export function PlayerShell({
     // 进度条区间可视化：初始渲染一次，换集 duration 变化时重绘
     renderSkipMarks();
     art.on('video:durationchange', renderSkipMarks);
+    // 系统全屏：强制横屏；网页全屏保持页内放大，不锁方向
+    art.on('fullscreen', (state: boolean) => {
+      lockLandscapeForNativeFullscreen(state);
+      renderSkipMarks();
+    });
     // 全屏切换 / 播放器尺寸变化会重建控件，色带随之被清掉，这里补一次重绘
-    art.on('fullscreen', renderSkipMarks);
     art.on('fullscreenWeb', renderSkipMarks);
     art.on('resize', renderSkipMarks);
 
@@ -910,6 +915,7 @@ export function PlayerShell({
       el?.removeEventListener('contextmenu', onContextMenu);
       art.video?.removeEventListener('resize', reportVideoHeight);
       disposeGestures();
+      lockLandscapeForNativeFullscreen(false);
       restoreCleanupRef.current?.();
       restoreCleanupRef.current = null;
       Artplayer.CONTROL_HIDE_TIME = ART_DEFAULT_CONTROL_HIDE_MS;

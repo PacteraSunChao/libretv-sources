@@ -6,6 +6,7 @@ import Hls, { type HlsConfig } from 'hls.js';
 import { Spinner } from './states';
 import { ART_DEFAULT_CONTROL_HIDE_MS, TOUCH_CONTROL_HIDE_MS } from '@/lib/control-hide';
 import { applyPhonePadGestures } from '@/lib/player-gestures';
+import { lockLandscapeForNativeFullscreen } from '@/lib/fullscreen-orientation';
 import { attachVolumeBoost, type VolumeBoostHandle } from '@/lib/volume-boost';
 
 /**
@@ -342,6 +343,9 @@ export function LivePlayer({ url, title, onPrevChannel, onNextChannel, volumeBoo
     });
     artRef.current = art;
     const disposeGestures = applyPhonePadGestures(art);
+    art.on('fullscreen', (state: boolean) => {
+      lockLandscapeForNativeFullscreen(state);
+    });
     art.on('video:loadedmetadata', () => {
       try {
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -386,6 +390,7 @@ export function LivePlayer({ url, title, onPrevChannel, onNextChannel, volumeBoo
       volumeBoostRef.current?.dispose();
       volumeBoostRef.current = null;
       disposeGestures();
+      lockLandscapeForNativeFullscreen(false);
       art.destroy();
       artRef.current = null;
       // CONTROL_HIDE_TIME 是全局 static：恢复库默认值，避免影响后续挂载的其它播放器

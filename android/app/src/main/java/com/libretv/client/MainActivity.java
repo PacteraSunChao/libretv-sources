@@ -2,6 +2,7 @@ package com.libretv.client;
 
 import android.app.Activity;
 import android.content.SharedPreferences;
+import android.content.pm.ActivityInfo;
 import android.graphics.Color;
 import android.media.AudioManager;
 import android.net.Uri;
@@ -51,6 +52,8 @@ public class MainActivity extends Activity implements LocalServer.Callback {
     private FrameLayout root;
     private View customView;
     private WebChromeClient.CustomViewCallback customViewCallback;
+    /** 进入系统全屏前的方向，退出全屏时还原 */
+    private int orientationBeforeFullscreen = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED;
 
     private int localPort = DEFAULT_PORT;
     private boolean lanMode = false;
@@ -227,6 +230,9 @@ public class MainActivity extends Activity implements LocalServer.Callback {
                 }
                 customView = view;
                 customViewCallback = callback;
+                orientationBeforeFullscreen = getRequestedOrientation();
+                // 系统全屏（ArtPlayer fullscreen）强制横屏；网页全屏不走此回调
+                setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
                 getWindow().addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
                 root.addView(customView, new FrameLayout.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT,
@@ -242,6 +248,7 @@ public class MainActivity extends Activity implements LocalServer.Callback {
                 if (customViewCallback != null) customViewCallback.onCustomViewHidden();
                 customViewCallback = null;
                 getWindow().clearFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
+                setRequestedOrientation(orientationBeforeFullscreen);
                 web.setVisibility(View.VISIBLE);
             }
         });
