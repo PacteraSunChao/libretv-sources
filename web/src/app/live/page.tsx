@@ -5,7 +5,6 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '@/lib/client-api';
 import { copyToClipboard } from '@/lib/clipboard';
-import { Header } from '@/components/header';
 import { AppShell } from '@/components/app-shell';
 // 播放器（artplayer + hls.js）按需加载：拆出独立 chunk，不占首屏 First Load JS
 import dynamic from 'next/dynamic';
@@ -208,7 +207,6 @@ function LiveContent() {
   if (!verified) {
     return (
       <AppShell>
-        <Header />
         <div className="flex-1 flex items-center justify-center">
           <p className="text-faint text-sm">等待访问验证...</p>
         </div>
@@ -221,8 +219,8 @@ function LiveContent() {
 
   return (
     <AppShell>
-      <Header showSearch />
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 py-4">
+        <h1 className="sr-only">电视直播</h1>
         <div className="grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-4">
           {/* 主栏：播放器 + 信息条 + 节目单 */}
           <div className="min-w-0">

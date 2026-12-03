@@ -150,6 +150,7 @@ export async function clearProgress(sourceKey: string, vodId: string, episodeInd
   await db.progress.delete(progressKeyOf(sourceKey, vodId, episodeIndex));
 }
 
+/** 「搜片源」最近搜索；勿从搜豆瓣 /title 调用 */
 export async function addSearchHistory(text: string): Promise<void> {
   const t = text.trim().slice(0, 50);
   if (!t) return;

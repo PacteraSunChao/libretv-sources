@@ -11,8 +11,8 @@ import { Icon } from './icon';
 const HISTORY_LIMIT = 10;
 
 /**
- * 「最近搜索」下拉的交互逻辑：聚焦展开、输入时按关键字过滤（浏览器地址栏式交互）。
- * 首页搜索框与顶栏搜索框共用本 hook 与下方 SearchHistoryDropdown，避免两处实现分叉。
+ * 「搜片源」最近搜索下拉：聚焦展开、输入时按关键字过滤（浏览器地址栏式交互）。
+ * 仅服务 /search（及带资源搜索的顶栏）；搜豆瓣 /title 不得写入本表。
  */
 export function useSearchHistory(input: string) {
   const { toast } = useToast();
@@ -50,7 +50,7 @@ export function useSearchHistory(input: string) {
     setActiveIndex(-1);
   };
 
-  /** 记录一次搜索；顺带刷新下拉数据（历史也会在播放页被写入） */
+  /** 记录一次「搜片源」搜索；仅由资源搜索页/顶栏显式调用 */
   const record = (text: string) => {
     addSearchHistory(text)
       .then(() => history.refetch())
