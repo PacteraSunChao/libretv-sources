@@ -329,8 +329,23 @@ public class MainActivity extends Activity implements LocalServer.Callback {
                 if (chrome != null) chrome.onHideCustomView();
                 return true;
             }
-            if (web != null && web.canGoBack()) {
-                web.goBack();
+            // 优先交给前端统一返回（关浮层 / router.back），避免与 WebView.goBack 双触发或滑出空白页
+            if (web != null) {
+                web.evaluateJavascript(
+                        "(function(){try{return !!(window.__ltvConsumeBack&&window.__ltvConsumeBack());}catch(e){return false;}})()",
+                        new android.webkit.ValueCallback<String>() {
+                            @Override
+                            public void onReceiveValue(String value) {
+                                if ("true".equals(value)) return;
+                                runOnUiThread(new Runnable() {
+                                    @Override
+                                    public void run() {
+                                        // 前端未消费：勿盲目 goBack（SPA 根上可能仍 canGoBack 到 about:blank）
+                                        moveTaskToBack(true);
+                                    }
+                                });
+                            }
+                        });
                 return true;
             }
         }
