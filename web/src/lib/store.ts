@@ -7,7 +7,9 @@ import { normalizeDoubanCategories, type DoubanCategory } from './douban-categor
 import { migrateSkipMarks, type SkipMark, type SkipSegment } from './skip-marks';
 import { isQualityEntryFresh, mergeQualityEntries, qualityKey } from './quality';
 import { clearLiveProbeResultsDb, loadLiveProbeResults, saveLiveProbeResults } from './db';
+import { FIXED_SUBSCRIPTION_URL, isFixedSubscriptionUrl } from './fixed-subscription';
 import { PERSIST_KEY, createThrottledStorage, subscribePersistChanges } from './persist-storage';
+import { normalizeSubscriptionUrl } from './source-list';
 
 /**
  * 全局设置（zustand + localStorage 持久化）。
@@ -247,6 +249,11 @@ interface AppState extends AppSettings {
   setEnvSources: (list: SourceConfig[]) => void;
   addSubscription: (url: string, name?: string) => void;
   removeSubscription: (url: string) => void;
+  /**
+   * 收敛为唯一固定订阅（a.json）：移除其它订阅及其导入的点播/直播源。
+   * 旧安装或配置导入残留的多订阅在启动时会被清掉。
+   */
+  pruneToFixedSubscription: () => void;
   /** 整体启用/停用某个订阅（停用只影响搜索时是否采用，不动各源的勾选状态） */
   setSubscriptionEnabled: (url: string, enabled: boolean) => void;
   /** 设置自动刷新周期；传 undefined 表示改为纯手动同步 */
@@ -441,11 +448,18 @@ export const useAppStore = create<AppState>()(
       },
 
       addSubscription: (url, name) => {
-        if (get().subscriptions.some((s) => s.url === url)) return;
-        set({ subscriptions: [...get().subscriptions, { url, name }] });
+        const normalized = normalizeSubscriptionUrl(url);
+        // 应用内只允许唯一固定订阅（a.json）；任意其它 URL 一律拒绝
+        if (!isFixedSubscriptionUrl(normalized)) return;
+        if (get().subscriptions.some((s) => normalizeSubscriptionUrl(s.url) === FIXED_SUBSCRIPTION_URL)) {
+          return;
+        }
+        set({ subscriptions: [...get().subscriptions, { url: FIXED_SUBSCRIPTION_URL, name }] });
       },
 
       removeSubscription: (url) => {
+        // 固定订阅不可删除（不允许「取消订阅」后换别的源）
+        if (isFixedSubscriptionUrl(url)) return;
         const prefix = subKeyPrefix(url);
         // 多归属：删除订阅只移除自己的引用；仍被其他订阅共享的直播源保留，
         // 仅当没有任何订阅再引用时才移除条目（连同启用状态与最近观看，收藏始终保留）
@@ -466,6 +480,48 @@ export const useAppStore = create<AppState>()(
           liveSelectedUrls: get().liveSelectedUrls.filter((u) => !orphanUrls.has(u)),
           // 收藏的频道是用户主动留下的，删除订阅时保留；其余残留状态一并清理
           liveRecent: get().liveRecent.filter((r) => !r.sourceUrl || !orphanUrls.has(r.sourceUrl)),
+        });
+      },
+
+      pruneToFixedSubscription: () => {
+        const extras = get().subscriptions.filter((s) => !isFixedSubscriptionUrl(s.url));
+        for (const extra of extras) {
+          get().removeSubscription(extra.url);
+        }
+        // 归一化固定条目 URL（含尾斜杠等变体 → 标准 CDN 地址），并迁移其源 key 前缀
+        const fixed = get().subscriptions.find((s) => isFixedSubscriptionUrl(s.url));
+        let customAPIs = get().customAPIs;
+        let selectedKeys = get().selectedKeys;
+        let liveSubscriptions = get().liveSubscriptions;
+        if (fixed && fixed.url !== FIXED_SUBSCRIPTION_URL) {
+          const oldPrefix = subKeyPrefix(fixed.url);
+          const newPrefix = subKeyPrefix(FIXED_SUBSCRIPTION_URL);
+          if (oldPrefix !== newPrefix) {
+            customAPIs = customAPIs.map((a) =>
+              keyBelongsToSubscription(a.key, oldPrefix)
+                ? { ...a, key: `${newPrefix}${a.key.slice(oldPrefix.length)}` }
+                : a
+            );
+            selectedKeys = selectedKeys.map((k) =>
+              keyBelongsToSubscription(k, oldPrefix) ? `${newPrefix}${k.slice(oldPrefix.length)}` : k
+            );
+          }
+          liveSubscriptions = liveSubscriptions.map((s) => ({
+            ...s,
+            fromSubscriptions: s.fromSubscriptions.map((u) =>
+              isFixedSubscriptionUrl(u) ? FIXED_SUBSCRIPTION_URL : u
+            ),
+          }));
+        }
+        set({
+          subscriptions: fixed ? [{ ...fixed, url: FIXED_SUBSCRIPTION_URL }] : [],
+          customAPIs,
+          selectedKeys,
+          liveSubscriptions,
+          envSubsSeen: get()
+            .envSubsSeen.filter((u) => isFixedSubscriptionUrl(u))
+            .map(() => FIXED_SUBSCRIPTION_URL)
+            .filter((u, i, arr) => arr.indexOf(u) === i),
         });
       },
 
@@ -879,12 +935,17 @@ export const useAppStore = create<AppState>()(
       // v8：订阅新增 refreshDays / failStreak——两者都缺省即「纯手动 + 无失败记录」，
       //     与旧行为完全一致，因此无需改写存量数据，仅借版本号让 migrate 跑一遍。
       // v9：首页推荐新增自定义栏目列表；老快照补空数组，继续使用内置分类。
+      // v10：应用内只保留唯一固定订阅 a.json；旧安装多订阅收敛并清理其导入源。
       // 此前未声明 version 的存量数据会被视为 v0 并走 migrate 补齐。
-      version: 9,
+      version: 10,
       migrate: (persisted, version) => {
         const state = { ...((persisted ?? {}) as Partial<AppState>) };
         if (!Array.isArray(state.liveRecent)) state.liveRecent = [];
         if (!Array.isArray(state.liveSubscriptions)) state.liveSubscriptions = [];
+        if (!Array.isArray(state.subscriptions)) state.subscriptions = [];
+        if (!Array.isArray(state.customAPIs)) state.customAPIs = [];
+        if (!Array.isArray(state.selectedKeys)) state.selectedKeys = [];
+        if (!Array.isArray(state.envSubsSeen)) state.envSubsSeen = [];
 
         // v3 的片头/片尾双标记 → v4 的 segments（纯函数，脏数据在内部丢弃）
         state.skipMarks = migrateSkipMarks(
@@ -938,6 +999,36 @@ export const useAppStore = create<AppState>()(
         if (version < 9) {
           state.doubanCategories = normalizeDoubanCategories(state.doubanCategories);
         }
+        if (version < 10) {
+          const extras = state.subscriptions.filter((s) => !isFixedSubscriptionUrl(s.url));
+          const orphanLive = new Set<string>();
+          for (const extra of extras) {
+            const prefix = subKeyPrefix(extra.url);
+            state.customAPIs = state.customAPIs.filter((a) => !keyBelongsToSubscription(a.key, prefix));
+            state.selectedKeys = state.selectedKeys.filter((k) => !keyBelongsToSubscription(k, prefix));
+            state.liveSubscriptions = state.liveSubscriptions
+              .map((s) => {
+                if (!s.fromSubscriptions.includes(extra.url)) return s;
+                const rest = s.fromSubscriptions.filter((u) => u !== extra.url);
+                if (rest.length === 0) {
+                  orphanLive.add(s.url);
+                  return null;
+                }
+                return { ...s, fromSubscriptions: rest };
+              })
+              .filter((s): s is LiveSubscription => s !== null);
+          }
+          if (orphanLive.size > 0) {
+            state.liveSelectedUrls = (state.liveSelectedUrls ?? []).filter((u) => !orphanLive.has(u));
+            state.liveRecent = state.liveRecent.filter((r) => !r.sourceUrl || !orphanLive.has(r.sourceUrl));
+          }
+          const fixed = state.subscriptions.find((s) => isFixedSubscriptionUrl(s.url));
+          state.subscriptions = fixed ? [{ ...fixed, url: FIXED_SUBSCRIPTION_URL }] : [];
+          state.envSubsSeen = state.envSubsSeen
+            .filter((u) => isFixedSubscriptionUrl(u))
+            .map(() => FIXED_SUBSCRIPTION_URL)
+            .filter((u, i, arr) => arr.indexOf(u) === i);
+        }
         return state as AppState;
       },
       // envSources 由服务端每次下发，不进 localStorage；
@@ -983,7 +1074,11 @@ const syncPersistSnapshot = (state: AppState) => {
   if (partialize) persistStorage.syncSnapshot(partialize(state) as Record<string, unknown>, version);
 };
 syncPersistSnapshot(useAppStore.getState());
-useAppStore.persist.onFinishHydration(syncPersistSnapshot);
+useAppStore.persist.onFinishHydration(() => {
+  // 旧安装 / 配置导入可能残留多订阅：恢复本地状态后立刻收敛到唯一 a.json
+  useAppStore.getState().pruneToFixedSubscription();
+  syncPersistSnapshot(useAppStore.getState());
+});
 
 // rehydrate 直接替换内存中的持久化字段，不会触发 persist 的 setItem。
 // 首次恢复仍由 Providers 在挂载后执行，避免 SSR hydration 不一致。

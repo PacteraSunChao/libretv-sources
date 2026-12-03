@@ -16,6 +16,7 @@ vi.mock('./client-api', async (importOriginal) => {
 });
 
 import { ApiError, api } from './client-api';
+import { FIXED_SUBSCRIPTION_URL } from './fixed-subscription';
 import {
   applyEnvPresets,
   autoRefreshSubscriptions,
@@ -32,7 +33,7 @@ import type { AuthStatusResponse, SourceListPayload } from './types';
  * 补跑是否发生由 auth.tsx 负责，这里保证补跑本身是幂等且安全的。
  */
 
-const SUB_URL = 'https://paste.rs/JsI9D';
+const SUB_URL = FIXED_SUBSCRIPTION_URL;
 
 const status = (over: Partial<AuthStatusResponse> = {}): AuthStatusResponse => ({
   passwordRequired: true,
@@ -134,13 +135,23 @@ describe('applyEnvPresets', () => {
     expect(warn).toHaveBeenCalled();
   });
 
-  it('用户删除过的预置订阅不会被重新导入', async () => {
-    useAppStore.setState({ envSubsSeen: [SUB_URL] });
+  it('固定订阅即使曾被旧版删除（仅有 seen）也会重新导入', async () => {
+    useAppStore.setState({ envSubsSeen: [SUB_URL], subscriptions: [] });
     fetchSourceList.mockResolvedValue(payload);
 
     await applyEnvPresets(status({ defaultSubscriptions: [{ url: SUB_URL }] }));
 
+    expect(fetchSourceList).toHaveBeenCalledWith(SUB_URL);
+    expect(useAppStore.getState().subscriptions.map((s) => s.url)).toEqual([SUB_URL]);
+  });
+
+  it('非固定预置 URL 被忽略', async () => {
+    fetchSourceList.mockResolvedValue(payload);
+    await applyEnvPresets(
+      status({ defaultSubscriptions: [{ url: 'https://evil.example.com/x.json' }] })
+    );
     expect(fetchSourceList).not.toHaveBeenCalled();
+    expect(useAppStore.getState().subscriptions).toHaveLength(0);
   });
 });
 
@@ -325,10 +336,10 @@ describe('autoRefreshSubscriptions', () => {
   const now = Date.now();
   const DAY = 86_400_000;
 
-  it('只刷新「设了周期且已到期」的订阅', async () => {
+  it('只刷新「设了周期且已到期」的固定订阅', async () => {
     useAppStore.setState({
       subscriptions: [
-        { url: 'https://a.example.com/due.json', refreshDays: 1, lastSync: now - 2 * DAY },
+        { url: FIXED_SUBSCRIPTION_URL, refreshDays: 1, lastSync: now - 2 * DAY },
         { url: 'https://b.example.com/fresh.json', refreshDays: 1, lastSync: now - 1000 },
         { url: 'https://c.example.com/manual.json', lastSync: now - 30 * DAY },
       ],
@@ -337,13 +348,14 @@ describe('autoRefreshSubscriptions', () => {
 
     await autoRefreshSubscriptions(now);
 
+    // 非固定 URL 的同步会被拒绝；只有固定订阅能真正拉到源
     expect(fetchSourceList).toHaveBeenCalledTimes(1);
-    expect(fetchSourceList).toHaveBeenCalledWith('https://a.example.com/due.json');
+    expect(fetchSourceList).toHaveBeenCalledWith(FIXED_SUBSCRIPTION_URL);
   });
 
   it('失败计入连续失败次数，成功清零', async () => {
     useAppStore.setState({
-      subscriptions: [{ url: 'https://a.example.com/x.json', refreshDays: 1, lastSync: 0, failStreak: 1 }],
+      subscriptions: [{ url: FIXED_SUBSCRIPTION_URL, refreshDays: 1, lastSync: 0, failStreak: 1 }],
     });
     fetchSourceList.mockRejectedValue(new Error('boom'));
 
@@ -357,7 +369,7 @@ describe('autoRefreshSubscriptions', () => {
 
   it('鉴权失败不计入连续失败（会话问题不是源问题）', async () => {
     useAppStore.setState({
-      subscriptions: [{ url: 'https://a.example.com/x.json', refreshDays: 1, lastSync: 0, failStreak: 1 }],
+      subscriptions: [{ url: FIXED_SUBSCRIPTION_URL, refreshDays: 1, lastSync: 0, failStreak: 1 }],
     });
     fetchSourceList.mockRejectedValue(new ApiError('需要登录', 401));
 
@@ -370,7 +382,7 @@ describe('autoRefreshSubscriptions', () => {
 
   it('触顶的订阅不会再被自动刷新', async () => {
     useAppStore.setState({
-      subscriptions: [{ url: 'https://a.example.com/x.json', refreshDays: 1, lastSync: 0, failStreak: 3 }],
+      subscriptions: [{ url: FIXED_SUBSCRIPTION_URL, refreshDays: 1, lastSync: 0, failStreak: 3 }],
     });
 
     await autoRefreshSubscriptions(now);
@@ -384,7 +396,7 @@ describe('applyEnvPresets · 用户订阅自动刷新的触发条件', () => {
 
   const seedDue = () =>
     useAppStore.setState({
-      subscriptions: [{ url: 'https://a.example.com/x.json', refreshDays: 1, lastSync: Date.now() - 2 * DAY }],
+      subscriptions: [{ url: FIXED_SUBSCRIPTION_URL, refreshDays: 1, lastSync: Date.now() - 2 * DAY }],
     });
 
   it('未登录（verified=false）时不触发，避免白打一串 401', async () => {

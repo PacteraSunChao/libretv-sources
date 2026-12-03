@@ -1,6 +1,7 @@
 'use client';
 
 import { ApiError, api } from './client-api';
+import { FIXED_SUBSCRIPTION_URL, isFixedSubscriptionUrl } from './fixed-subscription';
 import { normalizeSubscriptionUrl } from './source-list';
 import { useAppStore, type SourceSubscription } from './store';
 import { describeParseStats } from './tvbox-parser';
@@ -8,9 +9,10 @@ import type { AuthStatusResponse, SubscriptionParseStats } from './types';
 
 /**
  * 数据源订阅同步核心逻辑，供两处复用：
- * - source-manager：用户在设置抽屉中手动添加/重新同步（UI 层加 toast 反馈）；
- * - providers：部署者通过 DEFAULT_SUBSCRIPTIONS 预置的订阅，启动时自动导入与静默重同步。
+ * - 我的「更新片源」：强制同步唯一固定订阅 a.json；
+ * - providers：DEFAULT_SUBSCRIPTIONS 预置（仅 a.json）启动时自动导入与静默重同步。
  *
+ * 应用内不允许添加其它订阅 URL；同步入口也只接受固定 a.json。
  * 订阅内容由服务端自动识别格式（LibreTV-SourceList JSON、TVBOX 配置 JSON 或接口目录 JSON），
  * applySubscriptionSources / applySubscriptionLive 均按订阅前缀整体替换且保留
  * 用户勾选状态，同步失败时不调用即无副作用——旧数据自动保留。
@@ -27,33 +29,41 @@ export async function syncSourceSubscription(rawUrl: string): Promise<Subscripti
   // 统一归一化（trim + 去尾斜杠）：与 DEFAULT_SUBSCRIPTIONS 预置地址保持同一形态，
   // 避免同一订阅地址因尾斜杠差异被存成两条订阅
   const url = normalizeSubscriptionUrl(rawUrl);
+  if (!isFixedSubscriptionUrl(url)) {
+    throw new Error('仅支持内置数据源订阅');
+  }
   try {
-    const { name, sources, liveSources, stats } = await api.fetchSourceList(url);
+    const { name, sources, liveSources, stats } = await api.fetchSourceList(FIXED_SUBSCRIPTION_URL);
     if (sources.length === 0 && liveSources.length === 0) {
       throw new Error('订阅内容为空');
     }
     const store = useAppStore.getState();
-    const vodCount = store.applySubscriptionSources(url, sources);
-    const liveCount = store.applySubscriptionLive(url, liveSources);
+    const vodCount = store.applySubscriptionSources(FIXED_SUBSCRIPTION_URL, sources);
+    const liveCount = store.applySubscriptionLive(FIXED_SUBSCRIPTION_URL, liveSources);
     // 仅对本订阅引用的直播源记录同步时间（多归属：共享源也会被标记为新鲜，
     // 但名称/EPG 由 store 的「首次导入为准、缺失补齐」语义保护，不会被本订阅覆盖）
     const importedLiveUrls = new Set(
       useAppStore.getState().liveSubscriptions
-        .filter((s) => s.fromSubscriptions.includes(url))
+        .filter((s) => s.fromSubscriptions.includes(FIXED_SUBSCRIPTION_URL))
         .map((s) => s.url)
     );
     for (const s of liveSources) {
       if (importedLiveUrls.has(s.url)) store.markLiveSynced(s.url, s.name, s.epg);
     }
-    store.addSubscription(url, name);
-    store.markSubscriptionSynced(url, name, { vod: vodCount, live: liveCount });
+    store.addSubscription(FIXED_SUBSCRIPTION_URL, name);
+    store.markSubscriptionSynced(FIXED_SUBSCRIPTION_URL, name, { vod: vodCount, live: liveCount });
     return { name, vodCount, liveCount, stats };
   } catch (err) {
     // 记录失败状态供订阅列表展示（首次添加未成功时不产生条目）；已导入的旧数据保持不动
     const message = err instanceof Error ? err.message : '订阅同步失败';
-    // 鉴权失败是会话问题，不是源的问题：计入连续失败会让自动刷新被误暂停
-    const authFailure = err instanceof ApiError && (err.status === 401 || err.status === 503);
-    useAppStore.getState().markSubscriptionFailed(url, message, { countFailure: !authFailure });
+    // 策略拒绝不应污染固定订阅的失败计数
+    if (message !== '仅支持内置数据源订阅') {
+      // 鉴权失败是会话问题，不是源的问题：计入连续失败会让自动刷新被误暂停
+      const authFailure = err instanceof ApiError && (err.status === 401 || err.status === 503);
+      useAppStore.getState().markSubscriptionFailed(FIXED_SUBSCRIPTION_URL, message, {
+        countFailure: !authFailure,
+      });
+    }
     throw err instanceof Error ? err : new Error(message);
   }
 }
@@ -151,42 +161,42 @@ export async function autoRefreshSubscriptions(now = Date.now()): Promise<void> 
 
 /**
  * 部署者通过 DEFAULT_SUBSCRIPTIONS 预置的订阅：启动时自动导入与静默刷新。
+ * 本应用只接受唯一固定订阅 a.json；其它预置 URL 一律忽略。
  *
- * seen 标记（envSubsSeen）仅在同步成功后写入：
- * - 同步成功 → 标记 seen，用户此后删除该订阅不会被自动加回；
- * - 同步失败 → 不标记，下次启动自动重试，已导入的旧数据保持不动。
- * 已存在的订阅按各自周期判断：用户在面板里显式设过 refreshDays 就以用户的为准，
+ * seen 标记（envSubsSeen）仅在同步成功后写入；固定订阅即使曾被旧版删除也会重新导入。
+ * 已存在的订阅按周期判断：用户曾设过 refreshDays 就以用户的为准，
  * 其次才是部署者在环境变量里给的值，都没有则 1 天。
  */
 export async function syncEnvSubscriptions(
   subs: { url: string; name?: string; refreshDays?: number }[]
 ): Promise<void> {
-  for (const sub of subs) {
+  const allowed = subs.filter((s) => isFixedSubscriptionUrl(s.url));
+  for (const sub of allowed) {
     const store = useAppStore.getState();
+    const url = FIXED_SUBSCRIPTION_URL;
     try {
-      const existing = store.subscriptions.find((s) => s.url === sub.url);
+      const existing = store.subscriptions.find((s) => isFixedSubscriptionUrl(s.url));
       // 源列表更新频率差异很大（日更榜单 vs 季度维护），周期按订阅各算各的
       const days = existing?.refreshDays ?? sub.refreshDays ?? DEFAULT_ENV_SUB_REFRESH_DAYS;
       const refreshMs = days * DAY_MS;
       let result: SubscriptionSyncResult | undefined;
       if (existing) {
         if (existing.lastSync && Date.now() - existing.lastSync < refreshMs) {
-          store.markEnvSubsSeen([sub.url]);
+          store.markEnvSubsSeen([url]);
           continue;
         }
-        result = await syncSourceSubscription(sub.url);
+        result = await syncSourceSubscription(url);
       } else {
-        // 已成功过且被用户删除的预置订阅：尊重用户选择，不再加回
-        if (store.envSubsSeen.includes(sub.url)) continue;
-        result = await syncSourceSubscription(sub.url);
+        // 固定订阅不可永久删除：旧版「删除后不再加回」语义对本 URL 失效
+        result = await syncSourceSubscription(url);
       }
       // 预置订阅对用户是静默的，跳过/截断情况写入控制台供部署者排查（只记计数，不打印配置内容）
       if (result?.stats && result.stats.skipped > 0) {
-        console.info('[LibreTV] 预置订阅部分条目未导入：', sub.url, describeParseStats(result.stats));
+        console.info('[LibreTV] 预置订阅部分条目未导入：', url, describeParseStats(result.stats));
       }
-      useAppStore.getState().markEnvSubsSeen([sub.url]);
+      useAppStore.getState().markEnvSubsSeen([url]);
     } catch (err) {
-      console.warn('[LibreTV] 预置订阅同步失败（下次启动将重试）：', sub.url, err instanceof Error ? err.message : err);
+      console.warn('[LibreTV] 预置订阅同步失败（下次启动将重试）：', url, err instanceof Error ? err.message : err);
     }
   }
 }
@@ -211,6 +221,8 @@ export async function applyEnvPresets(
   status: AuthStatusResponse,
   options?: { verified?: boolean }
 ): Promise<void> {
+  // 旧安装 / 配置导入可能残留多订阅：每次启动先收敛到唯一 a.json
+  useAppStore.getState().pruneToFixedSubscription();
   if (Array.isArray(status.defaultSources)) {
     useAppStore.getState().setEnvSources(status.defaultSources);
   }
@@ -220,7 +232,7 @@ export async function applyEnvPresets(
   if (Array.isArray(status.defaultSubscriptions) && status.defaultSubscriptions.length > 0) {
     await syncEnvSubscriptions(status.defaultSubscriptions);
   }
-  // 用户订阅的自动刷新：/api/source-list 需要鉴权，未登录时调用只会白拿一堆 401。
+  // 固定订阅的自动刷新：/api/source-list 需要鉴权，未登录时调用只会白拿一堆 401。
   // 放在预置订阅之后，预置订阅刚同步过的条目这里会因「未满周期」自然跳过。
   if (options?.verified ?? status.verified) {
     await autoRefreshSubscriptions();

@@ -20,7 +20,7 @@ import {
 import { buildWatchUrl, cn, formatRelativeTime, formatTime } from '@/lib/utils';
 import { useToast } from '@/components/toast';
 import { resolveSource, useAppStore } from '@/lib/store';
-import { api } from '@/lib/client-api';
+import { FIXED_SUBSCRIPTION_URL } from '@/lib/fixed-subscription';
 import { syncSourceSubscription } from '@/lib/subscription-sync';
 
 /** 我的：观看历史 + 更新片源 / 关于；高级设置入口在「关于」页长按 */
@@ -48,44 +48,11 @@ export default function MinePage() {
     if (syncing) return;
     setSyncing(true);
     try {
-      let urls = useAppStore.getState().subscriptions.map((s) => s.url);
-      if (urls.length === 0) {
-        try {
-          const status = await api.status();
-          urls = (status.defaultSubscriptions ?? []).map((s) => s.url).filter(Boolean);
-        } catch {
-          toast('无法获取默认订阅列表', 'error');
-          return;
-        }
-        if (urls.length === 0) {
-          toast('暂无订阅可同步', 'warning');
-          return;
-        }
-      }
-
-      let vodTotal = 0;
-      let liveTotal = 0;
-      let ok = 0;
-      const errors: string[] = [];
-
-      for (const url of urls) {
-        try {
-          const { vodCount, liveCount } = await syncSourceSubscription(url);
-          vodTotal += vodCount;
-          liveTotal += liveCount;
-          ok += 1;
-        } catch (err) {
-          errors.push(err instanceof Error ? err.message : '同步失败');
-        }
-      }
-
-      if (ok > 0) {
-        const suffix =
-          errors.length > 0 ? `；${errors.length} 个订阅失败` : urls.length > 1 ? `（${ok}/${urls.length}）` : '';
-        toast(`已同步 ${vodTotal} 个点播源、${liveTotal} 个直播源${suffix}`, 'success');
-      } else {
-        toast(errors[0] ?? '订阅同步失败', 'error');
-      }
+      // 仅强制同步内置 a.json，不允许其它订阅 URL
+      const { vodCount, liveCount } = await syncSourceSubscription(FIXED_SUBSCRIPTION_URL);
+      toast(`已同步 ${vodCount} 个点播源、${liveCount} 个直播源`, 'success');
+    } catch (err) {
+      toast(err instanceof Error ? err.message : '订阅同步失败', 'error');
     } finally {
       setSyncing(false);
     }

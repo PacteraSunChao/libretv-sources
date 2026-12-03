@@ -8,10 +8,22 @@ vi.mock('./db', () => ({
   saveLiveProbeResults: vi.fn(async () => {}),
 }));
 
+import { FIXED_SUBSCRIPTION_NAME, FIXED_SUBSCRIPTION_URL } from './fixed-subscription';
 import { isInDisabledSubscription, isSourceDisabled, keyBelongsToSubscription, subKeyPrefix, useAppStore } from './store';
 import type { SourceConfig } from './types';
 
 const store = () => useAppStore.getState();
+
+/** 测试里需要「非固定」订阅条目时走 setState，绕过 addSubscription 的锁定 */
+const seedSubscriptions = (...items: { url: string; name?: string; enabled?: boolean; refreshDays?: number }[]) => {
+  useAppStore.setState({ subscriptions: items.map((s) => ({ ...s })) });
+};
+/** 追加一条订阅（不经 addSubscription） */
+const seedSub = (url: string, name?: string) => {
+  useAppStore.setState({
+    subscriptions: [...useAppStore.getState().subscriptions, { url, name }],
+  });
+};
 
 const list = (urls: string[]): Omit<SourceConfig, 'key'>[] => urls.map((url) => ({ name: url, url }));
 
@@ -125,13 +137,13 @@ describe('订阅同步的 store 语义', () => {
     expect(store().liveFavorites).toContain(m2);
   });
 
-  it('删除订阅：清点播/勾选/直播/启用状态，保留收藏的频道', () => {
+  it('删除非固定订阅：清点播/勾选/直播/启用状态，保留收藏的频道', () => {
     const url = 'https://a.example.com/list.json';
     const m1 = 'https://live.example.com/1.m3u';
     store().applySubscriptionSources(url, list(['https://x/api.php/provide/vod']));
     store().applySubscriptionLive(url, [{ name: 'm1', url: m1 }]);
     useAppStore.setState({ liveFavorites: [m1] });
-    store().addSubscription(url, 'A');
+    seedSubscriptions({ url, name: 'A' });
     expect(store().subscriptions).toHaveLength(1);
 
     store().removeSubscription(url);
@@ -141,6 +153,37 @@ describe('订阅同步的 store 语义', () => {
     expect(store().liveSubscriptions).toHaveLength(0);
     expect(store().liveSelectedUrls).toHaveLength(0);
     expect(store().liveFavorites).toContain(m1);
+  });
+
+  it('addSubscription 只接受固定 a.json；固定订阅不可删除', () => {
+    store().addSubscription('https://evil.example.com/x.json', 'X');
+    expect(store().subscriptions).toHaveLength(0);
+
+    store().addSubscription(FIXED_SUBSCRIPTION_URL, FIXED_SUBSCRIPTION_NAME);
+    expect(store().subscriptions).toEqual([
+      { url: FIXED_SUBSCRIPTION_URL, name: FIXED_SUBSCRIPTION_NAME },
+    ]);
+    store().addSubscription(`${FIXED_SUBSCRIPTION_URL}/`, '再次');
+    expect(store().subscriptions).toHaveLength(1);
+
+    store().removeSubscription(FIXED_SUBSCRIPTION_URL);
+    expect(store().subscriptions).toHaveLength(1);
+  });
+
+  it('pruneToFixedSubscription 移除其它订阅并归一化固定 URL', () => {
+    const extra = 'https://extra.example.com/list.json';
+    const mExtra = 'https://live.example.com/extra.m3u';
+    store().applySubscriptionSources(extra, list(['https://x/api.php/provide/vod']));
+    store().applySubscriptionLive(extra, [{ name: 'extra', url: mExtra }]);
+    seedSubscriptions(
+      { url: `${FIXED_SUBSCRIPTION_URL}/`, name: '内置' },
+      { url: extra, name: '多余' }
+    );
+
+    store().pruneToFixedSubscription();
+    expect(store().subscriptions).toEqual([{ url: FIXED_SUBSCRIPTION_URL, name: '内置' }]);
+    expect(store().customAPIs).toHaveLength(0);
+    expect(store().liveSubscriptions).toHaveLength(0);
   });
 
   it('同一 M3U 被两个订阅引用时共享归属，不重复导入，名称以首次导入为准', () => {
@@ -262,7 +305,7 @@ describe('可撤销删除与订阅同步状态', () => {
 
   it('同步成功记录状态与数量；同步失败记录原因且保留上次数量', () => {
     const url = 'https://a.example.com/list.json';
-    store().addSubscription(url, 'A');
+    seedSub(url, 'A');
     store().markSubscriptionSynced(url, 'A', { vod: 3, live: 1 });
     expect(store().subscriptions[0]).toMatchObject({ lastStatus: 'ok', lastCounts: { vod: 3, live: 1 } });
     expect(typeof store().subscriptions[0].lastSync).toBe('number');
@@ -338,13 +381,13 @@ describe('订阅整体开关', () => {
   });
 
   it('未设置 enabled 的订阅视为启用，不影响其源', () => {
-    store().addSubscription(subUrl, 'S');
+    seedSub(subUrl, 'S');
     expect(store().subscriptions[0].enabled).toBeUndefined();
     expect(isInDisabledSubscription(store(), `${subKeyPrefix(subUrl)}_0`)).toBe(false);
   });
 
   it('停用订阅仅影响搜索采用：源数据与勾选状态都保留，可无损恢复', () => {
-    store().addSubscription(subUrl, 'S');
+    seedSub(subUrl, 'S');
     const key = `${subKeyPrefix(subUrl)}_0`;
     store().addCustomApi({ key, name: 'A', url: 'https://a.example.com/api.php/provide/vod' });
     store().setSelectedKeys([key]);
@@ -360,8 +403,8 @@ describe('订阅整体开关', () => {
   });
 
   it('只影响本订阅名下的源，其他订阅与手动添加的源不受牵连', () => {
-    store().addSubscription(subUrl, 'S');
-    store().addSubscription(otherUrl, 'O');
+    seedSub(subUrl, 'S');
+    seedSub(otherUrl, 'O');
     store().setSubscriptionEnabled(subUrl, false);
 
     expect(isInDisabledSubscription(store(), `${subKeyPrefix(subUrl)}_1`)).toBe(true);
@@ -434,8 +477,8 @@ describe('订阅自动刷新状态', () => {
 
   beforeEach(() => {
     useAppStore.setState({ customAPIs: [], selectedKeys: [], subscriptions: [] });
-    store().addSubscription(subUrl, 'S');
-    store().addSubscription(otherUrl, 'O');
+    seedSub(subUrl, 'S');
+    seedSub(otherUrl, 'O');
   });
 
   const find = (url: string) => store().subscriptions.find((s) => s.url === url);

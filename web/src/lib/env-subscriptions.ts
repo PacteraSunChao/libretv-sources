@@ -1,3 +1,4 @@
+import { FIXED_SUBSCRIPTION_URL, isFixedSubscriptionUrl } from './fixed-subscription';
 import { normalizeUrl } from './source-list';
 
 /**
@@ -6,8 +7,8 @@ import { normalizeUrl } from './source-list';
  *   ["https://.../sources.json", {"url":"https://.../list.json","name":"名称","refreshDays":10}]
  * 与 DEFAULT_SOURCES / DEFAULT_LIVE_SOURCES 的容错策略一致：解析失败整体忽略。
  *
- * 刻意**不内置任何默认订阅**：预置源必须由部署者显式声明，否则升级即让所有部署
- * 凭空多出第三方源，源失效/被劫持都会变成项目责任（DEFAULT_SOURCES 同理）。
+ * 本应用只暴露唯一固定订阅 a.json（与 android assets/default-subscriptions.json 一致）；
+ * 环境变量里若混入其它 URL，会被过滤掉。未配置时仍返回空（不在此硬编码兜底）。
  */
 
 /** 订阅刷新周期缺省值（天）：未写 refreshDays 时按每天检查一次 */
@@ -52,7 +53,13 @@ export function getEnvSubscriptions(): EnvSubscription[] {
       if (seen.has(url)) return;
       seen.add(url);
       const name = typeof record?.name === 'string' ? record.name.trim() || undefined : undefined;
-      list.push({ url, name, refreshDays: parseRefreshDays(record?.refreshDays) });
+      // 仅保留固定 a.json；其它预置 URL 静默丢弃
+      if (!isFixedSubscriptionUrl(url)) return;
+      list.push({
+        url: FIXED_SUBSCRIPTION_URL,
+        name,
+        refreshDays: parseRefreshDays(record?.refreshDays),
+      });
     });
     return list;
   } catch (err) {
