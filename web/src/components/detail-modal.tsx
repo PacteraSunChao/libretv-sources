@@ -10,7 +10,6 @@ import { SmartImage } from './smart-image';
 import { useAppStore, resolveSource } from '@/lib/store';
 import { useToast } from './toast';
 import { cn } from '@/lib/utils';
-import { addSearchHistory } from '@/lib/db';
 import { copyToClipboard } from '@/lib/clipboard';
 import { EmptyState, ErrorState, LoadingState } from './states';
 import { useFocusTrap } from './use-focus-trap';
@@ -95,7 +94,7 @@ export function DetailModal({ item, onClose }: { item: SearchResultItem | null; 
 
   const play = (index: number) => {
     if (!detail || !detail.episodes[index]) return;
-    addSearchHistory(item.name).catch(() => {});
+    // 不在此写入搜片源历史：豆瓣条目子页播放不得污染「搜片源」最近搜索
     router.push(
       buildWatchUrl({
         sourceKey: item.sourceKey,

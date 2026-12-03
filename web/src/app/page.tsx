@@ -1,32 +1,28 @@
 'use client';
 
-import { Suspense, useEffect, useState } from 'react';
+import { Suspense, useEffect } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Header } from '@/components/header';
-import { RecommendSection } from '@/components/douban-section';
 import { AppShell } from '@/components/app-shell';
-import type { HomeCategory } from '@/components/category-tabs';
-import { DetailModal } from '@/components/detail-modal';
-import type { SearchResultItem } from '@/lib/types';
+import { CategoryBrowse, type DoubanPick } from '@/components/category-browse';
+import { buildTitleUrl } from '@/lib/utils';
 
 /**
- * 首页：分类 Tab + Banner + 海报流（爱奇艺式信息架构）。
+ * 搜豆瓣（原首页 + 分类合并）：
+ * 豆瓣选电影/选剧集浏览与搜索；点选条目进入简介+播放源子页。
  * 带 ?s= 时跳到 /search，保持分享链接可用。
  */
-export default function HomePage() {
+export default function DoubanPage() {
   return (
     <Suspense>
-      <HomeContent />
+      <DoubanContent />
     </Suspense>
   );
 }
 
-function HomeContent() {
+function DoubanContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
   const urlQuery = searchParams.get('s') || '';
-  const [category, setCategory] = useState<HomeCategory>('recommend');
-  const [detailItem, setDetailItem] = useState<SearchResultItem | null>(null);
 
   useEffect(() => {
     if (urlQuery) {
@@ -37,25 +33,21 @@ function HomeContent() {
   if (urlQuery) {
     return (
       <AppShell>
-        <div className="flex-1 flex items-center justify-center text-muted text-sm">正在打开搜索…</div>
+        <div className="flex-1 flex items-center justify-center text-muted text-sm">正在打开搜片源…</div>
       </AppShell>
     );
   }
 
+  const openSubject = (pick: DoubanPick) => {
+    router.push(buildTitleUrl(pick));
+  };
+
   return (
     <AppShell>
-      <Header showSearch />
-      <main className="relative flex-1 max-w-6xl w-full mx-auto px-4 py-4">
-        <h1 className="sr-only">LibreTV 首页</h1>
-        <RecommendSection
-          category={category}
-          onCategoryChange={setCategory}
-          onPick={(title) => {
-            router.push(`/search?s=${encodeURIComponent(title)}`);
-          }}
-        />
+      <main className="flex-1 flex flex-col min-h-0 w-full">
+        <h1 className="sr-only">搜豆瓣</h1>
+        <CategoryBrowse onPick={openSubject} />
       </main>
-      <DetailModal item={detailItem} onClose={() => setDetailItem(null)} />
     </AppShell>
   );
 }

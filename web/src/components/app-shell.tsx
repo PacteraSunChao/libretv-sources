@@ -2,37 +2,83 @@
 
 import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
-import { Suspense, type ReactNode } from 'react';
+import {
+  Suspense,
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from 'react';
 import { Icon, type IconName } from './icon';
+import { Drawer } from './drawer';
+import { MinePanel } from './mine-panel';
 import { cn } from '@/lib/utils';
 
-type TabId = 'home' | 'category' | 'live' | 'search' | 'mine';
+type TabId = 'douban' | 'live' | 'search';
 
-const TABS: { id: TabId; href: string; label: string; icon: IconName; match: (p: string) => boolean }[] = [
-  { id: 'home', href: '/', label: '首页', icon: 'home', match: (p) => p === '/' },
+const PRIMARY_TABS: {
+  id: TabId;
+  href: string;
+  label: string;
+  icon: IconName;
+  match: (p: string) => boolean;
+}[] = [
   {
-    id: 'category',
-    href: '/category',
-    label: '分类',
+    id: 'douban',
+    href: '/',
+    label: '搜豆瓣',
     icon: 'grid',
-    match: (p) => p.startsWith('/category'),
+    match: (p) => p === '/' || p.startsWith('/title'),
   },
   {
     id: 'live',
     href: '/live',
-    label: '直播',
-    icon: 'bolt',
+    label: '电视',
+    icon: 'computerDesktop',
     match: (p) => p.startsWith('/live'),
   },
   {
     id: 'search',
     href: '/search',
-    label: '搜索',
+    label: '搜片源',
     icon: 'search',
     match: (p) => p.startsWith('/search'),
   },
-  { id: 'mine', href: '/mine', label: '我的', icon: 'user', match: (p) => p.startsWith('/mine') },
 ];
+
+type ShellChromeValue = {
+  openMine: () => void;
+  closeMine: () => void;
+  mineOpen: boolean;
+};
+
+const ShellChromeContext = createContext<ShellChromeValue | null>(null);
+
+/** 页面顶栏可挂「我的」入口；抽屉状态由 AppShell 统一管理 */
+export function useShellChrome(): ShellChromeValue {
+  const ctx = useContext(ShellChromeContext);
+  if (!ctx) {
+    return {
+      openMine: () => {
+        if (typeof window !== 'undefined') {
+          window.dispatchEvent(new CustomEvent('ltv-open-mine'));
+        }
+      },
+      closeMine: () => {},
+      mineOpen: false,
+    };
+  }
+  return ctx;
+}
+
+export function openMinePanel() {
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('ltv-open-mine'));
+  }
+}
 
 export function AppShell({
   children,
@@ -52,69 +98,163 @@ export function AppShell({
 function AppShellInner({ children }: { children: ReactNode }) {
   const pathname = usePathname() || '/';
   const searchParams = useSearchParams();
-  const homeHasSearch = pathname === '/' && Boolean(searchParams.get('s'));
+  const [mineOpen, setMineOpen] = useState(false);
 
-  const isActive = (tab: (typeof TABS)[number]) => {
-    if (tab.id === 'search') return tab.match(pathname) || homeHasSearch;
-    if (tab.id === 'home') return pathname === '/' && !homeHasSearch;
-    return tab.match(pathname);
-  };
+  const openMine = useCallback(() => setMineOpen(true), []);
+  const closeMine = useCallback(() => setMineOpen(false), []);
+
+  useEffect(() => {
+    const h = () => setMineOpen(true);
+    window.addEventListener('ltv-open-mine', h);
+    return () => window.removeEventListener('ltv-open-mine', h);
+  }, []);
+
+  // 旧链 /mine → /?panel=mine 打开「我的」，随后清掉 query 避免反复弹出
+  useEffect(() => {
+    if (searchParams.get('panel') !== 'mine') return;
+    openMine();
+    if (typeof window === 'undefined') return;
+    const url = new URL(window.location.href);
+    url.searchParams.delete('panel');
+    const next = url.pathname + (url.searchParams.toString() ? `?${url.searchParams}` : '');
+    window.history.replaceState({}, '', next);
+  }, [searchParams, openMine]);
+
+  const chrome = useMemo(
+    () => ({ openMine, closeMine, mineOpen }),
+    [openMine, closeMine, mineOpen]
+  );
+
+  const isActive = (tab: (typeof PRIMARY_TABS)[number]) => tab.match(pathname);
 
   return (
-    <div className="min-h-screen flex md:flex-row flex-col bg-page">
-      <aside className="hidden md:flex md:flex-col md:w-52 lg:w-56 shrink-0 border-r border-line bg-surface/80 sticky top-0 h-screen py-5 px-3">
-        <Link href="/" className="flex items-center gap-2 px-2 mb-6">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/icons/icon-512.png" alt="" className="w-8 h-8 rounded-lg" />
-          <span className="font-semibold brand-gradient text-lg tracking-wide">LibreTV</span>
-        </Link>
-        <nav className="flex flex-col gap-1" aria-label="主导航">
-          {TABS.map((tab) => {
-            const active = isActive(tab);
-            return (
-              <Link
-                key={tab.id}
-                href={tab.href}
-                className={cn(
-                  'flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm transition-colors',
-                  active
-                    ? 'bg-accent/15 text-accent font-medium'
-                    : 'text-muted hover:text-content hover:bg-hover'
-                )}
-              >
-                <Icon name={tab.icon} className="w-5 h-5" />
-                {tab.label}
-              </Link>
-            );
-          })}
+    <ShellChromeContext.Provider value={chrome}>
+      <div className="min-h-screen flex md:flex-row flex-col bg-page">
+        {/* Pad：持久左侧轨 —— md 图标轨 / lg 展开文案；底部「我的」 */}
+        <aside className="hidden md:flex md:flex-col md:w-[4.75rem] lg:w-56 shrink-0 border-r border-line bg-surface/85 sticky top-0 h-screen py-5 px-2 lg:px-3 shell-rail-enter">
+          <Link
+            href="/"
+            className="flex items-center justify-center lg:justify-start gap-2.5 px-1 lg:px-2 mb-8"
+            aria-label="LibreTV"
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/icons/icon-512.png" alt="" className="w-9 h-9 rounded-xl shadow-sm ring-1 ring-line/50" />
+            <span className="hidden lg:inline font-semibold brand-gradient text-lg tracking-wide">
+              LibreTV
+            </span>
+          </Link>
+
+          <nav className="flex flex-col gap-1" aria-label="主导航">
+            {PRIMARY_TABS.map((tab) => {
+              const active = isActive(tab);
+              return (
+                <Link
+                  key={tab.id}
+                  href={tab.href}
+                  aria-current={active ? 'page' : undefined}
+                  className={cn(
+                    'group relative flex flex-col lg:flex-row items-center lg:gap-2.5',
+                    'px-1.5 py-2.5 lg:px-3 rounded-xl text-[11px] lg:text-sm transition-all duration-200',
+                    active
+                      ? 'bg-accent/15 text-accent font-medium'
+                      : 'text-muted hover:text-content hover:bg-hover'
+                  )}
+                >
+                  <span
+                    aria-hidden
+                    className={cn(
+                      'absolute left-0 top-1/2 -translate-y-1/2 w-[3px] rounded-r-full bg-accent transition-all duration-200',
+                      active ? 'h-5 opacity-100' : 'h-0 opacity-0'
+                    )}
+                  />
+                  <Icon name={tab.icon} className="w-5 h-5" />
+                  <span className="mt-1 lg:mt-0 leading-none">{tab.label}</span>
+                </Link>
+              );
+            })}
+          </nav>
+
+          <div className="mt-auto pt-4 border-t border-line/70">
+            {/* 底部「我的」：仅 Heroicons user outline，不显示文案（含 lg 展开轨） */}
+            <button
+              type="button"
+              onClick={openMine}
+              aria-label="我的"
+              aria-pressed={mineOpen}
+              className={cn(
+                'w-full flex items-center justify-center lg:justify-start',
+                'px-1.5 py-2.5 lg:px-3 rounded-xl transition-all duration-200',
+                mineOpen
+                  ? 'bg-accent/15 text-accent'
+                  : 'text-muted hover:text-content hover:bg-hover'
+              )}
+            >
+              <Icon name="user" className="w-5 h-5" />
+            </button>
+          </div>
+        </aside>
+
+        <div className="flex-1 min-w-0 flex flex-col app-shell-pad md:pb-0">{children}</div>
+
+        {/* Phone：仅 3 个主模式 */}
+        <nav
+          aria-label="底部导航"
+          className="md:hidden fixed bottom-0 inset-x-0 z-40 border-t border-line bg-surface/95 backdrop-blur pb-[env(safe-area-inset-bottom)]"
+        >
+          <div className="grid grid-cols-3 h-14">
+            {PRIMARY_TABS.map((tab) => {
+              const active = isActive(tab);
+              return (
+                <Link
+                  key={tab.id}
+                  href={tab.href}
+                  aria-current={active ? 'page' : undefined}
+                  className={cn(
+                    'flex flex-col items-center justify-center gap-0.5 text-[11px] transition-colors duration-200',
+                    active ? 'text-accent' : 'text-muted'
+                  )}
+                >
+                  <Icon name={tab.icon} className="w-5 h-5" />
+                  {tab.label}
+                </Link>
+              );
+            })}
+          </div>
         </nav>
-      </aside>
 
-      <div className="flex-1 min-w-0 flex flex-col app-shell-pad md:pb-0">{children}</div>
+        <Drawer
+          open={mineOpen}
+          onClose={closeMine}
+          title="我的"
+          width="max-w-md"
+          mobileFull
+          resetScrollKey={mineOpen ? 'mine-open' : 'mine-closed'}
+        >
+          <MinePanel onNavigate={closeMine} />
+        </Drawer>
+      </div>
+    </ShellChromeContext.Provider>
+  );
+}
 
-      <nav
-        aria-label="底部导航"
-        className="md:hidden fixed bottom-0 inset-x-0 z-40 border-t border-line bg-surface/95 backdrop-blur pb-[env(safe-area-inset-bottom)]"
-      >
-        <div className="grid grid-cols-5 h-14">
-          {TABS.map((tab) => {
-            const active = isActive(tab);
-            return (
-              <Link
-                key={tab.id}
-                href={tab.href}
-                className={cn(
-                  'flex flex-col items-center justify-center gap-0.5 text-[11px] transition-colors',
-                  active ? 'text-accent' : 'text-muted'
-                )}
-              >
-                <Icon name={tab.icon} className="w-5 h-5" />
-                {tab.label}
-              </Link>
-            );
-          })}
-        </div>
-      </nav>
-    </div>
+/** Phone 顶栏右侧「我的」：仅 user outline 图标，无文案、不用品牌 LOGO */
+export function MineEntryButton({ className }: { className?: string }) {
+  const { openMine, mineOpen } = useShellChrome();
+  return (
+    <button
+      type="button"
+      onClick={openMine}
+      aria-label="我的"
+      aria-pressed={mineOpen}
+      title="我的"
+      className={cn(
+        'md:hidden shrink-0 p-2 rounded-full ring-1 ring-line/70 bg-chip/80 text-muted',
+        'hover:bg-hover hover:text-content transition-colors duration-200',
+        mineOpen && 'bg-accent/15 text-accent ring-accent/40',
+        className
+      )}
+    >
+      <Icon name="user" className="w-5 h-5" />
+    </button>
   );
 }

@@ -178,6 +178,86 @@ body {
   50% { opacity: 0.55; box-shadow: 0 0 0 4px rgba(239, 68, 68, 0); }
 }
 
+/* 分类页：网格淡入 + 海报错落入场（故意克制，不做炫技） */
+@keyframes category-grid-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes category-poster-rise {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.category-grid-enter {
+  animation: category-grid-fade 280ms ease-out both;
+}
+.category-poster-enter {
+  animation: category-poster-rise 320ms ease-out both;
+}
+
+/* 首页：Hero 淡入 + 分区上浮 + 海报错落（与分类页同族） */
+@keyframes home-hero-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes home-section-rise {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.home-hero-enter {
+  animation: home-hero-fade 480ms ease-out both;
+}
+.home-section-enter {
+  animation: home-section-rise 380ms ease-out both;
+}
+.home-poster-enter {
+  animation: category-poster-rise 320ms ease-out both;
+}
+/* 搜索 / 我的：与分类、首页同族的轻入场 */
+@keyframes search-idle-rise {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes mine-fade-rise {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.search-idle-enter {
+  animation: search-idle-rise 360ms ease-out both;
+}
+.mine-header-enter {
+  animation: mine-fade-rise 380ms ease-out both;
+}
+.mine-section-enter {
+  animation: mine-fade-rise 360ms ease-out both;
+}
+.mine-row-enter {
+  animation: category-poster-rise 300ms ease-out both;
+}
+
+/* Pad 左侧轨轻入场 */
+@keyframes shell-rail-fade {
+  from { opacity: 0; transform: translateX(-6px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+.shell-rail-enter {
+  animation: shell-rail-fade 320ms ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .category-grid-enter,
+  .category-poster-enter,
+  .home-hero-enter,
+  .home-section-enter,
+  .home-poster-enter,
+  .search-idle-enter,
+  .mine-header-enter,
+  .mine-section-enter,
+  .mine-row-enter,
+  .shell-rail-enter {
+    animation: none;
+  }
+}
+
 /*
  * iOS Safari 在聚焦字号小于 16px 的输入框时会强制放大整页，
  * 且放大后不会自动缩回（页面表现为"错位"）。

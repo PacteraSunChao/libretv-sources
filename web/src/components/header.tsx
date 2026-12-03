@@ -6,19 +6,27 @@ import { useRouter } from 'next/navigation';
 import { SourceManagerDrawer } from './source-manager';
 import { Icon } from './icon';
 import { SearchHistoryDropdown, useSearchHistory } from './search-history';
+import { MineEntryButton } from './app-shell';
 import { cn } from '@/lib/utils';
 
 /**
  * 顶栏：大点击区搜索入口（影视化）。
+ * showSearch 时写入的是「搜片源」历史，勿挂在搜豆瓣页。
  * 运维设置默认不露出，由 HiddenSettingsListener + openHiddenSettings 触发。
+ * Phone 右侧「我的」走侧栏抽屉，不再占用底 Tab。
  */
 export function Header({
   showSearch = true,
   compact = false,
+  showMine = true,
+  title,
   onSearchSubmit,
 }: {
   showSearch?: boolean;
   compact?: boolean;
+  showMine?: boolean;
+  /** 无搜索时显示的标题（如「电视」） */
+  title?: string;
   onSearchSubmit?: (q: string) => void;
 }) {
   const router = useRouter();
@@ -42,11 +50,17 @@ export function Header({
   return (
     <header className="sticky top-0 z-40 bg-surface/90 backdrop-blur border-b border-line">
       <div className={cn('max-w-6xl mx-auto px-4 flex items-center gap-3', compact ? 'h-12' : 'h-14')}>
-        <Link href="/" aria-label="首页" className="flex items-center gap-2 shrink-0 md:hidden">
+        <Link href="/" aria-label="搜豆瓣" className="flex items-center gap-2 shrink-0 md:hidden">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/icons/icon-512.png" alt="" className="w-7 h-7 rounded-lg" />
-          {!showSearch && <span className="font-semibold brand-gradient">LibreTV</span>}
+          {!showSearch && (
+            <span className="font-semibold brand-gradient">{title || 'LibreTV'}</span>
+          )}
         </Link>
+
+        {!showSearch && title && (
+          <h1 className="hidden md:block text-sm font-semibold text-content tracking-wide">{title}</h1>
+        )}
 
         {showSearch && (
           <form
@@ -66,8 +80,8 @@ export function Header({
                   'input w-full h-10 pl-9 pr-3 rounded-full bg-chip border-line',
                   searchHistory.visible && 'rounded-b-none border-accent border-b-line'
                 )}
-                aria-label="搜索影片"
-                placeholder="搜索电影、剧集、综艺…"
+                aria-label="搜索播放资源"
+                placeholder="搜索播放资源…"
                 value={query}
                 maxLength={100}
                 onChange={(e) => {
@@ -96,6 +110,8 @@ export function Header({
         )}
 
         {!showSearch && <div className="flex-1" />}
+
+        {showMine && <MineEntryButton />}
       </div>
     </header>
   );

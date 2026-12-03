@@ -3,7 +3,7 @@
 import type { ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 
-/** 横向海报行：Phone 首页主形态 */
+/** 横向海报行：Phone 首页主形态；右侧淡出暗示可横滑 */
 export function PosterRow({
   title,
   action,
@@ -19,15 +19,21 @@ export function PosterRow({
     <section className={cn('mb-6', className)} aria-label={title}>
       {(title || action) && (
         <div className="flex items-end justify-between mb-2.5 px-0.5">
-          {title ? <h2 className="text-base font-semibold text-content">{title}</h2> : <span />}
+          {title ? <h2 className="text-base font-semibold text-content tracking-tight">{title}</h2> : <span />}
           {action}
         </div>
       )}
-      <div
-        data-swipe-back-ignore
-        className="flex gap-2.5 overflow-x-auto hide-scrollbar pb-1 -mx-4 px-4 snap-x"
-      >
-        {children}
+      <div className="relative -mx-4">
+        <div
+          data-swipe-back-ignore
+          className="flex gap-2.5 overflow-x-auto hide-scrollbar pb-1 px-4 snap-x"
+        >
+          {children}
+        </div>
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-[rgb(var(--c-page))] to-transparent md:hidden"
+        />
       </div>
     </section>
   );
@@ -43,7 +49,5 @@ export function PosterSlot({
   className?: string;
   widthClass?: string;
 }) {
-  return (
-    <div className={cn('snap-start shrink-0', widthClass, className)}>{children}</div>
-  );
+  return <div className={cn('snap-start shrink-0', widthClass, className)}>{children}</div>;
 }
