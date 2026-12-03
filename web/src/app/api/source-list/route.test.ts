@@ -1,6 +1,7 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { GET } from './route';
 import { SESSION_COOKIE, signSession } from '@/lib/auth';
+import { FIXED_SUBSCRIPTION_URL } from '@/lib/fixed-subscription';
 
 /**
  * 订阅接口单测：格式自动识别（LibreTV-SourceList / TVBOX）、统计透传，
@@ -45,7 +46,7 @@ async function readJson(res: Response): Promise<SubPayload> {
   return (await res.json()) as SubPayload;
 }
 
-function makeRequest(subUrl = 'https://feed.example.com/subscription.json'): Request {
+function makeRequest(subUrl = FIXED_SUBSCRIPTION_URL): Request {
   const { token } = signSession();
   const sp = new URLSearchParams({ url: subUrl });
   return new Request(`https://local.test/api/source-list?${sp.toString()}`, {
@@ -66,6 +67,13 @@ beforeEach(() => {
 });
 
 describe('GET /api/source-list', () => {
+  it('拒绝非固定订阅 URL', async () => {
+    const res = await GET(makeRequest('https://evil.example.com/x.json'));
+    expect(res.status).toBe(403);
+    const data = await readJson(res);
+    expect(data.error).toContain('仅支持内置');
+  });
+
   it('TVBOX 配置：导入直连类条目并透传跳过统计', async () => {
     state.body = {
       sites: [

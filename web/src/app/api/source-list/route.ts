@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { guardRequest } from '@/lib/api-guard';
+import { isFixedSubscriptionUrl } from '@/lib/fixed-subscription';
 import { checkLiveUrlAllowed, checkUpstreamAllowed, isValidProxyUrl } from '@/lib/ssrf';
 import { fetchUpstream } from '@/lib/fetch-utils';
 import { describeParseStats, parseSubscriptionJson, parseSubscriptionPayload, withSkipped } from '@/lib/tvbox-parser';
@@ -13,6 +14,7 @@ export const runtime = 'nodejs';
  * 2. TVBOX 配置 JSON：{ sites: [站点], lives: [直播源] }，仅导入直连类条目
  *    （type=1 的 Apple CMS 接口与 M3U 直播），Spider / XML 等跳过并计入统计。
  *
+ * 本应用只允许拉取唯一固定订阅 a.json；其它 URL 一律 403。
  * 点播源与直播源的地址放行策略不同（点播一律拒绝内网，直播可用 LIVE_ALLOW_PRIVATE 放行），
  * 因此两类分别校验，不能共用一把尺子；被校验拦下的条目同样计入统计，便于前端说明导入结果。
  */
@@ -24,6 +26,9 @@ export async function GET(req: Request) {
   const target = (requestUrl.searchParams.get('url') || '').trim();
   if (!/^https?:\/\//.test(target)) {
     return NextResponse.json({ error: '无效的订阅地址' }, { status: 400 });
+  }
+  if (!isFixedSubscriptionUrl(target)) {
+    return NextResponse.json({ error: '仅支持内置数据源订阅' }, { status: 403 });
   }
 
   const verdict = await checkUpstreamAllowed(target);
