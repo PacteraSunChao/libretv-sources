@@ -12,11 +12,13 @@ export async function GET(req: Request) {
   const url = new URL(req.url);
   const type = url.searchParams.get('type') === 'tv' ? 'tv' : 'movie';
   const tag = (url.searchParams.get('tag') || '热门').slice(0, 20);
+  const sortRaw = url.searchParams.get('sort') || 'recommend';
+  const sort = sortRaw === 'time' || sortRaw === 'rank' ? sortRaw : 'recommend';
   const pageStart = Math.max(0, parseInt(url.searchParams.get('pageStart') || '0', 10) || 0);
   const pageSize = Math.min(50, Math.max(1, parseInt(url.searchParams.get('pageSize') || '25', 10) || 25));
 
   try {
-    const items = await fetchDoubanRecommend(type, tag, pageStart, pageSize);
+    const items = await fetchDoubanRecommend(type, tag, pageStart, pageSize, sort);
     return NextResponse.json({ items });
   } catch (err) {
     return NextResponse.json(

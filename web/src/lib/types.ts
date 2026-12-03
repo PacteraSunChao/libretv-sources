@@ -114,6 +114,41 @@ export interface DoubanResponse {
   items: DoubanItem[];
 }
 
+/** 豆瓣 subject_suggest 条目（搜豆瓣标题联想） */
+export interface DoubanSuggestItem {
+  id: string;
+  title: string;
+  year?: string;
+  cover?: string;
+  subType?: string;
+  isTv?: boolean;
+}
+
+export interface DoubanSuggestResponse {
+  items: DoubanSuggestItem[];
+}
+
+/** 豆瓣条目详情（简介页封面 / 评分 / 剧情简介） */
+export interface DoubanSubjectDetail {
+  id: string;
+  title: string;
+  cover?: string;
+  year?: string;
+  rating?: string;
+  summary?: string;
+  genres?: string[];
+  region?: string;
+  directors?: string[];
+  actors?: string[];
+  isTv?: boolean;
+  /** card_subtitle 一类的一行元信息 */
+  subtitle?: string;
+}
+
+export interface DoubanSubjectResponse {
+  item: DoubanSubjectDetail;
+}
+
 export interface BangumiCalendarDay {
   /** 1=周一 … 7=周日 */
   weekday: number;

@@ -1,6 +1,6 @@
 'use client';
 
-import type { SearchResponse, SearchStreamEvent, SourceSearchOutcome, VideoDetail, DoubanResponse, BangumiCalendarResponse, AuthStatusResponse, SourceConfig, SearchResultItem, LivePlaylistResponse, LiveEpgResponse, SourceListPayload, QualityProbeItem, QualityProbeResult } from './types';
+import type { SearchResponse, SearchStreamEvent, SourceSearchOutcome, VideoDetail, DoubanResponse, DoubanSuggestResponse, DoubanSubjectResponse, BangumiCalendarResponse, AuthStatusResponse, SourceConfig, SearchResultItem, LivePlaylistResponse, LiveEpgResponse, SourceListPayload, QualityProbeItem, QualityProbeResult } from './types';
 
 /**
  * 客户端 API 封装。401 时触发全局事件打开登录框，
@@ -196,9 +196,58 @@ export const api = {
     }
   },
 
-  douban: (type: 'movie' | 'tv', tag: string, pageStart: number, pageSize: number, signal?: AbortSignal) => {
-    const sp = new URLSearchParams({ type, tag, pageStart: String(pageStart), pageSize: String(pageSize) });
+  douban: (
+    type: 'movie' | 'tv',
+    tag: string,
+    pageStart: number,
+    pageSize: number,
+    signal?: AbortSignal,
+    sort: 'recommend' | 'time' | 'rank' = 'recommend'
+  ) => {
+    const sp = new URLSearchParams({
+      type,
+      tag,
+      pageStart: String(pageStart),
+      pageSize: String(pageSize),
+      sort,
+    });
     return request<DoubanResponse>(`/api/douban?${sp.toString()}`, { signal });
+  },
+
+  /** 豆瓣多维筛选（new_search_subjects）：类型/地区/年代/排序可组合 */
+  doubanExplore: (
+    params: {
+      type: 'movie' | 'tv';
+      genre?: string;
+      region?: string;
+      year?: string;
+      sort?: 'T' | 'U' | 'R' | 'S';
+      start?: number;
+    },
+    signal?: AbortSignal
+  ) => {
+    const sp = new URLSearchParams({ type: params.type });
+    if (params.genre) sp.set('genre', params.genre);
+    if (params.region) sp.set('region', params.region);
+    if (params.year) sp.set('year', params.year);
+    if (params.sort) sp.set('sort', params.sort);
+    if (params.start != null) sp.set('start', String(params.start));
+    return request<DoubanResponse>(`/api/douban/explore?${sp.toString()}`, { signal });
+  },
+
+  /** 豆瓣搜索（优先 rexxar search/subjects，对齐官网排序） */
+  doubanSuggest: (q: string, signal?: AbortSignal) => {
+    const sp = new URLSearchParams({ q: q.slice(0, 40) });
+    return request<DoubanSuggestResponse>(`/api/douban/suggest?${sp.toString()}`, { signal });
+  },
+
+  /** 豆瓣条目详情（简介页） */
+  doubanSubject: (id: string, opts?: { isTv?: boolean; signal?: AbortSignal }) => {
+    const sp = new URLSearchParams({ id });
+    if (opts?.isTv) sp.set('tv', '1');
+    return request<DoubanSubjectResponse>(`/api/douban/subject?${sp.toString()}`, {
+      signal: opts?.signal,
+    });
   },
 
   /** Bangumi 每日放送（免 key），首页推荐的另一数据源 */
