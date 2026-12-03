@@ -107,7 +107,13 @@
       "name": "ljfbin2-tv-sources",
       "url": "https://cdn.jsdelivr.net/gh/ljfbin2/tv-sources@main/sources.json",
       "format": "libretv_list",
-      "comment": "龙哥影视源"
+      "comment": "ljfbin2/tv-sources LibreTV SourceList"
+    },
+    {
+      "name": "ximishan-libretv",
+      "local": "sources/vendored/ximishan-LibreTV-api-source.json",
+      "format": "libretv_list",
+      "comment": "ximishan/LibreTV-api-source（上游仅 README 表，已整理为 vendored JSON）"
     },
     {
       "name": "rss1126-libretv",
@@ -119,7 +125,19 @@
       "name": "erxuw196-libretv",
       "url": "https://cdn.jsdelivr.net/gh/erxuw196/libretv-sources@main/libretv-sources.json",
       "format": "libretv_list",
-      "comment": "erxuw196 自建源清单"
+      "comment": "erxuw196/libretv-sources LibreTV SourceList"
+    },
+    {
+      "name": "moontv-aggr-lite",
+      "url": "https://cdn.jsdelivr.net/gh/smallmain/moontv-aggr-config@main/lite.json",
+      "format": "moontv_api_site",
+      "comment": "smallmain/moontv-aggr-config 精简版（无成人源）"
+    },
+    {
+      "name": "moontv-aggr-full",
+      "url": "https://cdn.jsdelivr.net/gh/smallmain/moontv-aggr-config@main/full.json",
+      "format": "moontv_api_site",
+      "comment": "smallmain/moontv-aggr-config 完整版（无成人源）"
     },
     {
       "name": "raretone-all",

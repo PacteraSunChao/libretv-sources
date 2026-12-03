@@ -122,6 +122,13 @@ function makeKey(url, used) {
 
 // ---------- 上游拉取 ----------
 async function fetchUpstreamRaw(up) {
+    // 仓库内本地文件（如从 README 整理的 vendored 清单）
+    if (up.local) {
+        const localPath = path.join(ROOT, up.local);
+        if (!fs.existsSync(localPath)) throw new Error(`本地上游文件不存在: ${up.local}`);
+        return fs.readFileSync(localPath, 'utf8');
+    }
+
     // 直接 URL 上游：任意 HTTP(S) 配置地址（如 TVBox 接口），中文域名自动转 punycode
     if (up.url) {
         const url = new URL(up.url).href; // WHATWG URL 自动处理 IDN→punycode
@@ -188,6 +195,23 @@ function parseUpstream(name, format, rawText) {
         if (!isMaccms) continue;
         out.push({ name: s.name || s.key || '未命名源', api: s.api, from: null, upstream: name });
       }
+    }
+  } else if (format === 'moontv_api_site' && data.api_site && typeof data.api_site === 'object') {
+    // MoonTV / LunaTV 聚合配置：{ cache_time, api_site: { key: { name, api, detail } } }
+    for (const [key, s] of Object.entries(data.api_site)) {
+      if (!s || typeof s !== 'object') continue;
+      const api = s.api || s.url;
+      if (!api || typeof api !== 'string' || !/^https?:\/\//i.test(api)) continue;
+      if (/xml/i.test(api)) continue;
+      if (!/provide\/vod|inc\/apijson|\/api\/json/i.test(api) && !/^https?:\/\//i.test(api)) continue;
+      out.push({
+        name: s.name || key || '未命名源',
+        api,
+        from: null,
+        upstream: name,
+        isAdult: s.isAdult === true || /plus18|adult|18\+|成人/i.test(String(s.name || key)),
+        detail: s.detail || null,
+      });
     }
   }
   return out;
