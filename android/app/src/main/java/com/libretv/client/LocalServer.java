@@ -459,23 +459,27 @@ public class LocalServer {
         String probeUrl = firstSourceUrl();
         env.put("LTV_PROBE_URL", probeUrl.isEmpty() ? "https://www.baidu.com" : probeUrl);
         cb.onProgress("已注入 CA 证书与 DNS 兜底，正在做出站自检", 38);
-        // 服务端预置源：/api/status 下发给任何浏览器并自动勾选，
-        // 彻底绕开 WebView localStorage 的 origin 隔离（换端口/清缓存/覆盖安装都不丢源）。
-        // 手机本地服务没有 .env.local 加载链，必须走进程环境变量。
+        // 片源/直播源一律来自订阅同步，不向进程注入本地预置源表。
+        // assets 里的 default-sources / default-live-sources 应为空数组；
+        // 仅当文件里确有条目时才写入 DEFAULT_*（兼容旧包或临时调试）。
+        // 手机本地服务没有 .env.local 加载链，预置订阅走 DEFAULT_SUBSCRIPTIONS。
         String defaultSources = readAssetText("default-sources.json");
-        if (!defaultSources.isEmpty()) {
+        int sourceCount = countJsonItems(defaultSources);
+        if (sourceCount > 0) {
             env.put("DEFAULT_SOURCES", defaultSources);
-            cb.onProgress("已载入 " + countJsonItems(defaultSources) + " 条预置点播源", 35);
+            cb.onProgress("已载入 " + sourceCount + " 条预置点播源", 35);
         }
         String defaultLiveSources = readAssetText("default-live-sources.json");
-        if (!defaultLiveSources.isEmpty()) {
+        int liveCount = countJsonItems(defaultLiveSources);
+        if (liveCount > 0) {
             env.put("DEFAULT_LIVE_SOURCES", defaultLiveSources);
-            cb.onProgress("已载入 " + countJsonItems(defaultLiveSources) + " 条预置直播源", 36);
+            cb.onProgress("已载入 " + liveCount + " 条预置直播源", 36);
         }
         String defaultSubscriptions = readAssetText("default-subscriptions.json");
-        if (!defaultSubscriptions.isEmpty()) {
+        int subCount = countJsonItems(defaultSubscriptions);
+        if (subCount > 0) {
             env.put("DEFAULT_SUBSCRIPTIONS", defaultSubscriptions);
-            cb.onProgress("已载入 " + countJsonItems(defaultSubscriptions) + " 条预置数据源订阅", 37);
+            cb.onProgress("已载入 " + subCount + " 条预置数据源订阅", 37);
         }
         pb.redirectErrorStream(true);
         process = pb.start();
