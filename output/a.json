@@ -1,7 +1,7 @@
 {
   "name": "LibreTV 每日实测源（2026-12-03）",
   "version": 2,
-  "updated": "2026-12-03T03:45:13.364Z",
+  "updated": "2026-12-03T06:02:21.233Z",
   "sources": [
     {
       "name": "巨量资源",
@@ -363,6 +363,150 @@
       "name": "csp_xml_ikun",
       "url": "https://ikunzyapi.com/api.php/provide/vod/at/json",
       "isAdult": false
+    },
+    {
+      "name": "🎬神马云",
+      "url": "https://api.1080zyku.com/inc/apijson.php",
+      "isAdult": false,
+      "detail": "https://api.1080zyku.com"
+    },
+    {
+      "name": "🎬虎牙资源",
+      "url": "https://www.huyaapi.com/api.php/provide/vod/at/json",
+      "isAdult": false,
+      "detail": "https://www.huyaapi.com"
+    },
+    {
+      "name": "🎬IK",
+      "url": "https://ikunzyapi.com/api.php/provide/vod",
+      "isAdult": false,
+      "detail": "https://ikunzyapi.com"
+    },
+    {
+      "name": "🎬大众资源采集接口",
+      "url": "https://cdn.dzzyapi.com/api.php/provide/vod",
+      "isAdult": false,
+      "detail": "https://cdn.dzzyapi.com"
+    },
+    {
+      "name": "🎬大地资源网络",
+      "url": "https://dadiapi.com/api.php/provide/vod",
+      "isAdult": false,
+      "detail": "https://dadiapi.com"
+    },
+    {
+      "name": "🎬无广1线 (非凡)",
+      "url": "https://yonghu.ffzyapi8.com/api.php/provide/vod/at/json",
+      "isAdult": false,
+      "detail": "https://yonghu.ffzyapi8.com"
+    },
+    {
+      "name": "🎬淘片资源",
+      "url": "https://taopianapi.com/cjapi/mc10/vod/json.html",
+      "isAdult": false,
+      "detail": "https://www.taopianzy.com/help.html"
+    },
+    {
+      "name": "🎬猫眼资源",
+      "url": "https://maoyanzy.com/api.php/provide/vod",
+      "isAdult": false,
+      "detail": "https://maoyanzy.com"
+    },
+    {
+      "name": "🎬黄色资源啊啊",
+      "url": "https://hsckzy888.com/api.php/provide/vod",
+      "isAdult": false,
+      "detail": "https://hsckzy888.com"
+    },
+    {
+      "name": "🎬🔅樱花资源ᴴ",
+      "url": "https://yhzy.cc/api.php/provide/vod",
+      "isAdult": false,
+      "detail": "https://yhzy.cc"
+    },
+    {
+      "name": "新极品资源站",
+      "url": "https://jipinvip1.com/api.php/provide/vod",
+      "isAdult": false,
+      "detail": "https://jipinvip1.com"
+    },
+    {
+      "name": "豪华资源站",
+      "url": "https://haohuazy.com/api.php/provide/vod",
+      "isAdult": false,
+      "detail": "https://haohuazy.com"
+    },
+    {
+      "name": "虎牙资源站",
+      "url": "https://huyazy.net/api.php/provide/vod",
+      "isAdult": false,
+      "detail": "https://huyazy.net"
+    },
+    {
+      "name": "JKUN资源站",
+      "url": "https://jkunzyapi.com/api.php/provide/vod",
+      "isAdult": false,
+      "detail": "https://jkunzyapi.com"
+    },
+    {
+      "name": "大X子资源站",
+      "url": "https://apidanaizi.com/api.php/provide/vod",
+      "isAdult": false,
+      "detail": "https://apidanaizi.com"
+    },
+    {
+      "name": "黑料资源站",
+      "url": "https://heiliaozyapi.com/api.php/provide/vod",
+      "isAdult": false,
+      "detail": "https://heiliaozyapi.com"
+    },
+    {
+      "name": "森林资源站",
+      "url": "https://slapibf.com/api.php/provide/vod",
+      "isAdult": false,
+      "detail": "https://slapibf.com"
+    },
+    {
+      "name": "桃花资源站",
+      "url": "https://thzy1.me/api.php/provide/vod",
+      "isAdult": false,
+      "detail": "https://thzy1.me"
+    },
+    {
+      "name": "麻豆资源站",
+      "url": "https://91md.me/api.php/provide/vod",
+      "isAdult": false,
+      "detail": "https://91md.me"
+    },
+    {
+      "name": "小鸡资源站",
+      "url": "https://api.xiaojizy.live/provide/vod",
+      "isAdult": false,
+      "detail": "https://api.xiaojizy.live"
+    },
+    {
+      "name": "番号资源站",
+      "url": "http://fhapi9.com/api.php/provide/vod",
+      "isAdult": false,
+      "detail": "http://fhapi9.com"
+    },
+    {
+      "name": "杏吧资源站",
+      "url": "https://json.xingba222.com/api.php/provide/vod",
+      "isAdult": false,
+      "detail": "https://json.xingba222.com"
+    },
+    {
+      "name": "白嫖资源站",
+      "url": "https://www.kxgav.com/api/json.php",
+      "isAdult": true,
+      "detail": "https://www.kxgav.com"
+    },
+    {
+      "name": "豆豆资源站",
+      "url": "https://api.douapi.cc/api.php/provide/vod",
+      "isAdult": true,
+      "detail": "https://api.douapi.cc"
     }
   ],
   "liveSources": [
@@ -375,12 +519,12 @@
       "url": "https://ghfast.top/https://raw.githubusercontent.com/kimwang1978/collect-tv-txt/main/bbxx365_lite.txt"
     },
     {
-      "name": "广东电信IPTV",
-      "url": "https://ghfast.top/https://raw.githubusercontent.com/YueChan/Live/main/GNTV.m3u"
-    },
-    {
       "name": "全球中文台",
       "url": "https://ghfast.top/https://raw.githubusercontent.com/iptv-org/iptv/master/streams/cn.m3u"
+    },
+    {
+      "name": "广东电信IPTV",
+      "url": "https://ghfast.top/https://raw.githubusercontent.com/YueChan/Live/main/GNTV.m3u"
     },
     {
       "name": "肥羊IPv6",
