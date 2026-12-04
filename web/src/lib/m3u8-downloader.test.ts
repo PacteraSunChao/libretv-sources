@@ -105,9 +105,14 @@ const PLAYLIST = [
   '#EXT-X-ENDLIST',
 ].join('\n');
 
+type ChunkStore = Map<string, { body: ArrayBuffer; headers: [string, string][] }>;
+
 /** 极简 Cache Storage 替身：只实现 runDownloadJob 用到的 match/put/keys/delete（保留 headers，供跳过标记） */
-function stubCaches(onPut?: () => Promise<void>): void {
-  const store = new Map<string, { body: ArrayBuffer; headers: [string, string][] }>();
+function stubCaches(
+  onPut?: () => Promise<void>,
+  opts?: { stripCustomHeaders?: boolean }
+): ChunkStore {
+  const store: ChunkStore = new Map();
   const cache = {
     match: async (req: Request) => {
       const hit = store.get(req.url);
@@ -120,15 +125,31 @@ function stubCaches(onPut?: () => Promise<void>): void {
         await onPut();
         return;
       }
+      let headers = [...res.headers.entries()];
+      // 模拟部分安卓 WebView：Cache.put 后自定义头丢失
+      if (opts?.stripCustomHeaders) {
+        headers = headers.filter(
+          ([k]) => !/^x-/i.test(k) && k.toLowerCase() !== 'content-type'
+        );
+      }
       store.set(req.url, {
         body: await res.arrayBuffer(),
-        headers: [...res.headers.entries()],
+        headers,
       });
     },
     keys: async () => [...store.keys()].map((u) => new Request(u)),
     delete: async (req: Request) => store.delete(req.url),
   };
   vi.stubGlobal('caches', { open: async () => cache });
+  return store;
+}
+
+function seedChunk(store: ChunkStore, taskId: string, index: number, bytes: Uint8Array): void {
+  const url = `https://dl.libretv.local/${encodeURIComponent(taskId)}/${index}`;
+  store.set(url, {
+    body: bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer,
+    headers: [['content-type', 'video/mp2t']],
+  });
 }
 
 function jobOptions(overrides: Partial<DownloadJobOptions> = {}): DownloadJobOptions {
@@ -189,6 +210,78 @@ describe('runDownloadJob · 源站缺片与存储错误', () => {
     expect(written).toHaveLength(2);
     const done = progress.find((p) => p.status === 'done');
     expect(done?.message).toMatch(/跳过 1 个坏片/);
+  });
+
+  it('断点续传：已缓存分片不再请求，缺片补齐后仍能完整写出', async () => {
+    const store = stubCaches();
+    seedChunk(store, 'task-1', 1, new Uint8Array([0x11]));
+    seedChunk(store, 'task-1', 3, new Uint8Array([0x33]));
+    const fetchedTs: string[] = [];
+    const written: number[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.endsWith('index.m3u8')) return new Response(PLAYLIST, { status: 200 });
+        if (url.endsWith('.ts')) {
+          fetchedTs.push(url);
+          return new Response(new Uint8Array([0x22]), { status: 200 });
+        }
+        return new Response('', { status: 404 });
+      })
+    );
+
+    await runDownloadJob(
+      jobOptions({
+        target: {
+          kind: 'memory',
+          filename: 't.ts',
+          write: async (chunk) => {
+            written.push(...chunk);
+          },
+          close: async () => {},
+          abort: async () => {},
+          savedUrl: () => null,
+        },
+      })
+    );
+
+    expect(fetchedTs).toEqual(['https://cdn.example.com/s1.ts']);
+    expect(written).toEqual([0x11, 0x22, 0x33]);
+  });
+
+  it('Cache 剥掉头时仍靠魔数 body 识别跳过，不把坏片写进成品', async () => {
+    stubCaches(undefined, { stripCustomHeaders: true });
+    const written: number[] = [];
+    const progress: DownloadProgress[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.endsWith('index.m3u8')) return new Response(PLAYLIST, { status: 200 });
+        if (url.endsWith('s1.ts')) return new Response('', { status: 404 });
+        return new Response(new Uint8Array([0x47, 0x40, 0x11, 0x10]), { status: 200 });
+      })
+    );
+
+    await runDownloadJob(
+      jobOptions({
+        onProgress: (p) => progress.push(p),
+        target: {
+          kind: 'memory',
+          filename: 't.ts',
+          write: async (chunk) => {
+            written.push(chunk.byteLength);
+          },
+          close: async () => {},
+          abort: async () => {},
+          savedUrl: () => null,
+        },
+      })
+    );
+
+    expect(written).toHaveLength(2);
+    expect(progress.find((p) => p.status === 'done')?.message).toMatch(/跳过 1 个坏片/);
   });
 
   it('分片 403 仍整集失败（防盗链，不是缺片）', async () => {

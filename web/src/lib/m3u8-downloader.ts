@@ -103,22 +103,47 @@ class SegmentFetchError extends Error {
   }
 }
 
-/** Cache 里标记「已确认源站缺片、写出时跳过」；空 body + 自定义头 */
+/**
+ * Cache 里标记「已确认源站缺片、写出时跳过」。
+ * 安卓 WebView 的 Cache Storage 常会剥掉自定义响应头，因此不能只靠 Header：
+ * 用专用 Content-Type + 魔数 body 双保险，读出阶段再识别。
+ */
 const SKIP_HEADER = 'X-LibreTV-Skip';
+const SKIP_CONTENT_TYPE = 'application/x-libretv-skip';
+const SKIP_MAGIC = new TextEncoder().encode('\0LIBRETV_SKIP_V1');
 
 function isMissingSegmentStatus(status: number): boolean {
   return status === 404 || status === 410;
 }
 
 function skippedChunkResponse(): Response {
-  return new Response(new ArrayBuffer(0), {
+  return new Response(SKIP_MAGIC.slice(), {
     status: 200,
-    headers: { [SKIP_HEADER]: '1', 'Content-Type': 'application/octet-stream' },
+    headers: {
+      [SKIP_HEADER]: '1',
+      'Content-Type': SKIP_CONTENT_TYPE,
+    },
   });
 }
 
-function isSkippedChunkResponse(res: Response): boolean {
-  return res.headers.get(SKIP_HEADER) === '1';
+function looksLikeSkipBody(buf: ArrayBuffer): boolean {
+  if (buf.byteLength !== SKIP_MAGIC.byteLength) return false;
+  const bytes = new Uint8Array(buf);
+  for (let i = 0; i < SKIP_MAGIC.length; i++) {
+    if (bytes[i] !== SKIP_MAGIC[i]) return false;
+  }
+  return true;
+}
+
+async function chunkIsSkipped(res: Response): Promise<boolean> {
+  if (res.headers.get(SKIP_HEADER) === '1') return true;
+  const ct = res.headers.get('Content-Type') || '';
+  if (ct.includes(SKIP_CONTENT_TYPE)) return true;
+  try {
+    return looksLikeSkipBody(await res.clone().arrayBuffer());
+  } catch {
+    return false;
+  }
 }
 
 async function fetchSegment(url: string, signal: AbortSignal): Promise<ArrayBuffer> {
@@ -243,10 +268,22 @@ async function runStreamingJob(ctx: {
     }
     let data: ArrayBuffer = buffer;
     if (aesKey && parsed.aesConf) {
-      data = await decryptSegment(buffer, aesKey, parsed.aesConf.iv, parsed.mediaSequence, i - 1);
+      try {
+        data = await decryptSegment(buffer, aesKey, parsed.aesConf.iv, parsed.mediaSequence, i - 1);
+      } catch {
+        skipped += 1;
+        report(i, total, 'downloading', `已跳过 ${skipped} 个坏片`);
+        continue;
+      }
     }
-    if (transmuxer) await transmuxer.pushAndTransmux(new Uint8Array(data));
-    else await target.write(new Uint8Array(data));
+    try {
+      if (transmuxer) await transmuxer.pushAndTransmux(new Uint8Array(data));
+      else await target.write(new Uint8Array(data));
+    } catch {
+      skipped += 1;
+      report(i, total, 'downloading', `已跳过 ${skipped} 个坏片`);
+      continue;
+    }
     written += 1;
     report(i, total, 'downloading', skipped > 0 ? `已跳过 ${skipped} 个坏片` : undefined);
   }
@@ -372,7 +409,7 @@ export async function runDownloadJob(opts: DownloadJobOptions): Promise<void> {
     const hit = await cache.match(new Request(chunkKey(i)));
     if (!hit) continue;
     current += 1;
-    if (isSkippedChunkResponse(hit)) skipped += 1;
+    if (await chunkIsSkipped(hit)) skipped += 1;
   }
   report(current, total, 'downloading', skipped > 0 ? `已跳过 ${skipped} 个坏片` : undefined);
 
@@ -426,6 +463,34 @@ export async function runDownloadJob(opts: DownloadJobOptions): Promise<void> {
   // —— 顺序写出（转封装 / 拼接）；缺片标记跳过，与播放器跳坏片一致 ——
   report(total, total, 'processing', skipped > 0 ? `已跳过 ${skipped} 个坏片` : undefined);
   let written = 0;
+
+  /**
+   * 读出缓存分片。
+   * - marked：下载阶段已计入 skipped，写出时直接略过
+   * - soft：写出时新发现（空包/头被剥/解密失败），需补计 skipped
+   */
+  const readSegmentPayload = async (
+    index: number,
+    resp: Response
+  ): Promise<{ kind: 'marked' } | { kind: 'soft' } | { kind: 'data'; data: ArrayBuffer }> => {
+    if (await chunkIsSkipped(resp)) return { kind: 'marked' };
+    const data = await resp.arrayBuffer();
+    if (looksLikeSkipBody(data) || data.byteLength === 0) return { kind: 'soft' };
+    if (!(aesKey && parsed.aesConf)) return { kind: 'data', data };
+    try {
+      const decrypted = await decryptSegment(
+        data,
+        aesKey,
+        parsed.aesConf.iv,
+        parsed.mediaSequence,
+        index - 1
+      );
+      return { kind: 'data', data: decrypted };
+    } catch {
+      return { kind: 'soft' };
+    }
+  };
+
   if (format === 'MP4') {
     // 传入整集时长：mux.js 恒把 moov 时长写成 0xFFFFFFFF（timescale 90000
     // → 播放器显示 13:15:21），必须在写出 initSegment 前回填真实值
@@ -435,13 +500,19 @@ export async function runDownloadJob(opts: DownloadJobOptions): Promise<void> {
       await pause.waitIfPaused();
       const resp = await cache.match(new Request(chunkKey(i)));
       if (!resp) throw new Error(`分片 ${i} 缓存丢失，请重试`);
-      if (isSkippedChunkResponse(resp)) continue;
-      let data = await resp.arrayBuffer();
-      if (aesKey && parsed.aesConf) {
-        data = await decryptSegment(data, aesKey, parsed.aesConf.iv, parsed.mediaSequence, i - 1);
+      const payload = await readSegmentPayload(i, resp);
+      if (payload.kind === 'marked') continue;
+      if (payload.kind === 'soft') {
+        skipped += 1;
+        continue;
       }
-      await transmuxer.pushAndTransmux(new Uint8Array(data));
-      written += 1;
+      try {
+        await transmuxer.pushAndTransmux(new Uint8Array(payload.data));
+        written += 1;
+      } catch {
+        // 缺片后时间戳不连续等：跳过该片继续装，避免进度已满却整集标失败
+        skipped += 1;
+      }
     }
     if (written === 0) {
       throw new Error('全部源站分片缺失，该来源无法下载，建议更换来源');
@@ -453,12 +524,13 @@ export async function runDownloadJob(opts: DownloadJobOptions): Promise<void> {
       await pause.waitIfPaused();
       const resp = await cache.match(new Request(chunkKey(i)));
       if (!resp) throw new Error(`分片 ${i} 缓存丢失，请重试`);
-      if (isSkippedChunkResponse(resp)) continue;
-      let data = await resp.arrayBuffer();
-      if (aesKey && parsed.aesConf) {
-        data = await decryptSegment(data, aesKey, parsed.aesConf.iv, parsed.mediaSequence, i - 1);
+      const payload = await readSegmentPayload(i, resp);
+      if (payload.kind === 'marked') continue;
+      if (payload.kind === 'soft') {
+        skipped += 1;
+        continue;
       }
-      await target.write(new Uint8Array(data));
+      await target.write(new Uint8Array(payload.data));
       written += 1;
     }
     if (written === 0) {
