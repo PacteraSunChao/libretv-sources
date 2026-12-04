@@ -7,9 +7,16 @@ import { AuthProvider } from './auth';
 import { ThemeProvider } from './theme';
 import { HiddenSettingsListener } from './header';
 import { SwipeBackRoot } from './swipe-back-root';
+import { GlobalDownloadManager } from './download-manager';
 import { useAppStore, hydrateLiveProbeResults } from '@/lib/store';
 import { api, STATUS_QUERY_KEY } from '@/lib/client-api';
 import { applyEnvPresets } from '@/lib/subscription-sync';
+import { installAbortSignalPolyfill } from '@/lib/abort-signal';
+
+// 尽早补齐：安卓 WebView 无 AbortSignal.any，下载/探测会直接失败
+if (typeof window !== 'undefined') {
+  installAbortSignalPolyfill();
+}
 
 export function Providers({ children }: { children: ReactNode }) {
   const [queryClient] = useState(
@@ -50,6 +57,8 @@ export function Providers({ children }: { children: ReactNode }) {
         <ToastProvider>
           <HiddenSettingsListener />
           <SwipeBackRoot />
+          {/* 全站常驻：播放页 enqueueDownload / 下载页依赖它消费队列事件 */}
+          <GlobalDownloadManager />
           <AuthProvider>{children}</AuthProvider>
         </ToastProvider>
       </ThemeProvider>

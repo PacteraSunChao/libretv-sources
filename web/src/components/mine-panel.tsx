@@ -93,6 +93,13 @@ export function MinePanel({ onNavigate }: { onNavigate?: () => void } = {}) {
           }
         />
         <CinemaListRow
+          icon="download"
+          label="下载视频"
+          hint="查看下载中与已完成"
+          href="/downloads"
+          onClick={onNavigate}
+        />
+        <CinemaListRow
           icon="link"
           label="关于 LibreTV"
           hint="版本说明与隐私"

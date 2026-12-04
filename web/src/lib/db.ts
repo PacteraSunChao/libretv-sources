@@ -53,12 +53,34 @@ export interface SegmentMetaEntry {
   lastAccess: number;
 }
 
+export type DownloadStatus = 'waiting' | 'downloading' | 'paused' | 'completed' | 'error';
+
+export interface DownloadTaskEntry {
+  id: string;
+  /** 播放页 m3u8/mp4 地址（入队时原样） */
+  url: string;
+  title: string;
+  format: 'TS' | 'MP4';
+  status: DownloadStatus;
+  /**
+   * 应用内已可播：Blob 已写入 Cache Storage / 内存。
+   * 旧语义「浏览器落盘」在安卓壳上不可靠，这里表示「可点播」。
+   */
+  savedToDisk?: boolean;
+  finished: number;
+  total: number;
+  errorNum: number;
+  createdAt: number;
+  updatedAt: number;
+}
+
 export const db = new Dexie('libretv') as Dexie & {
   history: EntityTable<HistoryEntry, 'id'>;
   progress: EntityTable<ProgressEntry, 'key'>;
   searchHistory: EntityTable<SearchHistoryEntry, 'text'>;
   liveProbe: EntityTable<LiveProbeEntry & { url: string }, 'url'>;
   segmentMeta: EntityTable<SegmentMetaEntry, 'key'>;
+  downloads: EntityTable<DownloadTaskEntry, 'id'>;
 };
 
 db.version(1).stores({
@@ -81,6 +103,11 @@ db.version(3).stores({
 // v4：移除端侧「整集下载到设备」功能，删除 downloads 表
 db.version(4).stores({
   downloads: null,
+});
+
+// v5：恢复下载任务表（应用内可播；与 v3 表结构一致，不改写 v4）
+db.version(5).stores({
+  downloads: 'id, createdAt, status',
 });
 
 export const MAX_HISTORY = 100;

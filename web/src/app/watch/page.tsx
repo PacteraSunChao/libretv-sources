@@ -40,7 +40,9 @@ import {
   db,
 } from '@/lib/db';
 import { cn, formatTime } from '@/lib/utils';
-import { canNavigateBack } from '@/lib/navigation-back';
+import { navigateRoot } from '@/lib/navigation-back';
+import { enqueueDownload } from '@/components/download-manager';
+import { PageBackButton } from '@/components/page-back-button';
 
 /**
  * 播放页（唯一入口，替代旧版 watch.html → player.html 跳转链）。
@@ -76,6 +78,9 @@ function WatchContent() {
   // 播放框：小屏「跳过标记」抽屉要按它的底边算剩余高度，避免压住画面
   const playerFrameRef = useRef<HTMLDivElement | null>(null);
   const [sheetMaxHeight, setSheetMaxHeight] = useState<number | undefined>(undefined);
+  // 下载按钮：短按入队，长按进「下载视频」页（松手后不再触发 click 入队）
+  const downloadLongPressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const downloadLongPressed = useRef(false);
 
   useEffect(() => {
     if (!skipPanelOpen) return;
@@ -289,7 +294,7 @@ function WatchContent() {
     <div className="min-h-screen flex flex-col">
       <header className="sticky top-0 z-40 bg-surface/90 backdrop-blur border-b border-line">
         <div className="max-w-7xl mx-auto px-3 sm:px-4 h-14 flex items-center gap-1.5 sm:gap-3">
-          <BackButton />
+          <PageBackButton />
           <HomeButton />
           <div className="min-w-0">
             <h1 className="text-sm font-medium text-content truncate">{videoTitle}</h1>
@@ -299,6 +304,62 @@ function WatchContent() {
             </p>
           </div>
           <div className="ml-auto flex items-center gap-1.5 sm:gap-2 shrink-0">
+            <button
+              type="button"
+              className="btn-ghost btn-sm p-2"
+              aria-label="下载本集，长按打开下载列表"
+              title="点击下载本集，长按打开下载列表"
+              disabled={!currentUrl}
+              onPointerDown={() => {
+                downloadLongPressed.current = false;
+                if (downloadLongPressTimer.current) {
+                  clearTimeout(downloadLongPressTimer.current);
+                }
+                downloadLongPressTimer.current = setTimeout(() => {
+                  downloadLongPressed.current = true;
+                  downloadLongPressTimer.current = null;
+                  router.push('/downloads');
+                }, 2000);
+              }}
+              onPointerUp={() => {
+                if (downloadLongPressTimer.current) {
+                  clearTimeout(downloadLongPressTimer.current);
+                  downloadLongPressTimer.current = null;
+                }
+              }}
+              onPointerLeave={() => {
+                if (downloadLongPressTimer.current) {
+                  clearTimeout(downloadLongPressTimer.current);
+                  downloadLongPressTimer.current = null;
+                }
+              }}
+              onPointerCancel={() => {
+                if (downloadLongPressTimer.current) {
+                  clearTimeout(downloadLongPressTimer.current);
+                  downloadLongPressTimer.current = null;
+                }
+              }}
+              onContextMenu={(e) => {
+                // 长按打开列表时抑制系统菜单
+                e.preventDefault();
+              }}
+              onClick={() => {
+                if (downloadLongPressed.current) {
+                  downloadLongPressed.current = false;
+                  return;
+                }
+                if (!currentUrl) return;
+                const ep =
+                  episodes.length > 1 ? ` 第${currentIndex + 1}集` : '';
+                enqueueDownload({
+                  url: currentUrl,
+                  title: `${videoTitle}${ep}`,
+                  format: 'MP4',
+                });
+              }}
+            >
+              <Icon name="download" className="w-5 h-5" />
+            </button>
             <button className="btn-ghost btn-sm" onClick={() => setSwitchOpen(true)}>
               切换资源
             </button>
@@ -496,35 +557,18 @@ function EpisodeButton({ index, active, onClick }: { index: number; active: bool
   );
 }
 
-function BackButton() {
+/** 首页按钮：直达主 Tab 根并清空返回深度 */
+function HomeButton() {
   const router = useRouter();
   return (
     <button
-      className="p-2 -ml-2 rounded-md text-muted hover:text-content hover:bg-hover transition-colors"
-      onClick={() => {
-        // 与全站滑动返回同一套深度判断，避免 history.length 误判滑出应用
-        if (canNavigateBack()) router.back();
-        else router.push('/');
-      }}
-      aria-label="返回"
-    >
-      <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-      </svg>
-    </button>
-  );
-}
-
-/** 首页按钮：直达首页，避免从外链进入时逐级 back */
-function HomeButton() {
-  return (
-    <Link
-      href="/"
+      type="button"
       className="p-2 rounded-md text-muted hover:text-content hover:bg-hover transition-colors"
       aria-label="回首页"
       title="回首页"
+      onClick={() => navigateRoot('/', (url) => router.replace(url, { scroll: false }))}
     >
       <Icon name="home" className="w-5 h-5" />
-    </Link>
+    </button>
   );
 }
