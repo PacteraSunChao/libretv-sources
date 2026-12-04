@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 对齐 iOS NSAllowsArbitraryLoads：直播源常见 HTTP 明文流，允许 cleartext。 -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>
