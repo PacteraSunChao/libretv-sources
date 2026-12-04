@@ -2,8 +2,8 @@ name: Daily Source Check
 
 on:
   schedule:
-    # 每天北京时间 00:00（UTC 16:00 前一天）自动运行
-    - cron: "0 16 * * *"
+    # 每天北京时间 05:00（UTC 21:00 前一天）自动运行
+    - cron: "0 21 * * *"
   workflow_dispatch: # 支持在 Actions 页面手动触发
 
 permissions:
