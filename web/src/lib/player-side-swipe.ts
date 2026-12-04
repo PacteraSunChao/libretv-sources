@@ -33,15 +33,30 @@ export function isLongPressZone(
   return sideSwipeKind(xInPlayer, width, edgeRatio) === null && width > 0;
 }
 
+export type EdgeGestureAxis = 'vertical' | 'horizontal';
+
 /**
- * 是否应锁定为竖滑调节。
- * 上滑增大、下滑减小（与常见播放器一致）。
+ * 侧缘手势定轴：与 ArtPlayer 全画面横向拖进度互斥。
+ * - 未过阈值 → null（继续等）
+ * - 某一轴明显占优 → 锁定该轴；斜滑宁可再等，也不两边同时响应
  */
-export function shouldLockVerticalSwipe(dx: number, dy: number, lockPx = 12): boolean {
+export function resolveEdgeGestureAxis(
+  dx: number,
+  dy: number,
+  lockPx = 20,
+  dominance = 1.5
+): EdgeGestureAxis | null {
   const adx = Math.abs(dx);
   const ady = Math.abs(dy);
-  if (ady < lockPx) return false;
-  return ady > adx * 1.2;
+  if (Math.max(adx, ady) < lockPx) return null;
+  if (ady > adx * dominance) return 'vertical';
+  if (adx > ady * dominance) return 'horizontal';
+  return null;
+}
+
+/** @deprecated 用 resolveEdgeGestureAxis；保留给旧调用点 */
+export function shouldLockVerticalSwipe(dx: number, dy: number, lockPx = 20): boolean {
+  return resolveEdgeGestureAxis(dx, dy, lockPx) === 'vertical';
 }
 
 /** 将竖向位移换算为 0..1 区间变化量（上滑为正） */

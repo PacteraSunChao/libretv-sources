@@ -6,6 +6,7 @@ import {
   formatBrightnessHint,
   formatVolumeHint,
   isLongPressZone,
+  resolveEdgeGestureAxis,
   shouldLockVerticalSwipe,
   sideSwipeKind,
 } from './player-side-swipe';
@@ -32,11 +33,22 @@ describe('sideSwipeKind / isLongPressZone', () => {
   });
 });
 
-describe('shouldLockVerticalSwipe', () => {
-  it('竖向主导且超过阈值才锁定', () => {
-    expect(shouldLockVerticalSwipe(2, 20)).toBe(true);
-    expect(shouldLockVerticalSwipe(20, 10)).toBe(false);
-    expect(shouldLockVerticalSwipe(0, 8)).toBe(false);
+describe('resolveEdgeGestureAxis', () => {
+  it('未过阈值不定轴', () => {
+    expect(resolveEdgeGestureAxis(5, 10)).toBeNull();
+    expect(resolveEdgeGestureAxis(0, 8)).toBeNull();
+  });
+
+  it('竖向明显占优 → vertical；横向占优 → horizontal', () => {
+    expect(resolveEdgeGestureAxis(2, 40)).toBe('vertical');
+    expect(resolveEdgeGestureAxis(40, 2)).toBe('horizontal');
+    expect(shouldLockVerticalSwipe(2, 40)).toBe(true);
+    expect(shouldLockVerticalSwipe(40, 2)).toBe(false);
+  });
+
+  it('斜滑两边都不占优时继续等待', () => {
+    expect(resolveEdgeGestureAxis(30, 30)).toBeNull();
+    expect(resolveEdgeGestureAxis(25, 30)).toBeNull();
   });
 });
 

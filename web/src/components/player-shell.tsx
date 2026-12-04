@@ -33,7 +33,7 @@ import {
   formatBrightnessHint,
   formatVolumeHint,
   isLongPressZone,
-  shouldLockVerticalSwipe,
+  resolveEdgeGestureAxis,
   sideSwipeKind,
   type SideSwipeKind,
 } from '@/lib/player-side-swipe';
@@ -1001,24 +1001,31 @@ export function PlayerShell({
       const dx = t.clientX - touchStartX;
       const dy = t.clientY - touchStartY;
 
-      // 仅侧缘起手才进入竖滑；中间长按区竖滑不抢倍速
-      if (
-        pendingSideKind &&
-        !sideSwipe &&
-        !isLongPress &&
-        shouldLockVerticalSwipe(dx, dy)
-      ) {
-        clearLongPressTimer();
-        sideSwipe = {
-          kind: pendingSideKind,
-          startY: touchStartY,
-          startVolume: art.volume,
-          startBrightness: videoBrightness,
-        };
+      // 侧缘定轴：竖向独占亮度/音量；横向让出给 ArtPlayer 拖进度。
+      // 捕获阶段处理；未定轴前先按住事件，避免库抢先 seek。
+      if (pendingSideKind && !sideSwipe && !isLongPress) {
+        const axis = resolveEdgeGestureAxis(dx, dy);
+        if (axis === 'horizontal') {
+          pendingSideKind = null;
+          // 放行本帧，交给 ArtPlayer gesture 拖进度
+        } else if (axis === 'vertical') {
+          clearLongPressTimer();
+          sideSwipe = {
+            kind: pendingSideKind,
+            startY: touchStartY,
+            startVolume: art.volume,
+            startBrightness: videoBrightness,
+          };
+        } else if (Math.max(Math.abs(dx), Math.abs(dy)) >= 8) {
+          e.preventDefault();
+          e.stopPropagation();
+          return;
+        }
       }
 
       if (sideSwipe) {
         e.preventDefault();
+        e.stopPropagation();
         const height = el.getBoundingClientRect().height || window.innerHeight || 1;
         const moveDy = t.clientY - sideSwipe.startY;
         if (sideSwipe.kind === 'volume') {
@@ -1034,15 +1041,19 @@ export function PlayerShell({
         return;
       }
 
-      if (isLongPress) e.preventDefault();
+      if (isLongPress) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
     };
     // ArtPlayer 的 contextmenu 组件只在桌面端初始化（移动端构造函数里跳过 init），
     // 长按倍速因而会连带呼出系统原生菜单/气泡。播放器表面没有可用的原生菜单，统一抑制
     const onContextMenu = (e: Event) => e.preventDefault();
-    el?.addEventListener('touchstart', onTouchStart, { passive: false });
-    el?.addEventListener('touchend', onTouchEnd);
-    el?.addEventListener('touchcancel', onTouchEnd);
-    el?.addEventListener('touchmove', onTouchMove, { passive: false });
+    // capture：在 video 上的 ArtPlayer gesture 之前定轴/拦截，否则竖滑已调进度、我们再调音量
+    el?.addEventListener('touchstart', onTouchStart, { passive: false, capture: true });
+    el?.addEventListener('touchend', onTouchEnd, { capture: true });
+    el?.addEventListener('touchcancel', onTouchEnd, { capture: true });
+    el?.addEventListener('touchmove', onTouchMove, { passive: false, capture: true });
     el?.addEventListener('contextmenu', onContextMenu);
 
     // 卸载与页面隐藏时保存进度
@@ -1067,10 +1078,10 @@ export function PlayerShell({
       volumeBoostRef.current = null;
       if (hintTimerRef.current) clearTimeout(hintTimerRef.current);
       if (undoTimerRef.current) clearTimeout(undoTimerRef.current);
-      el?.removeEventListener('touchstart', onTouchStart);
-      el?.removeEventListener('touchend', onTouchEnd);
-      el?.removeEventListener('touchcancel', onTouchEnd);
-      el?.removeEventListener('touchmove', onTouchMove);
+      el?.removeEventListener('touchstart', onTouchStart, true);
+      el?.removeEventListener('touchend', onTouchEnd, true);
+      el?.removeEventListener('touchcancel', onTouchEnd, true);
+      el?.removeEventListener('touchmove', onTouchMove, true);
       el?.removeEventListener('contextmenu', onContextMenu);
       art.video?.removeEventListener('resize', reportVideoHeight);
       disposeGestures();
