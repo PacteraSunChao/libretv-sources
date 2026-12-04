@@ -1,18 +1,40 @@
 /**
- * 播放器左右半屏竖滑：左侧亮度、右侧音量。
+ * 播放器左右边缘竖滑：左侧亮度、右侧音量；中间区域留给长按倍速。
  * 纯判定与数值换算；DOM / ArtPlayer 绑定见 attach 层。
  */
 
 export type SideSwipeKind = 'brightness' | 'volume';
 
-/** 左半屏亮度，右半屏音量 */
-export function sideSwipeKind(clientX: number, width: number): SideSwipeKind | null {
-  if (!(width > 0) || !Number.isFinite(clientX)) return null;
-  return clientX < width / 2 ? 'brightness' : 'volume';
+/** 左右各占播放器宽度的比例（1/4）；中间 1/2 响应长按 3 倍速 */
+export const SIDE_ZONE_RATIO = 1 / 4;
+
+/**
+ * 相对播放器左缘的 x（0..width）：
+ * 左 1/4 → 亮度；右 1/4 → 音量；中间 → null（不抢长按）。
+ */
+export function sideSwipeKind(
+  xInPlayer: number,
+  width: number,
+  edgeRatio = SIDE_ZONE_RATIO
+): SideSwipeKind | null {
+  if (!(width > 0) || !Number.isFinite(xInPlayer)) return null;
+  const edge = width * edgeRatio;
+  if (xInPlayer < edge) return 'brightness';
+  if (xInPlayer >= width - edge) return 'volume';
+  return null;
+}
+
+/** 是否落在中间长按倍速区 */
+export function isLongPressZone(
+  xInPlayer: number,
+  width: number,
+  edgeRatio = SIDE_ZONE_RATIO
+): boolean {
+  return sideSwipeKind(xInPlayer, width, edgeRatio) === null && width > 0;
 }
 
 /**
- * 是否应锁定为竖滑调节（而非长按倍速 / 横向滑动）。
+ * 是否应锁定为竖滑调节。
  * 上滑增大、下滑减小（与常见播放器一致）。
  */
 export function shouldLockVerticalSwipe(dx: number, dy: number, lockPx = 12): boolean {
@@ -44,7 +66,6 @@ export function applyVolumeDelta(start: number, dy: number, height: number): num
 }
 
 export function applyBrightnessDelta(start: number, dy: number, height: number): number {
-  // 整屏高度约覆盖 1.0 亮度跨度
   return clampBrightness(start + verticalDeltaRatio(dy, height));
 }
 
@@ -53,6 +74,5 @@ export function formatVolumeHint(volume: number): string {
 }
 
 export function formatBrightnessHint(brightness: number): string {
-  // 以 1.0 为 100% 展示，便于理解
   return `亮度 ${Math.round((clampBrightness(brightness) / 1) * 100)}%`;
 }

@@ -32,6 +32,7 @@ import {
   applyVolumeDelta,
   formatBrightnessHint,
   formatVolumeHint,
+  isLongPressZone,
   shouldLockVerticalSwipe,
   sideSwipeKind,
   type SideSwipeKind,
@@ -929,12 +930,14 @@ export function PlayerShell({
     };
     document.addEventListener('keydown', shortcuts);
 
-    // —— 长按 3 倍速 + 左竖滑亮度 / 右竖滑音量（Phone/Pad） ——
+    // —— 分区手势（Phone/Pad）：左右各 1/4 竖滑亮度/音量；中间长按 3 倍速 ——
     let longPressTimer: ReturnType<typeof setTimeout> | null = null;
     let isLongPress = false;
     let originalRate = 1.0;
     let touchStartX = 0;
     let touchStartY = 0;
+    /** 起手时落在侧缘则记下 kind；中间区为 null，只走长按 */
+    let pendingSideKind: SideSwipeKind | null = null;
     let sideSwipe: {
       kind: SideSwipeKind;
       startY: number;
@@ -955,17 +958,24 @@ export function PlayerShell({
     const onTouchStart = (e: TouchEvent) => {
       // 控制栏 / 设置面板上不抢手势
       if ((e.target as HTMLElement).closest?.('.art-controls, .art-settings')) return;
-      // 已有触控在处理时忽略新手指：否则第二指会把 originalRate 捕获成 3.0，
-      // 松手后倍速永久卡在 3x；旧定时器句柄也会被覆盖成无法清除的幽灵触发
+      // 已有触控在处理时忽略新手指：否则第二指会把 originalRate 捕获成 3.0
       if (isLongPress || longPressTimer || sideSwipe) return;
       const t = e.touches[0];
-      if (!t) return;
+      if (!t || !el) return;
+      const rect = el.getBoundingClientRect();
+      const xIn = t.clientX - rect.left;
       touchStartX = t.clientX;
       touchStartY = t.clientY;
       sideSwipe = null;
+      pendingSideKind = sideSwipeKind(xIn, rect.width);
 
-      // 暂停时仍允许调音量/亮度；长按倍速仅在播放中
-      if (!art.video?.paused) {
+      // 仅中间区域响应长按 3 倍速；左右边缘留给竖滑，互不抢
+      if (
+        pendingSideKind === null &&
+        isLongPressZone(xIn, rect.width) &&
+        art.video &&
+        !art.video.paused
+      ) {
         originalRate = art.video.playbackRate;
         longPressTimer = setTimeout(() => {
           if (art.video?.paused || sideSwipe) return;
@@ -978,6 +988,7 @@ export function PlayerShell({
     const onTouchEnd = () => {
       clearLongPressTimer();
       sideSwipe = null;
+      pendingSideKind = null;
       if (isLongPress) {
         art.video.playbackRate = originalRate;
         isLongPress = false;
@@ -990,14 +1001,16 @@ export function PlayerShell({
       const dx = t.clientX - touchStartX;
       const dy = t.clientY - touchStartY;
 
-      // 竖滑锁定后取消长按，避免「调音量」变成「3 倍速」
-      if (!sideSwipe && !isLongPress && shouldLockVerticalSwipe(dx, dy)) {
+      // 仅侧缘起手才进入竖滑；中间长按区竖滑不抢倍速
+      if (
+        pendingSideKind &&
+        !sideSwipe &&
+        !isLongPress &&
+        shouldLockVerticalSwipe(dx, dy)
+      ) {
         clearLongPressTimer();
-        const rect = el.getBoundingClientRect();
-        const kind = sideSwipeKind(touchStartX - rect.left, rect.width);
-        if (!kind) return;
         sideSwipe = {
-          kind,
+          kind: pendingSideKind,
           startY: touchStartY,
           startVolume: art.volume,
           startBrightness: videoBrightness,

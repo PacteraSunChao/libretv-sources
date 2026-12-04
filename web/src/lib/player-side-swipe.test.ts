@@ -1,19 +1,30 @@
 import { describe, expect, it } from 'vitest';
 import {
+  SIDE_ZONE_RATIO,
   applyBrightnessDelta,
   applyVolumeDelta,
   formatBrightnessHint,
   formatVolumeHint,
+  isLongPressZone,
   shouldLockVerticalSwipe,
   sideSwipeKind,
 } from './player-side-swipe';
 
-describe('sideSwipeKind', () => {
-  it('左半亮度右半音量', () => {
-    expect(sideSwipeKind(10, 200)).toBe('brightness');
-    expect(sideSwipeKind(99, 200)).toBe('brightness');
-    expect(sideSwipeKind(100, 200)).toBe('volume');
-    expect(sideSwipeKind(190, 200)).toBe('volume');
+describe('sideSwipeKind / isLongPressZone', () => {
+  it('左右各 1/4 为亮度/音量，中间为长按区', () => {
+    const w = 400;
+    const edge = w * SIDE_ZONE_RATIO; // 100
+    expect(sideSwipeKind(10, w)).toBe('brightness');
+    expect(sideSwipeKind(edge - 1, w)).toBe('brightness');
+    expect(sideSwipeKind(edge, w)).toBeNull();
+    expect(sideSwipeKind(w / 2, w)).toBeNull();
+    expect(sideSwipeKind(w - edge - 1, w)).toBeNull();
+    expect(sideSwipeKind(w - edge, w)).toBe('volume');
+    expect(sideSwipeKind(w - 10, w)).toBe('volume');
+
+    expect(isLongPressZone(w / 2, w)).toBe(true);
+    expect(isLongPressZone(10, w)).toBe(false);
+    expect(isLongPressZone(w - 10, w)).toBe(false);
   });
 
   it('无效宽度返回 null', () => {
