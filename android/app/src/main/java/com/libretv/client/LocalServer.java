@@ -296,6 +296,8 @@ public class LocalServer {
                         awaitReady(gen);
                         if (gen != generation) return;
                         cb.onReady("http://127.0.0.1:" + port);
+                        // 不挡 WebView：后台预热冷路由，避免首次点进播放/下载页卡十几秒
+                        warmColdRoutes(gen);
                     } catch (final Exception e) {
                         if (gen == generation && !stopped) {
                             cb.onError(e.getMessage() == null ? e.toString() : e.getMessage());
@@ -304,6 +306,41 @@ public class LocalServer {
                 }
             }
         }, "libretv-local-server").start();
+    }
+
+    /**
+     * 预热首次进入很慢的页面：Next standalone 在手机上首次装载 page 模块要数秒～十几秒。
+     * 在服务已对外就绪后后台打一遍 HTML，用户搜片/开「我的」时模块多半已在内存里。
+     */
+    private void warmColdRoutes(int gen) {
+        final String[] paths = new String[] {
+                "/watch",
+                "/downloads",
+                "/downloads/play",
+                "/title",
+                "/search",
+                "/live",
+                "/about"
+        };
+        for (String path : paths) {
+            if (stopped || gen != generation) return;
+            try {
+                URL url = new URL("http://127.0.0.1:" + port + path);
+                HttpURLConnection c = (HttpURLConnection) url.openConnection(Proxy.NO_PROXY);
+                c.setConnectTimeout(2000);
+                c.setReadTimeout(20000);
+                c.setUseCaches(false);
+                c.setRequestProperty("Accept", "text/html");
+                int code = c.getResponseCode();
+                InputStream in = code >= 400 ? c.getErrorStream() : c.getInputStream();
+                if (in != null) {
+                    byte[] buf = new byte[8192];
+                    while (in.read(buf) > 0) { /* drain */ }
+                    in.close();
+                }
+                c.disconnect();
+            } catch (Exception ignored) { }
+        }
     }
 
     /** 只杀进程，不动令牌（供启动流程内部在发现自己被取代时调用）。 */
