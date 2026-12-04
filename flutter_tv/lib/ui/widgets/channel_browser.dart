@@ -268,11 +268,15 @@ class _ChannelBrowserState extends State<ChannelBrowser> {
     if (_mode != BrowseMode.channels) return;
 
     if (_voice.isListening) {
-      // 用户主动停止且尚无最终结果 → 视为取消，不应用临时识别。
-      final gotFinal = _voiceGotFinal;
+      // 用户点停：若已有识别内容则保留，不再整段撤销（Android 上尤其常见）。
       await _voice.stop();
       _voiceSessionActive = false;
-      if (!gotFinal) {
+      final heard = _voice.lastHeard.trim();
+      if (!_voiceGotFinal && heard.isNotEmpty) {
+        _voiceGotFinal = true;
+        _setSearchField(heard);
+        _applyQuery(heard, fromVoice: true);
+      } else if (!_voiceGotFinal) {
         _restoreVoiceBaseline();
       }
       if (mounted) setState(() {});
@@ -291,18 +295,26 @@ class _ChannelBrowserState extends State<ChannelBrowser> {
         _applyQuery(text, fromVoice: true);
       },
       onFinal: (text) {
-        if (!_voiceSessionActive || !mounted) return;
+        if (!mounted) return;
+        // done/超时提升 final 时 session 可能已标 false，仍要写入结果。
         _voiceGotFinal = true;
         _voiceSessionActive = false;
         _setSearchField(text);
         _applyQuery(text, fromVoice: true);
       },
       onError: (message) {
+        final heard = _voice.lastHeard.trim();
         _voiceSessionActive = false;
-        _voiceGotFinal = false;
-        _restoreVoiceBaseline();
+        if (heard.isNotEmpty) {
+          // 硬错误前若已听出内容，保留，避免 Android 误清。
+          _voiceGotFinal = true;
+          _setSearchField(heard);
+          _applyQuery(heard, fromVoice: true);
+        } else {
+          _voiceGotFinal = false;
+          _restoreVoiceBaseline();
+        }
         _toast(message);
-        // 提示后恢复空闲态，避免麦克风图标一直保持红色。
         _voice.clearError();
         if (mounted) setState(() {});
       },
@@ -311,7 +323,6 @@ class _ChannelBrowserState extends State<ChannelBrowser> {
       },
     );
 
-    // ensureReady 失败时 start 已通过 onError 还原；此处仅刷新按钮态。
     if (mounted) setState(() {});
   }
 

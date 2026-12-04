@@ -47,9 +47,12 @@
             <action android:name="android.intent.action.PROCESS_TEXT"/>
             <data android:mimeType="text/plain"/>
         </intent>
-        <!-- Android 11+：语音识别服务可见性（对齐 iOS Speech） -->
+        <!-- Android 11+：语音识别服务可见性（国产机尤其依赖） -->
         <intent>
             <action android:name="android.speech.RecognitionService" />
+        </intent>
+        <intent>
+            <action android:name="android.speech.action.RECOGNIZE_SPEECH" />
         </intent>
     </queries>
 </manifest>
