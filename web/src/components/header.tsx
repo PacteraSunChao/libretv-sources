@@ -1,12 +1,12 @@
 'use client';
 
-import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { SourceManagerDrawer } from './source-manager';
 import { Icon } from './icon';
 import { SearchHistoryDropdown, useSearchHistory } from './search-history';
 import { MineEntryButton } from './app-shell';
+import { navigateRoot } from '@/lib/navigation-back';
 import { cn } from '@/lib/utils';
 
 /**
@@ -50,13 +50,18 @@ export function Header({
   return (
     <header className="sticky top-0 z-40 bg-surface/90 backdrop-blur border-b border-line">
       <div className={cn('max-w-6xl mx-auto px-4 flex items-center gap-3', compact ? 'h-12' : 'h-14')}>
-        <Link href="/" aria-label="搜豆瓣" className="flex items-center gap-2 shrink-0 md:hidden">
+        <button
+          type="button"
+          aria-label="搜豆瓣"
+          className="flex items-center gap-2 shrink-0 md:hidden"
+          onClick={() => navigateRoot('/', (url) => router.replace(url, { scroll: false }))}
+        >
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/icons/icon-512.png" alt="" className="w-7 h-7 rounded-lg" />
           {!showSearch && (
             <span className="font-semibold brand-gradient">{title || 'LibreTV'}</span>
           )}
-        </Link>
+        </button>
 
         {!showSearch && title && (
           <h1 className="hidden md:block text-sm font-semibold text-content tracking-wide">{title}</h1>

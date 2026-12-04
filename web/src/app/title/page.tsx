@@ -10,7 +10,7 @@ import { SmartImage } from '@/components/smart-image';
 import { useToast } from '@/components/toast';
 import { aggregateResults } from '@/components/video-card';
 import { api } from '@/lib/client-api';
-import { canNavigateBack } from '@/lib/navigation-back';
+import { navigateRoot } from '@/lib/navigation-back';
 import { compactRemarks } from '@/lib/remarks';
 import {
   isInDisabledSubscription,
@@ -19,7 +19,8 @@ import {
   useAppStore,
 } from '@/lib/store';
 import type { SearchResultItem, SourceSearchOutcome } from '@/lib/types';
-import { cn, validateSourceUrl } from '@/lib/utils';
+import { cn, formatDisableTtl, validateSourceUrl } from '@/lib/utils';
+import { PageBackButton } from '@/components/page-back-button';
 
 /**
  * 搜豆瓣条目子页：左封面 / 右上简介 / 右下订阅源播放资源。
@@ -94,7 +95,9 @@ function TitleContent() {
           setStreamedOutcomes((prev) => [...prev, outcome]);
           for (const ev of useAppStore.getState().recordSourceHealth([outcome])) {
             toast(
-              `「${sourceName(ev.key)}」连续失败，已暂停参与搜索（下次更新片源前不再使用）`,
+              ev.permanent
+                ? `「${sourceName(ev.key)}」多次失败，已暂停参与搜索`
+                : `「${sourceName(ev.key)}」连续失败，已停用 ${formatDisableTtl(ev.ttlMs ?? 0)}`,
               'warning'
             );
           }
@@ -128,11 +131,6 @@ function TitleContent() {
   );
   const groups = useMemo(() => aggregateResults(list), [list]);
 
-  const goBack = () => {
-    if (canNavigateBack()) router.back();
-    else router.push('/');
-  };
-
   if (!title) {
     return (
       <AppShell>
@@ -142,7 +140,11 @@ function TitleContent() {
             title="缺少片名"
             description="请从「搜豆瓣」点选条目进入"
             action={
-              <button type="button" className="btn-primary btn-sm" onClick={() => router.push('/')}>
+              <button
+                type="button"
+                className="btn-primary btn-sm"
+                onClick={() => navigateRoot('/', (url) => router.replace(url, { scroll: false }))}
+              >
                 回到搜豆瓣
               </button>
             }
@@ -156,16 +158,7 @@ function TitleContent() {
     <AppShell>
       <div className="sticky top-0 z-40 bg-page/95 backdrop-blur border-b border-line">
         <div className="max-w-6xl mx-auto px-3 sm:px-4 h-12 flex items-center gap-1">
-          <button
-            type="button"
-            className="p-2 -ml-1 rounded-md text-muted hover:text-content hover:bg-hover transition-colors"
-            onClick={goBack}
-            aria-label="返回搜豆瓣"
-          >
-            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden>
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-            </svg>
-          </button>
+          <PageBackButton label="返回搜豆瓣" className="-ml-1" />
           <h1 className="text-sm font-medium text-content truncate min-w-0 flex-1">{displayTitle}</h1>
         </div>
       </div>

@@ -4,16 +4,18 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   canNavigateBack,
-  consumeBack,
+  hasCloseableOverlay,
   installHistoryDepthTracking,
+  navigateBack,
 } from '@/lib/navigation-back';
 import { attachSwipeBackGesture } from '@/lib/swipe-back';
 
 /**
  * 全站滑动返回根：挂在 Providers 下，覆盖 AppShell 页与 /watch 等无壳页。
  * - 跟踪 history 深度
- * - 左缘触摸滑动 → consumeBack
- * - 暴露 window.__ltvConsumeBack 给 Android 系统返回，避免与 web.goBack 双触发
+ * - 左缘触摸滑动 → navigateBack（与按钮 / 安卓系统返回同一管线）
+ * - 有可关浮层时即使 depth=0 也允许起手（先关面板）
+ * - 暴露 window.__ltvConsumeBack 给 Android 系统返回
  */
 export function SwipeBackRoot() {
   const router = useRouter();
@@ -23,11 +25,11 @@ export function SwipeBackRoot() {
     installHistoryDepthTracking();
 
     const go = () => router.back();
-    const consume = () => consumeBack(go);
+    const consume = () => navigateBack(go);
     window.__ltvConsumeBack = consume;
 
     const detach = attachSwipeBackGesture({
-      canStart: () => canNavigateBack(),
+      canStart: () => canNavigateBack() || hasCloseableOverlay(),
       onBack: consume,
       onProgress: setProgress,
     });

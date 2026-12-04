@@ -17,7 +17,7 @@ import { api } from '@/lib/client-api';
 import type { SearchResultItem, SourceSearchOutcome } from '@/lib/types';
 import { aggregateResults } from '@/components/video-card';
 import { compactRemarks } from '@/lib/remarks';
-import { cn, validateSourceUrl } from '@/lib/utils';
+import { cn, formatDisableTtl, validateSourceUrl } from '@/lib/utils';
 
 const RESULT_PAGE_SIZE = 60;
 
@@ -82,7 +82,9 @@ function SearchContent() {
           setStreamedOutcomes((prev) => [...prev, outcome]);
           for (const ev of useAppStore.getState().recordSourceHealth([outcome])) {
             toast(
-              `「${sourceName(ev.key)}」连续失败，已暂停参与搜索（下次更新片源前不再使用）`,
+              ev.permanent
+                ? `「${sourceName(ev.key)}」多次失败，已暂停参与搜索`
+                : `「${sourceName(ev.key)}」连续失败，已停用 ${formatDisableTtl(ev.ttlMs ?? 0)}`,
               'warning'
             );
           }
@@ -107,13 +109,14 @@ function SearchContent() {
       return;
     }
     searchHistory.close();
-    router.push(`/search?s=${encodeURIComponent(query)}`, { scroll: false });
+    // 已在搜片源根 Tab：改 query 用 replace，避免每次搜索多一层返回栈
+    router.replace(`/search?s=${encodeURIComponent(query)}`, { scroll: false });
     searchHistory.record(query);
   };
 
   const clearQuery = () => {
     setInput('');
-    router.push('/search', { scroll: false });
+    router.replace('/search', { scroll: false });
     requestAnimationFrame(() => inputRef.current?.focus());
   };
 

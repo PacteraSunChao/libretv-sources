@@ -1,7 +1,6 @@
 'use client';
 
-import Link from 'next/link';
-import { usePathname, useSearchParams } from 'next/navigation';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import {
   Suspense,
   createContext,
@@ -15,6 +14,7 @@ import {
 import { Icon, type IconName } from './icon';
 import { Drawer } from './drawer';
 import { MinePanel } from './mine-panel';
+import { forceNavDepth, navigateRoot } from '@/lib/navigation-back';
 import { cn } from '@/lib/utils';
 
 type TabId = 'douban' | 'live' | 'search';
@@ -98,10 +98,19 @@ export function AppShell({
 function AppShellInner({ children }: { children: ReactNode }) {
   const pathname = usePathname() || '/';
   const searchParams = useSearchParams();
+  const router = useRouter();
   const [mineOpen, setMineOpen] = useState(false);
 
   const openMine = useCallback(() => setMineOpen(true), []);
   const closeMine = useCallback(() => setMineOpen(false), []);
+
+  /** 主 Tab / Logo：replace + depth=0，互切不进返回栈 */
+  const goRoot = useCallback(
+    (href: string) => {
+      navigateRoot(href, (url) => router.replace(url, { scroll: false }));
+    },
+    [router]
+  );
 
   useEffect(() => {
     const h = () => setMineOpen(true);
@@ -118,6 +127,7 @@ function AppShellInner({ children }: { children: ReactNode }) {
     url.searchParams.delete('panel');
     const next = url.pathname + (url.searchParams.toString() ? `?${url.searchParams}` : '');
     window.history.replaceState({}, '', next);
+    forceNavDepth(0);
   }, [searchParams, openMine]);
 
   const chrome = useMemo(
@@ -132,8 +142,9 @@ function AppShellInner({ children }: { children: ReactNode }) {
       <div className="min-h-screen flex md:flex-row flex-col bg-page">
         {/* Pad：持久左侧轨 —— md 图标轨 / lg 展开文案；底部「我的」 */}
         <aside className="hidden md:flex md:flex-col md:w-[4.75rem] lg:w-56 shrink-0 border-r border-line bg-surface/85 sticky top-0 h-screen py-5 px-2 lg:px-3 shell-rail-enter">
-          <Link
-            href="/"
+          <button
+            type="button"
+            onClick={() => goRoot('/')}
             className="flex items-center justify-center lg:justify-start gap-2.5 px-1 lg:px-2 mb-8"
             aria-label="LibreTV"
           >
@@ -142,15 +153,16 @@ function AppShellInner({ children }: { children: ReactNode }) {
             <span className="hidden lg:inline font-semibold brand-gradient text-lg tracking-wide">
               LibreTV
             </span>
-          </Link>
+          </button>
 
           <nav className="flex flex-col gap-1" aria-label="主导航">
             {PRIMARY_TABS.map((tab) => {
               const active = isActive(tab);
               return (
-                <Link
+                <button
                   key={tab.id}
-                  href={tab.href}
+                  type="button"
+                  onClick={() => goRoot(tab.href)}
                   aria-current={active ? 'page' : undefined}
                   className={cn(
                     'group relative flex flex-col lg:flex-row items-center lg:gap-2.5',
@@ -169,7 +181,7 @@ function AppShellInner({ children }: { children: ReactNode }) {
                   />
                   <Icon name={tab.icon} className="w-5 h-5" />
                   <span className="mt-1 lg:mt-0 leading-none">{tab.label}</span>
-                </Link>
+                </button>
               );
             })}
           </nav>
@@ -205,9 +217,10 @@ function AppShellInner({ children }: { children: ReactNode }) {
             {PRIMARY_TABS.map((tab) => {
               const active = isActive(tab);
               return (
-                <Link
+                <button
                   key={tab.id}
-                  href={tab.href}
+                  type="button"
+                  onClick={() => goRoot(tab.href)}
                   aria-current={active ? 'page' : undefined}
                   className={cn(
                     'flex flex-col items-center justify-center gap-0.5 text-[11px] transition-colors duration-200',
@@ -216,7 +229,7 @@ function AppShellInner({ children }: { children: ReactNode }) {
                 >
                   <Icon name={tab.icon} className="w-5 h-5" />
                   {tab.label}
-                </Link>
+                </button>
               );
             })}
           </div>

@@ -2,6 +2,7 @@
 
 import { AppShell } from '@/components/app-shell';
 import { Header, openHiddenSettings } from '@/components/header';
+import { PageBackButton } from '@/components/page-back-button';
 import { useRef } from 'react';
 import { useToast } from '@/components/toast';
 
@@ -13,6 +14,10 @@ export default function AboutPage() {
     <AppShell>
       <Header showSearch={false} />
       <main className="flex-1 max-w-2xl w-full mx-auto px-4 py-10 space-y-8">
+        <div className="flex items-center gap-1 -mt-2 mb-2">
+          <PageBackButton />
+          <span className="text-sm text-faint">关于</span>
+        </div>
         <section
           onMouseDown={() => {
             pressTimer.current = setTimeout(() => {
