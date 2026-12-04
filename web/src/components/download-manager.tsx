@@ -173,14 +173,18 @@ export function DownloadManager({ isOpen, onClose }: { isOpen: boolean; onClose:
         .then(async () => {
           const withBlob = target as SaveTarget & { getBlob?: () => Blob | null };
           const blob = withBlob.getBlob?.() ?? null;
+          let persisted = target.kind === 'fs';
           if (blob) {
-            await putCompletedBlob(entry.id, blob);
-            savedToDisk = true;
+            const put = await putCompletedBlob(entry.id, blob);
+            persisted = put.persisted;
+            // 本会话可播：内存 URL 已在 put 里；仅 Cache 成功才算刷新后仍可取回
+            savedToDisk = put.persisted;
           } else if (target.savedUrl()) {
             try {
               const b = await fetch(target.savedUrl()!).then((r) => r.blob());
-              await putCompletedBlob(entry.id, b);
-              savedToDisk = true;
+              const put = await putCompletedBlob(entry.id, b);
+              persisted = put.persisted;
+              savedToDisk = put.persisted;
             } catch {
               /* keep false */
             }
@@ -188,7 +192,10 @@ export function DownloadManager({ isOpen, onClose }: { isOpen: boolean; onClose:
           }
           // 不自动「保存到手机」：应用内可播即可；导出由用户在已完成列表点按钮触发
           await updateEntry(entry.id, { status: 'completed', savedToDisk });
-          void clearDownloadChunks(entry.id);
+          // Cache 未落成时保留分片缓存：刷新后仍可续传/重下，避免「完成却播不了又无重新下载」
+          if (persisted) {
+            void clearDownloadChunks(entry.id);
+          }
           const skipNote = lastProgressMessage?.includes('坏片')
             ? `（${lastProgressMessage}）`
             : '';

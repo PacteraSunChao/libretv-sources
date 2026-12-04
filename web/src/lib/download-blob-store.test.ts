@@ -29,8 +29,36 @@ describe('download-blob-store', () => {
       revokeObjectURL: vi.fn(),
     });
 
-    await putCompletedBlob('id-1', new Blob([new Uint8Array([9])], { type: 'video/mp4' }));
+    const result = await putCompletedBlob(
+      'id-1',
+      new Blob([new Uint8Array([9])], { type: 'video/mp4' })
+    );
     expect(putUrls).toEqual(['https://dl.libretv.local/completed/id-1']);
+    expect(result.persisted).toBe(true);
+    expect(result.url).toBe('blob:completed-1');
+  });
+
+  it('Cache.put 失败时仍返回内存 URL，但 persisted=false', async () => {
+    vi.stubGlobal('caches', {
+      open: async () => ({
+        put: async () => {
+          throw new DOMException('Quota exceeded', 'QuotaExceededError');
+        },
+        match: async () => undefined,
+        delete: async () => true,
+      }),
+    });
+    vi.stubGlobal('URL', {
+      createObjectURL: vi.fn(() => 'blob:mem-only'),
+      revokeObjectURL: vi.fn(),
+    });
+
+    const result = await putCompletedBlob(
+      'id-1',
+      new Blob([new Uint8Array([1])], { type: 'video/mp4' })
+    );
+    expect(result.url).toBe('blob:mem-only');
+    expect(result.persisted).toBe(false);
   });
 
   it('内存未命中时从 Cache 重建 objectURL', async () => {

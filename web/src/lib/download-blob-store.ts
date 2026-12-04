@@ -15,20 +15,32 @@ function cacheKey(id: string): string {
   return `${COMPLETED_ORIGIN}/completed/${encodeURIComponent(id)}`;
 }
 
-export async function putCompletedBlob(id: string, blob: Blob): Promise<string> {
+export type PutCompletedBlobResult = {
+  /** 同会话可播的 object URL（始终有） */
+  url: string;
+  /** Cache Storage 是否写入成功（刷新后仍可取回） */
+  persisted: boolean;
+};
+
+export async function putCompletedBlob(id: string, blob: Blob): Promise<PutCompletedBlobResult> {
   const prev = memoryUrls.get(id);
   if (prev) URL.revokeObjectURL(prev);
   const url = URL.createObjectURL(blob);
   memoryUrls.set(id, url);
+  let persisted = false;
   try {
     const cache = await caches.open(CACHE_NAME);
-    await cache.put(cacheKey(id), new Response(blob, {
-      headers: { 'Content-Type': blob.type || 'video/mp4' },
-    }));
+    await cache.put(
+      cacheKey(id),
+      new Response(blob, {
+        headers: { 'Content-Type': blob.type || 'video/mp4' },
+      })
+    );
+    persisted = true;
   } catch {
-    // Cache Storage 不可用时仍保留内存 URL
+    // Cache 配额不足等：保留内存 URL 供本会话播放，由调用方决定勿清分片、勿标已落盘
   }
-  return url;
+  return { url, persisted };
 }
 
 export async function getCompletedPlayUrl(id: string): Promise<string | null> {
