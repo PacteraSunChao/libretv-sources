@@ -1,0 +1,1168 @@
+import 'dart:async';
+import 'dart:math' as math;
+
+import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:media_kit/media_kit.dart';
+import 'package:media_kit_video/media_kit_video.dart';
+import 'package:screen_brightness/screen_brightness.dart';
+import 'package:volume_controller/volume_controller.dart';
+import 'package:wakelock_plus/wakelock_plus.dart';
+
+import '../../models/live_models.dart';
+import '../../services/prefs_service.dart';
+import '../theme.dart';
+
+/// 全屏沉浸播放器：点按显隐控件，左右竖滑调亮度/音量，中间上下滑换台，
+/// 从左向右滑打开频道列表，长按切换收藏。
+/// 「刷新订阅」仅顶栏右上角刷新按钮，长按不触发刷新。
+class PlayerPane extends StatefulWidget {
+  const PlayerPane({
+    super.key,
+    required this.channel,
+    this.onPrev,
+    this.onNext,
+    this.onToggleChannels,
+    this.onOpenChannels,
+    this.onToggleFavorite,
+    this.onRefresh,
+    this.isFavorite = false,
+    this.channelsOpen = false,
+    this.busyHint,
+    this.browseLabel,
+    this.channelIndex = 0,
+  });
+
+  final LiveChannel? channel;
+  final VoidCallback? onPrev;
+  final VoidCallback? onNext;
+  final VoidCallback? onToggleChannels;
+  /// 左→右滑等场景：只打开频道列表，不切换关闭。
+  final VoidCallback? onOpenChannels;
+  final VoidCallback? onToggleFavorite;
+  final VoidCallback? onRefresh;
+  final bool isFavorite;
+  final bool channelsOpen;
+  final String? busyHint;
+
+  /// 左下 OSD：当前浏览上下文（分组名 / 收藏 / 历史）。
+  final String? browseLabel;
+
+  /// 当前滑动列表中的 1-based 台号（电视家风格大号显示）。
+  final int channelIndex;
+
+  @override
+  State<PlayerPane> createState() => _PlayerPaneState();
+}
+
+enum _DragZone { brightness, channel, volume }
+
+enum _AdjustKind { brightness, volume }
+
+class _PlayerPaneState extends State<PlayerPane> {
+  /// 左右边缘各约占 25%（落在行业常见的 22–28% 区间）。
+  static const double _edgeFraction = 0.25;
+  static const double _channelVelocityThreshold = 280;
+  /// 左→右滑打开频道：速度或位移任一达标即可（适老、容错更大）。
+  static const double _openChannelsVelocityThreshold = 280;
+  static const double _openChannelsDistanceThreshold = 72;
+  /// 竖滑一整屏高度约对应 100% 调节量。
+  static const double _fullSwipeHeight = 280;
+
+  late final Player _player;
+  late final VideoController _controller;
+  final _prefs = PrefsService();
+  final List<StreamSubscription<dynamic>> _playerSubs = [];
+
+  bool _chromeVisible = true;
+  /// Single source of truth: true from select/open until real video on screen or hard error.
+  bool _awaitingPlayback = false;
+  /// After [Player.open] for the current switch — ignore stale pre-open state.
+  bool _openSettled = false;
+  /// Snapshot of video size at switch start — reject stale dims from previous channel.
+  int? _baselineWidth;
+  int? _baselineHeight;
+  /// True once buffering=true after this open (proves new media is loading).
+  bool _sawBufferingAfterOpen = false;
+  String? _error;
+  Timer? _hideTimer;
+  /// Debounce fleeting playing=true before first frame.
+  Timer? _readyDebounce;
+  String? _playingUrl;
+  int _loadGeneration = 0;
+
+  _DragZone? _activeZone;
+  _AdjustKind? _adjustKind;
+  double _adjustValue = 0; // 0–1
+  bool _adjustVisible = false;
+  int _lastHapticBucket = -1;
+  /// 水平拖动累计位移（正值 = 从左向右）。
+  double _horizontalDragDx = 0;
+
+  /// iOS 模拟器等环境无系统音量滑条时置 false，避免竖滑刷屏报错。
+  bool _volumeControlAvailable = true;
+  bool _volumeUnavailableLogged = false;
+
+  /// true：已强制横屏；false：跟随系统（竖+横均可）。
+  bool _landscapeForced = false;
+
+  static const List<DeviceOrientation> _allOrientations = [
+    DeviceOrientation.portraitUp,
+    DeviceOrientation.portraitDown,
+    DeviceOrientation.landscapeLeft,
+    DeviceOrientation.landscapeRight,
+  ];
+
+  static const List<DeviceOrientation> _landscapeOnly = [
+    DeviceOrientation.landscapeLeft,
+    DeviceOrientation.landscapeRight,
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(WakelockPlus.enable());
+    _player = Player(
+      configuration: const PlayerConfiguration(
+        title: 'SunTV',
+        bufferSize: 32 * 1024 * 1024,
+      ),
+    );
+    _controller = VideoController(_player);
+    try {
+      VolumeController.instance.showSystemUI = false;
+    } catch (_) {
+      _volumeControlAvailable = false;
+    }
+    _playerSubs.add(_player.stream.error.listen((e) {
+      if (!mounted || e.isEmpty) return;
+      // iOS Simulator often lacks audio: video can still play — log only.
+      if (_isSoftAudioError(e)) {
+        debugPrint('[player] soft audio error (ignored): $e');
+        return;
+      }
+      _readyDebounce?.cancel();
+      _readyDebounce = null;
+      debugPrint('[player] overlay HIDE reason=hard_error error=$e');
+      setState(() {
+        _error = e;
+        _awaitingPlayback = false;
+        _openSettled = false;
+      });
+    }));
+    _playerSubs.add(_player.stream.playing.listen((_) {
+      if (!mounted) return;
+      if (_player.state.playing) {
+        unawaited(WakelockPlus.enable());
+      }
+      _maybeClearAwaitingPlayback();
+    }));
+    _playerSubs.add(_player.stream.buffering.listen((buffering) {
+      if (!mounted) return;
+      // Count buffering that starts during open() too (before settle).
+      if (_awaitingPlayback && buffering) {
+        _sawBufferingAfterOpen = true;
+      }
+      _maybeClearAwaitingPlayback();
+    }));
+    _playerSubs.add(_player.stream.width.listen((_) {
+      if (!mounted) return;
+      _maybeClearAwaitingPlayback();
+    }));
+    _playerSubs.add(_player.stream.height.listen((_) {
+      if (!mounted) return;
+      _maybeClearAwaitingPlayback();
+    }));
+    _playCurrent();
+    _scheduleHide();
+    _maybeShowGestureTip();
+  }
+
+  /// Dismiss「等待播放…」only when real TV video is on screen:
+  /// playing + width/height > 0 + not buffering, with fresh dims or a post-open
+  /// buffering cycle (avoids stale size / fleeting playing=true).
+  void _maybeClearAwaitingPlayback() {
+    if (!_awaitingPlayback || !_openSettled) {
+      _readyDebounce?.cancel();
+      _readyDebounce = null;
+      return;
+    }
+    final state = _player.state;
+    final w = state.width ?? 0;
+    final h = state.height ?? 0;
+    final hasVideo = w > 0 && h > 0;
+    final dimsFresh =
+        w != (_baselineWidth ?? -1) || h != (_baselineHeight ?? -1);
+    // Same-resolution switch still needs a buffering cycle after open.
+    final mediaProgressed = dimsFresh || _sawBufferingAfterOpen;
+    final ready =
+        state.playing && !state.buffering && hasVideo && mediaProgressed;
+
+    if (!ready) {
+      _readyDebounce?.cancel();
+      _readyDebounce = null;
+      return;
+    }
+
+    // Sustain briefly so a flash of playing=true cannot clear the overlay.
+    _readyDebounce ??= Timer(const Duration(milliseconds: 180), () {
+      _readyDebounce = null;
+      if (!mounted || !_awaitingPlayback || !_openSettled) return;
+      final s = _player.state;
+      final rw = s.width ?? 0;
+      final rh = s.height ?? 0;
+      final fresh =
+          rw != (_baselineWidth ?? -1) || rh != (_baselineHeight ?? -1);
+      if (!(s.playing &&
+          !s.buffering &&
+          rw > 0 &&
+          rh > 0 &&
+          (fresh || _sawBufferingAfterOpen))) {
+        return;
+      }
+      debugPrint(
+        '[player] overlay HIDE reason=playback_ready '
+        'playing=${s.playing} buffering=${s.buffering} size=${rw}x$rh '
+        'dimsFresh=$fresh sawBuffering=$_sawBufferingAfterOpen',
+      );
+      setState(() {
+        _awaitingPlayback = false;
+        _error = null;
+      });
+    });
+  }
+
+  Future<void> _maybeShowGestureTip() async {
+    final shown = await _prefs.loadGestureTipShown();
+    if (shown || !mounted) return;
+    await _prefs.saveGestureTipShown();
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text(
+          '从左向右滑打开频道 · 中间上下滑换台 · 左亮右音量',
+          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+        ),
+        duration: Duration(seconds: 4),
+      ),
+    );
+  }
+
+  @override
+  void didUpdateWidget(covariant PlayerPane oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.channel?.url != oldWidget.channel?.url) {
+      _playCurrent();
+    }
+    if (widget.channelsOpen && !oldWidget.channelsOpen) {
+      setState(() => _chromeVisible = true);
+      _hideTimer?.cancel();
+    } else if (!widget.channelsOpen && oldWidget.channelsOpen) {
+      _scheduleHide();
+    }
+  }
+
+  /// Simulator / headless audio init failures — do not show error overlay.
+  static bool _isSoftAudioError(String e) {
+    final lower = e.toLowerCase();
+    return (lower.contains('could not open') && lower.contains('audio')) ||
+        (lower.contains('could not initialize') && lower.contains('audio')) ||
+        lower.contains('initialize audio device') ||
+        lower.contains('open audio device') ||
+        lower.contains('no sound') ||
+        lower.contains('nosound') ||
+        lower.contains('audio device');
+  }
+
+  Future<void> _playCurrent() async {
+    final channel = widget.channel;
+    if (channel == null) return;
+    if (_playingUrl == channel.url) return;
+    _playingUrl = channel.url;
+    final generation = ++_loadGeneration;
+    _readyDebounce?.cancel();
+    _readyDebounce = null;
+    final baseline = _player.state;
+    debugPrint(
+      '[player] overlay SHOW reason=open_or_switch '
+      'channel=${channel.name} url=${channel.url} '
+      'baseline=${baseline.width}x${baseline.height}',
+    );
+    setState(() {
+      _awaitingPlayback = true;
+      _openSettled = false;
+      _baselineWidth = baseline.width;
+      _baselineHeight = baseline.height;
+      _sawBufferingAfterOpen = false;
+      _error = null;
+      _chromeVisible = true;
+    });
+    _scheduleHide();
+    try {
+      await _player.open(Media(channel.url), play: true);
+      if (!mounted || generation != _loadGeneration) return;
+      // open() 完成 ≠ 已出画；绝不能在这里清 overlay。
+      _openSettled = true;
+      if (_player.state.buffering) {
+        _sawBufferingAfterOpen = true;
+      }
+      _maybeClearAwaitingPlayback();
+    } catch (e) {
+      if (mounted && generation == _loadGeneration) {
+        debugPrint('[player] overlay HIDE reason=open_exception error=$e');
+        setState(() {
+          _error = e.toString();
+          _awaitingPlayback = false;
+          _openSettled = false;
+        });
+      }
+    }
+  }
+
+  void _scheduleHide() {
+    _hideTimer?.cancel();
+    if (widget.channelsOpen) return;
+    _hideTimer = Timer(const Duration(seconds: 3), () {
+      if (mounted && !widget.channelsOpen) {
+        setState(() => _chromeVisible = false);
+      }
+    });
+  }
+
+  void _revealChrome() {
+    setState(() => _chromeVisible = true);
+    _scheduleHide();
+  }
+
+  void _onTapSurface() {
+    if (widget.channelsOpen) {
+      widget.onToggleChannels?.call();
+      return;
+    }
+    setState(() => _chromeVisible = !_chromeVisible);
+    if (_chromeVisible) _scheduleHide();
+  }
+
+  _DragZone _zoneForDx(double dx, double width) {
+    if (width <= 0) return _DragZone.channel;
+    final edge = width * _edgeFraction;
+    if (dx <= edge) return _DragZone.brightness;
+    if (dx >= width - edge) return _DragZone.volume;
+    return _DragZone.channel;
+  }
+
+  Future<void> _onVerticalDragStart(DragStartDetails details) async {
+    final box = context.findRenderObject() as RenderBox?;
+    final width = box?.size.width ?? MediaQuery.sizeOf(context).width;
+    final zone = _zoneForDx(details.localPosition.dx, width);
+    _activeZone = zone;
+    _lastHapticBucket = -1;
+
+    if (zone == _DragZone.channel) {
+      setState(() {
+        _adjustVisible = false;
+        _adjustKind = null;
+      });
+      return;
+    }
+
+    double value = 0.5;
+    try {
+      if (zone == _DragZone.brightness) {
+        value = await ScreenBrightness.instance.application;
+      } else if (_volumeControlAvailable) {
+        value = await VolumeController.instance.getVolume();
+      }
+    } catch (e) {
+      if (zone == _DragZone.volume) {
+        _markVolumeUnavailable(e);
+      } else {
+        debugPrint('[player] read ${zone.name} failed: $e');
+      }
+    }
+    value = value.clamp(0.0, 1.0);
+    if (!mounted) return;
+    setState(() {
+      _adjustKind =
+          zone == _DragZone.brightness ? _AdjustKind.brightness : _AdjustKind.volume;
+      _adjustValue = value;
+      _adjustVisible = true;
+    });
+    _lastHapticBucket = (value * 20).round();
+  }
+
+  void _markVolumeUnavailable(Object e) {
+    _volumeControlAvailable = false;
+    if (_volumeUnavailableLogged) return;
+    _volumeUnavailableLogged = true;
+    debugPrint('[player] volume control unavailable (OSD only): $e');
+  }
+
+  Future<void> _onVerticalDragUpdate(DragUpdateDetails details) async {
+    final zone = _activeZone;
+    if (zone == null || zone == _DragZone.channel || !_adjustVisible) return;
+
+    final delta = details.primaryDelta ?? 0;
+    // 上滑增大，下滑减小（与常见播放器一致）
+    final next = (_adjustValue - delta / _fullSwipeHeight).clamp(0.0, 1.0);
+    if ((next - _adjustValue).abs() < 0.001) return;
+
+    setState(() => _adjustValue = next);
+
+    final bucket = (next * 20).round();
+    if (bucket != _lastHapticBucket) {
+      _lastHapticBucket = bucket;
+      HapticFeedback.selectionClick();
+    }
+
+    try {
+      if (zone == _DragZone.brightness) {
+        await ScreenBrightness.instance.setApplicationScreenBrightness(next);
+      } else if (_volumeControlAvailable) {
+        await VolumeController.instance.setVolume(next);
+      }
+    } catch (e) {
+      if (zone == _DragZone.volume) {
+        _markVolumeUnavailable(e);
+      } else {
+        debugPrint('[player] set ${zone.name} failed: $e');
+      }
+    }
+  }
+
+  void _onVerticalDragEnd(DragEndDetails details) {
+    final zone = _activeZone;
+    _activeZone = null;
+
+    if (zone == _DragZone.brightness || zone == _DragZone.volume) {
+      setState(() => _adjustVisible = false);
+      return;
+    }
+
+    final v = details.primaryVelocity ?? 0;
+    if (v.abs() < _channelVelocityThreshold) return;
+    // OwnTV：上/下换台（滑屏：上滑下一台，下滑上一台）
+    if (v < 0) {
+      widget.onNext?.call();
+    } else {
+      widget.onPrev?.call();
+    }
+    _revealChrome();
+  }
+
+  void _onVerticalDragCancel() {
+    _activeZone = null;
+    if (_adjustVisible) {
+      setState(() => _adjustVisible = false);
+    }
+  }
+
+  void _onHorizontalDragStart(DragStartDetails details) {
+    _horizontalDragDx = 0;
+  }
+
+  void _onHorizontalDragUpdate(DragUpdateDetails details) {
+    _horizontalDragDx += details.primaryDelta ?? 0;
+  }
+
+  void _onHorizontalDragEnd(DragEndDetails details) {
+    final dx = _horizontalDragDx;
+    final v = details.primaryVelocity ?? 0;
+    _horizontalDragDx = 0;
+    // 已打开则忽略，避免手机端重复弹出底部列表。
+    if (widget.channelsOpen) return;
+    final openByDistance = dx >= _openChannelsDistanceThreshold;
+    final openByVelocity = v >= _openChannelsVelocityThreshold;
+    if (!openByDistance && !openByVelocity) return;
+    (widget.onOpenChannels ?? widget.onToggleChannels)?.call();
+    _revealChrome();
+  }
+
+  void _onHorizontalDragCancel() {
+    _horizontalDragDx = 0;
+  }
+
+  /// 应用方向约束；先清空再设置，并在下一帧再设一次，提升 iOS/iPad 强制旋转可靠性。
+  Future<void> _applyOrientations(List<DeviceOrientation> orientations) async {
+    await SystemChrome.setPreferredOrientations(const <DeviceOrientation>[]);
+    await SystemChrome.setPreferredOrientations(orientations);
+    final binding = WidgetsBinding.instance;
+    await binding.endOfFrame;
+    // 部分机型/模拟器需在布局完成后再写一次，才真正触发旋转。
+    await SystemChrome.setPreferredOrientations(orientations);
+    binding.scheduleFrame();
+  }
+
+  Future<void> _forceLandscape() async {
+    await _applyOrientations(_landscapeOnly);
+    if (!mounted) return;
+    setState(() => _landscapeForced = true);
+    _revealChrome();
+  }
+
+  Future<void> _followSystemOrientation() async {
+    await _applyOrientations(_allOrientations);
+    if (!mounted) return;
+    setState(() => _landscapeForced = false);
+    _revealChrome();
+  }
+
+  /// 单击切换：未强制 → 锁横屏；已强制 → 跟随设备（全部方向）。无 toast / 无长按。
+  void _onLandscapeButtonTap() {
+    if (_landscapeForced) {
+      unawaited(_followSystemOrientation());
+    } else {
+      unawaited(_forceLandscape());
+    }
+  }
+
+  @override
+  void dispose() {
+    _hideTimer?.cancel();
+    _readyDebounce?.cancel();
+    for (final sub in _playerSubs) {
+      unawaited(sub.cancel());
+    }
+    _playerSubs.clear();
+    unawaited(WakelockPlus.disable());
+    // 离开播放器时恢复任意方向，避免影响其它页面。
+    unawaited(SystemChrome.setPreferredOrientations(_allOrientations));
+    _player.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final channel = widget.channel;
+    return Focus(
+      autofocus: true,
+      onKeyEvent: (node, event) {
+        if (event is! KeyDownEvent) return KeyEventResult.ignored;
+        final key = event.logicalKey;
+        if (key == LogicalKeyboardKey.arrowUp ||
+            key == LogicalKeyboardKey.channelUp ||
+            key == LogicalKeyboardKey.mediaTrackPrevious) {
+          widget.onPrev?.call();
+          _revealChrome();
+          return KeyEventResult.handled;
+        }
+        if (key == LogicalKeyboardKey.arrowDown ||
+            key == LogicalKeyboardKey.channelDown ||
+            key == LogicalKeyboardKey.mediaTrackNext) {
+          widget.onNext?.call();
+          _revealChrome();
+          return KeyEventResult.handled;
+        }
+        if (key == LogicalKeyboardKey.arrowLeft ||
+            key == LogicalKeyboardKey.contextMenu) {
+          widget.onToggleChannels?.call();
+          return KeyEventResult.handled;
+        }
+        if (key == LogicalKeyboardKey.select ||
+            key == LogicalKeyboardKey.enter ||
+            key == LogicalKeyboardKey.space) {
+          _onTapSurface();
+          return KeyEventResult.handled;
+        }
+        if (key == LogicalKeyboardKey.escape || key == LogicalKeyboardKey.goBack) {
+          if (widget.channelsOpen) {
+            widget.onToggleChannels?.call();
+            return KeyEventResult.handled;
+          }
+          if (_chromeVisible) {
+            setState(() => _chromeVisible = false);
+            return KeyEventResult.handled;
+          }
+        }
+        return KeyEventResult.ignored;
+      },
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: _onTapSurface,
+        onLongPress: widget.onToggleFavorite,
+        onVerticalDragStart: _onVerticalDragStart,
+        onVerticalDragUpdate: _onVerticalDragUpdate,
+        onVerticalDragEnd: _onVerticalDragEnd,
+        onVerticalDragCancel: _onVerticalDragCancel,
+        onHorizontalDragStart: _onHorizontalDragStart,
+        onHorizontalDragUpdate: _onHorizontalDragUpdate,
+        onHorizontalDragEnd: _onHorizontalDragEnd,
+        onHorizontalDragCancel: _onHorizontalDragCancel,
+        child: Container(
+          color: Colors.black,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              if (channel != null)
+                Video(
+                  controller: _controller,
+                  controls: NoVideoControls,
+                  fill: Colors.black,
+                )
+              else
+                Center(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.live_tv_rounded, color: TvTheme.textMuted, size: 48),
+                      const SizedBox(height: 14),
+                      Text(
+                        widget.busyHint ?? '正在准备直播…',
+                        style: const TextStyle(color: TvTheme.textMuted, fontSize: 15),
+                      ),
+                    ],
+                  ),
+                ),
+              if (_awaitingPlayback)
+                _ChannelSwitchLoading(
+                  channelName: channel?.name,
+                ),
+              if (_error != null)
+                Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.error_outline, color: TvTheme.danger, size: 36),
+                        const SizedBox(height: 12),
+                        const Text(
+                          '播放失败',
+                          style: TextStyle(
+                            color: TvTheme.text,
+                            fontSize: 16,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          _error!,
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(color: TvTheme.textMuted, fontSize: 12),
+                        ),
+                        const SizedBox(height: 16),
+                        TextButton.icon(
+                          onPressed: () {
+                            _playingUrl = null;
+                            _playCurrent();
+                          },
+                          icon: const Icon(Icons.refresh),
+                          label: const Text('重试'),
+                          style: TextButton.styleFrom(
+                            foregroundColor: TvTheme.bg,
+                            backgroundColor: TvTheme.accent,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              if (_adjustVisible && _adjustKind != null)
+                _GestureAdjustOverlay(
+                  kind: _adjustKind!,
+                  value: _adjustValue,
+                ),
+              AnimatedOpacity(
+                opacity: _chromeVisible || widget.channelsOpen ? 1 : 0,
+                duration: const Duration(milliseconds: 220),
+                child: IgnorePointer(
+                  ignoring: !_chromeVisible && !widget.channelsOpen,
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      _ChromeBar(
+                        channel: channel,
+                        busyHint: widget.busyHint,
+                        isFavorite: widget.isFavorite,
+                        onChannels: widget.onToggleChannels,
+                        onPrev: widget.onPrev,
+                        onNext: widget.onNext,
+                        onFavorite: widget.onToggleFavorite,
+                        onRefresh: widget.onRefresh,
+                      ),
+                      _ChannelNumberOsd(
+                        channelIndex: widget.channelIndex,
+                        browseLabel: widget.browseLabel,
+                      ),
+                      _LandscapeForceButton(
+                        forced: _landscapeForced,
+                        onTap: _onLandscapeButtonTap,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// 左下换台 OSD（电视家风格）：超大台号 + 可选分组一行。
+/// 频道名已在顶栏显示，此处不重复；无 EPG 时不做假节目名。
+class _ChannelNumberOsd extends StatelessWidget {
+  const _ChannelNumberOsd({
+    this.channelIndex = 0,
+    this.browseLabel,
+  });
+
+  final int channelIndex;
+  final String? browseLabel;
+
+  @override
+  Widget build(BuildContext context) {
+    if (channelIndex <= 0) return const SizedBox.shrink();
+    final label = browseLabel?.trim();
+
+    return Align(
+      alignment: Alignment.bottomLeft,
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          // 抬高，避免与底部 toast / SnackBar 重叠。
+          padding: const EdgeInsets.fromLTRB(20, 0, 120, 88),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                '$channelIndex',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 72,
+                  fontWeight: FontWeight.w900,
+                  height: 0.95,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                  shadows: [
+                    Shadow(
+                      color: Colors.black.withValues(alpha: 0.85),
+                      blurRadius: 12,
+                      offset: const Offset(0, 2),
+                    ),
+                  ],
+                ),
+              ),
+              if (label != null && label.isNotEmpty) ...[
+                const SizedBox(height: 2),
+                Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: const Color(0xE6FFFFFF),
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                    height: 1.15,
+                    shadows: [
+                      Shadow(
+                        color: Colors.black.withValues(alpha: 0.8),
+                        blurRadius: 8,
+                        offset: const Offset(0, 1),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// 换台 / 开流时的影院风加载浮层（与目录「正在加载频道」busyHint 区分）。
+class _ChannelSwitchLoading extends StatelessWidget {
+  const _ChannelSwitchLoading({this.channelName});
+
+  final String? channelName;
+
+  @override
+  Widget build(BuildContext context) {
+    final trimmed = channelName?.trim();
+    final title = (trimmed != null && trimmed.isNotEmpty) ? trimmed : '等待播放…';
+    final showSubtitle = title != '等待播放…';
+
+    return IgnorePointer(
+      child: ColoredBox(
+        color: Colors.black.withValues(alpha: 0.45),
+        child: Center(
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: TvTheme.surface.withValues(alpha: 0.92),
+              borderRadius: BorderRadius.circular(22),
+              border: Border.all(
+                color: TvTheme.accent.withValues(alpha: 0.35),
+                width: 1.5,
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.55),
+                  blurRadius: 28,
+                  offset: const Offset(0, 10),
+                ),
+              ],
+            ),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 40, vertical: 32),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  SizedBox(
+                    width: 52,
+                    height: 52,
+                    child: CircularProgressIndicator(
+                      color: TvTheme.accent,
+                      strokeWidth: 3.5,
+                      backgroundColor: TvTheme.accent.withValues(alpha: 0.18),
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  Text(
+                    title,
+                    textAlign: TextAlign.center,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: TvTheme.text,
+                      fontSize: TvTheme.fontBody,
+                      fontWeight: FontWeight.w700,
+                      height: 1.25,
+                    ),
+                  ),
+                  if (showSubtitle) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      '等待播放…',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: TvTheme.accent.withValues(alpha: 0.95),
+                        fontSize: 18,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// 适老化大字号亮度 / 音量浮层。
+class _GestureAdjustOverlay extends StatelessWidget {
+  const _GestureAdjustOverlay({
+    required this.kind,
+    required this.value,
+  });
+
+  final _AdjustKind kind;
+  final double value;
+
+  @override
+  Widget build(BuildContext context) {
+    final percent = (value * 100).round().clamp(0, 100);
+    final isBrightness = kind == _AdjustKind.brightness;
+    final icon = isBrightness
+        ? (percent < 20
+            ? Icons.brightness_low_rounded
+            : percent < 60
+                ? Icons.brightness_medium_rounded
+                : Icons.wb_sunny_rounded)
+        : (percent == 0
+            ? Icons.volume_off_rounded
+            : percent < 40
+                ? Icons.volume_down_rounded
+                : Icons.volume_up_rounded);
+
+    return IgnorePointer(
+      child: Center(
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: Colors.black.withValues(alpha: 0.78),
+            borderRadius: BorderRadius.circular(20),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 36, vertical: 28),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(icon, color: Colors.white, size: 56),
+                const SizedBox(height: 14),
+                Text(
+                  isBrightness ? '亮度' : '音量',
+                  style: const TextStyle(
+                    color: Color(0xCCFFFFFF),
+                    fontSize: 20,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  '$percent%',
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 42,
+                    fontWeight: FontWeight.w800,
+                    height: 1.1,
+                    fontFeatures: [FontFeature.tabularFigures()],
+                  ),
+                ),
+                const SizedBox(height: 16),
+                SizedBox(
+                  width: 160,
+                  height: 8,
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(4),
+                    child: LinearProgressIndicator(
+                      value: math.max(0.02, value),
+                      backgroundColor: Colors.white24,
+                      color: TvTheme.accent,
+                      minHeight: 8,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// 控件栏右下角：适老化大触控的强制横屏 / 跟随设备切换按钮。
+class _LandscapeForceButton extends StatelessWidget {
+  const _LandscapeForceButton({
+    required this.forced,
+    required this.onTap,
+  });
+
+  final bool forced;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Align(
+      alignment: Alignment.bottomRight,
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          // 抬高，避免与底部 toast / SnackBar 重叠。
+          padding: const EdgeInsets.fromLTRB(12, 0, 16, 88),
+          child: Tooltip(
+            message: forced ? '点击恢复跟随设备方向' : '点击锁定横屏观看',
+            child: Material(
+              color: Colors.transparent,
+              child: InkWell(
+                onTap: onTap,
+                borderRadius: BorderRadius.circular(16),
+                child: Ink(
+                  decoration: BoxDecoration(
+                    color: forced
+                        ? TvTheme.accent.withValues(alpha: 0.92)
+                        : Colors.black.withValues(alpha: 0.72),
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(
+                      color: forced
+                          ? TvTheme.accent
+                          : Colors.white.withValues(alpha: 0.28),
+                      width: 1.5,
+                    ),
+                  ),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(
+                      minWidth: TvTheme.touchMin + 28,
+                      minHeight: TvTheme.touchMin,
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 10,
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            forced
+                                ? Icons.screen_rotation_rounded
+                                : Icons.stay_current_landscape_rounded,
+                            color: forced ? TvTheme.bg : Colors.white,
+                            size: TvTheme.iconLg,
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            forced ? '跟随设备' : '横屏观看',
+                            style: TextStyle(
+                              color: forced ? TvTheme.bg : Colors.white,
+                              fontSize: 20,
+                              fontWeight: FontWeight.w800,
+                              height: 1.1,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ChromeBar extends StatelessWidget {
+  const _ChromeBar({
+    required this.channel,
+    this.busyHint,
+    this.isFavorite = false,
+    this.onChannels,
+    this.onPrev,
+    this.onNext,
+    this.onFavorite,
+    this.onRefresh,
+  });
+
+  final LiveChannel? channel;
+  final String? busyHint;
+  final bool isFavorite;
+  final VoidCallback? onChannels;
+  final VoidCallback? onPrev;
+  final VoidCallback? onNext;
+  final VoidCallback? onFavorite;
+  final VoidCallback? onRefresh;
+
+  @override
+  Widget build(BuildContext context) {
+    final subtitle = busyHint ?? channel?.group;
+    return Align(
+      alignment: Alignment.topCenter,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              Colors.black.withValues(alpha: 0.88),
+              Colors.black.withValues(alpha: 0.45),
+              Colors.transparent,
+            ],
+            stops: const [0, 0.55, 1],
+          ),
+        ),
+        child: SafeArea(
+          bottom: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(10, 14, 10, 56),
+            child: Row(
+              children: [
+                IconButton(
+                  tooltip: '频道列表',
+                  onPressed: onChannels,
+                  iconSize: 38,
+                  style: IconButton.styleFrom(
+                    minimumSize: const Size(TvTheme.touchMin + 4, TvTheme.touchMin + 4),
+                    backgroundColor: Colors.white.withValues(alpha: 0.12),
+                  ),
+                  icon: const Icon(Icons.list_rounded, color: Colors.white),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        channel?.name ?? '电视直播',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 28,
+                          fontWeight: FontWeight.w800,
+                          height: 1.15,
+                        ),
+                      ),
+                      if (subtitle != null) ...[
+                        const SizedBox(height: 6),
+                        Text(
+                          subtitle,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: busyHint != null
+                                ? TvTheme.accent
+                                : const Color(0xD9FFFFFF),
+                            fontSize: 18,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  spacing: 12,
+                  children: [
+                    IconButton(
+                      tooltip: isFavorite ? '取消收藏' : '收藏',
+                      onPressed: onFavorite,
+                      iconSize: 38,
+                      style: IconButton.styleFrom(
+                        minimumSize: const Size(TvTheme.touchMin + 4, TvTheme.touchMin + 4),
+                        backgroundColor: Colors.white.withValues(alpha: 0.12),
+                      ),
+                      icon: Icon(
+                        isFavorite ? Icons.star_rounded : Icons.star_outline_rounded,
+                        color: isFavorite ? TvTheme.accent : Colors.white,
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: '上一个',
+                      onPressed: onPrev,
+                      iconSize: 38,
+                      style: IconButton.styleFrom(
+                        minimumSize: const Size(TvTheme.touchMin + 4, TvTheme.touchMin + 4),
+                        backgroundColor: Colors.white.withValues(alpha: 0.12),
+                      ),
+                      icon: const Icon(Icons.keyboard_arrow_up_rounded, color: Colors.white),
+                    ),
+                    IconButton(
+                      tooltip: '下一个',
+                      onPressed: onNext,
+                      iconSize: 38,
+                      style: IconButton.styleFrom(
+                        minimumSize: const Size(TvTheme.touchMin + 4, TvTheme.touchMin + 4),
+                        backgroundColor: Colors.white.withValues(alpha: 0.12),
+                      ),
+                      icon: const Icon(Icons.keyboard_arrow_down_rounded, color: Colors.white),
+                    ),
+                    IconButton(
+                      tooltip: '刷新订阅',
+                      onPressed: onRefresh,
+                      iconSize: 38,
+                      style: IconButton.styleFrom(
+                        minimumSize: const Size(TvTheme.touchMin + 4, TvTheme.touchMin + 4),
+                        backgroundColor: Colors.white.withValues(alpha: 0.12),
+                      ),
+                      icon: const Icon(Icons.refresh_rounded, color: Colors.white),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
