@@ -136,14 +136,23 @@ class _PlayerPaneState extends State<PlayerPane> {
     }
     _playerSubs.add(_player.stream.error.listen((e) {
       if (!mounted || e.isEmpty) return;
-      // iOS Simulator often lacks audio: video can still play — log only.
-      if (_isSoftAudioError(e)) {
-        debugPrint('[player] soft audio error (ignored): $e');
+      // 软错误：模拟器无声、直播瞬时卡顿/读超时等 — 不盖「播放失败」。
+      if (_isSoftAudioError(e) || _isTransientStreamError(e)) {
+        debugPrint('[player] soft stream error (ignored): $e');
+        if (_error != null && _hasVisibleVideo) {
+          setState(() => _error = null);
+        }
+        return;
+      }
+      // 已出画仍报非致命网络类文案时，再兜一层，避免误挡画面。
+      if (_hasVisibleVideo && _looksLikeNetworkBlip(e)) {
+        debugPrint('[player] network blip while playing (ignored): $e');
+        if (_error != null) setState(() => _error = null);
         return;
       }
       _readyDebounce?.cancel();
       _readyDebounce = null;
-      debugPrint('[player] overlay HIDE reason=hard_error error=$e');
+      debugPrint('[player] overlay SHOW reason=hard_error error=$e');
       setState(() {
         _error = e;
         _awaitingPlayback = false;
@@ -262,6 +271,12 @@ class _PlayerPaneState extends State<PlayerPane> {
     }
   }
 
+  bool get _hasVisibleVideo {
+    final w = _player.state.width ?? 0;
+    final h = _player.state.height ?? 0;
+    return w > 0 && h > 0;
+  }
+
   /// Simulator / headless audio init failures — do not show error overlay.
   static bool _isSoftAudioError(String e) {
     final lower = e.toLowerCase();
@@ -272,6 +287,38 @@ class _PlayerPaneState extends State<PlayerPane> {
         lower.contains('no sound') ||
         lower.contains('nosound') ||
         lower.contains('audio device');
+  }
+
+  /// 直播源瞬时读失败 / 超时：播放器常能自行恢复，勿当致命错误。
+  static bool _isTransientStreamError(String e) {
+    final lower = e.toLowerCase();
+    if (lower.contains('ffurl_read')) return true;
+    if (lower.contains('av_read_frame')) return true;
+    if (RegExp(r'0xffffff[0-9a-f]{2}').hasMatch(lower)) return true;
+    if (lower.contains('timed out') || lower.contains('timeout')) return true;
+    if (lower.contains('connection reset')) return true;
+    if (lower.contains('connection timed out')) return true;
+    if (lower.contains('broken pipe')) return true;
+    if (lower.contains('network is unreachable')) return true;
+    if (lower.contains('temporarily unavailable')) return true;
+    if (lower.contains('end of file') || lower.contains('eof')) return true;
+    if (lower.contains('input/output error') || lower.contains('i/o error')) {
+      return true;
+    }
+    // 源站 5xx 抖动；4xx 仍可能是坏链，留给硬错误路径。
+    if (lower.contains('http error 5') || lower.contains('server returned 5')) {
+      return true;
+    }
+    return false;
+  }
+
+  static bool _looksLikeNetworkBlip(String e) {
+    final lower = e.toLowerCase();
+    return lower.contains('tcp:') ||
+        lower.contains('http') ||
+        lower.contains('network') ||
+        lower.contains('socket') ||
+        lower.contains('stream');
   }
 
   Future<void> _playCurrent() async {
