@@ -337,6 +337,39 @@ describe('runDownloadJob · 源站缺片与存储错误', () => {
     await expect(runDownloadJob(jobOptions())).rejects.toThrow(/存储空间可能不足/);
   });
 
+  it('写出失败（如用户取消内存超限）必须整任务失败，不能吞成跳过坏片后标完成', async () => {
+    // 无 Cache → 串行边下边写路径；旧实现把 target.write 抛错当跳片继续
+    vi.stubGlobal('caches', undefined);
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.endsWith('index.m3u8')) return new Response(PLAYLIST, { status: 200 });
+        return new Response(new Uint8Array([0x47, 0x40, 0x11, 0x10]), { status: 200 });
+      })
+    );
+    let writes = 0;
+
+    await expect(
+      runDownloadJob(
+        jobOptions({
+          format: 'TS',
+          target: {
+            kind: 'memory',
+            filename: 't.ts',
+            write: async () => {
+              writes += 1;
+              if (writes >= 2) throw new Error('用户取消了下载（内存超限）');
+            },
+            close: async () => {},
+            abort: async () => {},
+            savedUrl: () => null,
+          },
+        })
+      )
+    ).rejects.toThrow(/用户取消了下载（内存超限）/);
+  });
+
   it('环境无 Cache Storage（HTTP 访问 / 老浏览器）：退化为串行边下边写而非直接失败', async () => {
     // 不提供 caches：等价于非安全上下文。旧行为是抛「不支持浏览器缓存」，
     // 现改为串行下载 + 立即写出（无断点、并发 1），功能仍可用

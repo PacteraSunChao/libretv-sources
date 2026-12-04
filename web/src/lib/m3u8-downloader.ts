@@ -276,14 +276,10 @@ async function runStreamingJob(ctx: {
         continue;
       }
     }
-    try {
-      if (transmuxer) await transmuxer.pushAndTransmux(new Uint8Array(data));
-      else await target.write(new Uint8Array(data));
-    } catch {
-      skipped += 1;
-      report(i, total, 'downloading', `已跳过 ${skipped} 个坏片`);
-      continue;
-    }
+    // 写出/转封装失败必须整任务失败（含用户取消内存超限、磁盘满）；
+    // 坏片跳过只发生在上方 404/解密失败，不能把写失败吞成「跳过坏片」后标完成。
+    if (transmuxer) await transmuxer.pushAndTransmux(new Uint8Array(data));
+    else await target.write(new Uint8Array(data));
     written += 1;
     report(i, total, 'downloading', skipped > 0 ? `已跳过 ${skipped} 个坏片` : undefined);
   }
@@ -510,13 +506,9 @@ export async function runDownloadJob(opts: DownloadJobOptions): Promise<void> {
         skipped += 1;
         continue;
       }
-      try {
-        await transmuxer.pushAndTransmux(new Uint8Array(payload.data));
-        written += 1;
-      } catch {
-        // 缺片后时间戳不连续等：跳过该片继续装，避免进度已满却整集标失败
-        skipped += 1;
-      }
+      // 与串行路径一致：写盘/取消失败必须抛出；缺片已在 readSegmentPayload 标 skipped
+      await transmuxer.pushAndTransmux(new Uint8Array(payload.data));
+      written += 1;
     }
     if (written === 0) {
       throw new Error('全部源站分片缺失，该来源无法下载，建议更换来源');

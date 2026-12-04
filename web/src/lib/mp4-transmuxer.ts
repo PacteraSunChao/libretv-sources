@@ -150,6 +150,12 @@ export class StreamingTransmuxer {
   async finish(): Promise<void> {
     this.transmuxer.flush();
     await this.writeChain;
+    // 与 pushAndTransmux 一致：writeChain 的 catch 会吞掉 rejection，必须再抛 writeError
+    if (this.writeError) {
+      const err = this.writeError;
+      this.writeError = undefined;
+      throw err;
+    }
     await this.writer?.close?.();
   }
 
