@@ -153,17 +153,6 @@ export default function DownloadsPage() {
                           继续
                         </button>
                       )}
-                      {t.status === 'completed' && (
-                        <button
-                          type="button"
-                          className="px-2 py-1 rounded bg-chip hover:bg-hover text-xs text-content"
-                          onClick={() =>
-                            requestDownloadAction({ type: 'save-to-device', id: t.id })
-                          }
-                        >
-                          保存到手机
-                        </button>
-                      )}
                       {t.status === 'completed' && t.savedToDisk === false && (
                         <button
                           type="button"
@@ -175,16 +164,32 @@ export default function DownloadsPage() {
                           重新下载
                         </button>
                       )}
-                      <button
-                        type="button"
-                        aria-label="删除"
-                        className="p-1.5 rounded bg-chip hover:bg-hover text-content"
-                        onClick={() =>
-                          requestDownloadAction({ type: 'cancel', id: t.id })
-                        }
-                      >
-                        <Icon name="close" className="w-4 h-4" />
-                      </button>
+                      {/* 手机图标与删除同尺寸；二者拉开间距，减少误触 */}
+                      <div className="flex items-center gap-3 ml-1">
+                        {t.status === 'completed' && (
+                          <button
+                            type="button"
+                            aria-label="保存到手机"
+                            title="保存到手机"
+                            className="p-1.5 rounded bg-chip hover:bg-hover text-content"
+                            onClick={() =>
+                              requestDownloadAction({ type: 'save-to-device', id: t.id })
+                            }
+                          >
+                            <Icon name="devicePhone" className="w-4 h-4" />
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          aria-label="删除"
+                          className="p-1.5 rounded bg-chip hover:bg-hover text-content"
+                          onClick={() =>
+                            requestDownloadAction({ type: 'cancel', id: t.id })
+                          }
+                        >
+                          <Icon name="close" className="w-4 h-4" />
+                        </button>
+                      </div>
                     </div>
                   </div>
                   {(t.status === 'downloading' ||
@@ -205,7 +210,7 @@ export default function DownloadsPage() {
         )}
 
         <p className="text-xs text-faint">
-          应用内可直接点播；点「保存到手机」会写入系统「电影/LibreTV」目录，文件管理与相册可见。
+          应用内可直接点播；点手机图标会写入系统「电影/LibreTV」目录，文件管理与相册可见。
           刷新后若无法播放，请重新下载。也可从{' '}
           <Link href="/" className="text-accent underline-offset-2 hover:underline">
             首页
