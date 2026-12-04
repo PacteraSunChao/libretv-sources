@@ -6,7 +6,7 @@ import '../services/prefs_service.dart';
 import '../services/subscription_service.dart';
 import 'theme.dart';
 
-/// 首次启动适老操作引导：图标 + 大字说明，最后一页「开始使用」拉取订阅。
+/// 首次启动适老操作引导：图标 + 大字说明，最后一页「看电视」拉取订阅。
 ///
 /// 布局随 Phone/Pad、竖屏/横屏自适应；文字可滚动不裁切。
 class OnboardingPage extends StatefulWidget {
@@ -218,7 +218,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
                   done: Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 4),
                     child: Text(
-                      '开始使用',
+                      '看电视',
                       style: TextStyle(
                         color: TvTheme.accent,
                         fontSize: metrics.navFontSize + 2,
@@ -250,7 +250,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
                             borderRadius: BorderRadius.circular(16),
                           ),
                         ),
-                        child: const Text('开始使用'),
+                        child: const Text('看电视'),
                       ),
                     );
                   },

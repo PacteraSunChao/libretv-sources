@@ -112,7 +112,7 @@ class _HomePageState extends State<HomePage> {
     final catalog = seed ?? cachedCatalog;
     if (!mounted) return;
 
-    // 引导页「开始使用」已算一次成功拉取（onboarding 已写入密文目录 + 时间戳）。
+    // 引导页「看电视」已算一次成功拉取（onboarding 已写入密文目录 + 时间戳）。
     // 旧缓存无时间戳：只补写 now，本轮不自动联网。
     if (seed == null &&
         cachedCatalog != null &&
