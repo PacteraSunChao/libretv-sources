@@ -9,7 +9,14 @@ vi.mock('./db', () => ({
 }));
 
 import { FIXED_SUBSCRIPTION_NAME, FIXED_SUBSCRIPTION_URL } from './fixed-subscription';
-import { isInDisabledSubscription, isSourceDisabled, keyBelongsToSubscription, subKeyPrefix, useAppStore } from './store';
+import {
+  isInDisabledSubscription,
+  isSourceDisabled,
+  keyBelongsToSubscription,
+  SOURCE_DISABLE_LADDER,
+  subKeyPrefix,
+  useAppStore,
+} from './store';
 import type { SourceConfig } from './types';
 
 const store = () => useAppStore.getState();
@@ -316,7 +323,7 @@ describe('可撤销删除与订阅同步状态', () => {
   });
 });
 
-describe('点播源自动停用（直至下次订阅同步）', () => {
+describe('点播源自动停用阶梯', () => {
   const fail = (key: string) => ({ sourceKey: key, ok: false, error: '超时', list: [] });
   const okOutcome = (key: string) => ({ sourceKey: key, ok: true, ms: 12, list: [] });
   /** 连续两次搜索失败（每次搜索各记录一次），返回两次调用产生的停用事件合集 */
@@ -324,42 +331,67 @@ describe('点播源自动停用（直至下次订阅同步）', () => {
     ...store().recordSourceHealth([fail(key)]),
     ...store().recordSourceHealth([fail(key)]),
   ];
+  /** 模拟停用到期：把截止时间挪到过去 */
+  const expire = (key: string) => {
+    const entry = store().sourceHealth[key];
+    useAppStore.setState({
+      sourceHealth: { ...store().sourceHealth, [key]: { ...entry, disabledUntil: Date.now() - 1 } },
+    });
+  };
 
   beforeEach(() => useAppStore.setState({ sourceHealth: {}, customAPIs: [], selectedKeys: [] }));
 
-  it('达到阈值才停用，且不再按时长自动恢复', () => {
+  it('达到阈值才停用，首次为 30 分钟', () => {
     expect(store().recordSourceHealth([fail('a')])).toEqual([]);
     expect(isSourceDisabled(store(), 'a')).toBe(false);
 
     const events = failTwice('a');
     expect(events).toHaveLength(1);
-    expect(events[0]).toMatchObject({ key: 'a', level: 1, permanent: true });
+    expect(events[0]).toMatchObject({
+      key: 'a',
+      level: 1,
+      permanent: false,
+      ttlMs: SOURCE_DISABLE_LADDER[0],
+    });
     expect(isSourceDisabled(store(), 'a')).toBe(true);
-    expect(store().sourceHealth['a'].disabledUntil).toBeUndefined();
   });
 
-  it('停用后不随时间恢复，须手动清除或订阅同步', () => {
+  it('到期恢复后再次连续失败 → 升级为 24 小时', () => {
     failTwice('a');
+    expire('a');
+    expect(isSourceDisabled(store(), 'a')).toBe(false);
+
+    const events = failTwice('a');
+    expect(events[0]).toMatchObject({ level: 2, permanent: false, ttlMs: SOURCE_DISABLE_LADDER[1] });
+  });
+
+  it('阶梯用尽 → 长期停用，不随到期恢复，须手动清除', () => {
+    failTwice('a');
+    expire('a');
+    failTwice('a');
+    expire('a');
+    const events = failTwice('a');
+    expect(events[0]).toMatchObject({ level: 3, permanent: true });
+    expect(events[0].ttlMs).toBeUndefined();
+
+    expire('a');
     expect(isSourceDisabled(store(), 'a')).toBe(true);
 
     store().clearSourceHealth('a');
     expect(isSourceDisabled(store(), 'a')).toBe(false);
   });
 
-  it('订阅同步（applySubscriptionSources）清除该订阅下源的停用标记', () => {
-    const subUrl = 'https://example.com/a.json';
-    const prefix = subKeyPrefix(subUrl);
-    const key = `${prefix}_0`;
-    store().addCustomApi({ key, name: 'A', url: 'https://vod.example.com/api' });
-    failTwice(key);
-    expect(isSourceDisabled(store(), key)).toBe(true);
+  it('成功一次降一级：偶发抽风的源不会一路升到长期停用', () => {
+    failTwice('a');
+    expire('a');
+    failTwice('a');
+    expire('a');
 
-    store().applySubscriptionSources(subUrl, [
-      { name: 'A', url: 'https://vod.example.com/api' },
-      { name: 'B', url: 'https://vod2.example.com/api' },
-    ]);
-    expect(store().sourceHealth[key]).toBeUndefined();
-    expect(isSourceDisabled(store(), key)).toBe(false);
+    store().recordSourceHealth([okOutcome('a')]);
+    expect(store().sourceHealth['a'].disableCount).toBe(1);
+
+    const events = failTwice('a');
+    expect(events[0]).toMatchObject({ level: 2, permanent: false });
   });
 
   it('成功后立即清除停用标记与失败连击', () => {
