@@ -130,6 +130,25 @@ describe('内存聚合：产物可重放', () => {
     expect(anchors[2].href).toBe(url);
   });
 
+  it('写入共享 ArrayBuffer 上的视图时，成片只含视图字节且互不覆盖', async () => {
+    const target = createMemoryTarget('view.mp4', { autoBrowserDownload: false });
+    const shared = new ArrayBuffer(8);
+    const first = new Uint8Array(shared, 0, 4);
+    first.set([1, 2, 3, 4]);
+    await target.write(first);
+    // 复用同一缓冲写第二片（模拟 mux.js 池），并改掉前 4 字节
+    const second = new Uint8Array(shared, 0, 4);
+    second.set([5, 6, 7, 8]);
+    await target.write(second);
+    await target.close();
+
+    const blob = target.getBlob();
+    expect(blob).toBeTruthy();
+    expect(blob!.size).toBe(8);
+    const bytes = new Uint8Array(await blob!.arrayBuffer());
+    expect([...bytes]).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
+  });
+
   it('abort() 之后 close() 不产出：取消不该把空文件发给浏览器', async () => {
     const target = await pickSaveTarget('a.mp4');
     await target.write(chunk());

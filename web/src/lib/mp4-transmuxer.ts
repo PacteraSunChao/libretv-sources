@@ -106,13 +106,14 @@ export class StreamingTransmuxer {
     this.durationSeconds = options?.durationSeconds;
     this.transmuxer = new muxjs.mp4.Transmuxer({ keepOriginalTimestamps: true });
     this.transmuxer.on('data', (segment: any) => {
-      const media = new Uint8Array(segment.data);
+      // slice() 拷出独立缓冲：mux.js 会复用内部池，若不拷贝，后续 flush 会覆盖已排队写入的视图
+      const media = new Uint8Array(segment.data).slice();
       const data: Uint8Array = this.initWritten
         ? media
         : concat(
             this.durationSeconds
-              ? patchInitSegmentDuration(new Uint8Array(segment.initSegment), this.durationSeconds)
-              : new Uint8Array(segment.initSegment),
+              ? patchInitSegmentDuration(new Uint8Array(segment.initSegment).slice(), this.durationSeconds)
+              : new Uint8Array(segment.initSegment).slice(),
             media
           );
       this.initWritten = true;

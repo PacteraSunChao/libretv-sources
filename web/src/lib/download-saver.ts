@@ -80,7 +80,8 @@ export function createMemoryTarget(
   const flush = () => {
     if (aborted || url) return;
     done = true;
-    const blob = new Blob(chunks.map((c) => c.buffer as ArrayBuffer), {
+    // write() 已 slice 拷贝；此处按视图字节组 Blob（勿用整段 .buffer，否则成片错乱）。
+    const blob = new Blob(chunks as unknown as BlobPart[], {
       type: filename.toLowerCase().endsWith('.ts') ? 'video/mp2t' : 'video/mp4',
     });
     chunks.length = 0;
@@ -103,7 +104,8 @@ export function createMemoryTarget(
           throw new Error('用户取消了下载（内存超限）');
         }
       }
-      chunks.push(data);
+      // 拷贝后再存：mux.js 等会复用底层 ArrayBuffer，只存视图会在后续分片写出时被覆盖
+      chunks.push(data.slice());
     },
     async close() {
       flush();

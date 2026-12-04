@@ -13,6 +13,7 @@ import {
   type DownloadProgress,
 } from '@/lib/m3u8-downloader';
 import { loadDownloadSettings, saveDownloadSettings } from '@/lib/download-settings';
+import { orphanStatusesToReclaim } from '@/lib/download-resume';
 import {
   createInAppMemoryTarget,
   detectSavingCapability,
@@ -26,7 +27,7 @@ import {
   putCompletedBlob,
   removeCompletedBlob,
 } from '@/lib/download-blob-store';
-import { canSaveToNativeDevice, saveBlobToDevice } from '@/lib/native-save';
+import { saveBlobToDevice } from '@/lib/native-save';
 import { Switch } from './settings-shared';
 
 /**
@@ -132,14 +133,23 @@ export function DownloadManager({ isOpen, onClose }: { isOpen: boolean; onClose:
       let lastProgressMessage: string | undefined;
       const onProgress = (p: DownloadProgress) => {
         if (p.message) lastProgressMessage = p.message;
-        const status: DownloadStatus = p.status === 'done' ? 'completed' : p.status === 'error' ? 'error' : 'downloading';
-        // 完成的那一刻就把落盘语义写进状态，避免「已完成」闪一下再变「待保存」
-        const patch: Partial<DownloadTaskEntry> = status === 'completed'
-          ? { finished: p.current, total: p.total, status, savedToDisk }
-          : { finished: p.current, total: p.total, status };
+        // done 不在这里标 completed/savedToDisk：Blob 入库与可播标记在 job.then 里统一写。
+        // 否则会先以 savedToDisk=false 闪进「已完成」，界面短暂出现「重新下载」。
+        if (p.status === 'done') {
+          const patch = { finished: p.current, total: p.total };
+          setTasks((prev) => prev.map((t) => (t.id === entry.id ? { ...t, ...patch } : t)));
+          void db.downloads.update(entry.id, { ...patch, updatedAt: Date.now() });
+          return;
+        }
+        const status: DownloadStatus = p.status === 'error' ? 'error' : 'downloading';
+        const patch: Partial<DownloadTaskEntry> = {
+          finished: p.current,
+          total: p.total,
+          status,
+        };
         setTasks((prev) => prev.map((t) => (t.id === entry.id ? { ...t, ...patch } : t)));
         const now = Date.now();
-        // 状态切换（完成/失败/处理中）必须立刻持久化，纯进度才节流
+        // 状态切换（失败/处理中）必须立刻持久化，纯进度才节流
         if (p.status === 'downloading' && now - lastPersistAt < PROGRESS_PERSIST_INTERVAL_MS) return;
         lastPersistAt = now;
         void db.downloads.update(entry.id, { ...patch, updatedAt: now });
@@ -163,14 +173,12 @@ export function DownloadManager({ isOpen, onClose }: { isOpen: boolean; onClose:
         .then(async () => {
           const withBlob = target as SaveTarget & { getBlob?: () => Blob | null };
           const blob = withBlob.getBlob?.() ?? null;
-          let playableBlob: Blob | null = blob;
           if (blob) {
             await putCompletedBlob(entry.id, blob);
             savedToDisk = true;
           } else if (target.savedUrl()) {
             try {
               const b = await fetch(target.savedUrl()!).then((r) => r.blob());
-              playableBlob = b;
               await putCompletedBlob(entry.id, b);
               savedToDisk = true;
             } catch {
@@ -178,34 +186,19 @@ export function DownloadManager({ isOpen, onClose }: { isOpen: boolean; onClose:
             }
             savedTargets.current.set(entry.id, target);
           }
-          // 安卓壳：额外导出到「电影/LibreTV」，系统相册/文件管理可见
-          let exported = false;
-          if (playableBlob && canSaveToNativeDevice()) {
-            const filename = `${entry.title}.${entry.format.toLowerCase()}`;
-            toast(`《${entry.title}》下载完成，正在保存到手机…`, 'info');
-            const result = await saveBlobToDevice(playableBlob, filename);
-            exported = result.ok;
-            if (exported) savedToDisk = true;
-          }
+          // 不自动「保存到手机」：应用内可播即可；导出由用户在已完成列表点按钮触发
           await updateEntry(entry.id, { status: 'completed', savedToDisk });
           void clearDownloadChunks(entry.id);
           const skipNote = lastProgressMessage?.includes('坏片')
             ? `（${lastProgressMessage}）`
             : '';
-          toast(
-            exported
-              ? `《${entry.title}》已保存到手机「电影/LibreTV」，也可在应用内播放${skipNote}`
-              : savedToDisk
-                ? `《${entry.title}》下载完成${skipNote}，可在「下载视频」中播放；需要时可点「保存到手机」`
-                : `《${entry.title}》已生成${skipNote}，请核对是否可播放`,
-            exported || savedToDisk ? 'success' : 'info'
-          );
+          toast(`下载完成${skipNote}`, 'success');
           window.dispatchEvent(new CustomEvent(DOWNLOADS_UPDATED_EVENT));
         })
         .catch(async (err: Error) => {
           if (abort.signal.aborted) return; // 用户取消：状态已在取消处理里写好
           await updateEntry(entry.id, { status: 'error' });
-          toast(`《${entry.title}》下载失败：${err.message}`, 'error');
+          toast(`下载失败：${err.message}`, 'error');
         })
         .finally(() => {
           running.current.delete(entry.id);
@@ -220,9 +213,15 @@ export function DownloadManager({ isOpen, onClose }: { isOpen: boolean; onClose:
   // —— 全局并发调度 ——
   const scheduleNext = useCallback(() => {
     void (async () => {
+      const all = await db.downloads.orderBy('createdAt').toArray();
+      // 刷新/杀进程后无 running 句柄的 downloading、paused：改回 waiting 才能续传成片
+      for (const t of all) {
+        if (!orphanStatusesToReclaim(t.status, running.current.has(t.id))) continue;
+        await db.downloads.update(t.id, { status: 'waiting', updatedAt: Date.now() });
+        t.status = 'waiting';
+      }
       const runningCount = running.current.size;
       if (runningCount >= MAX_CONCURRENT_DOWNLOADS) return;
-      const all = await db.downloads.orderBy('createdAt').toArray();
       const waiting = all.filter((t) => t.status === 'waiting' && !running.current.has(t.id));
       for (const t of waiting.slice(0, MAX_CONCURRENT_DOWNLOADS - runningCount)) {
         const entry = t;
@@ -271,16 +270,13 @@ export function DownloadManager({ isOpen, onClose }: { isOpen: boolean; onClose:
             target,
           };
         } catch (err) {
-          if (err instanceof Error && err.message.includes('取消')) {
-            toast('已取消下载', 'info');
-            return;
-          }
+          if (err instanceof Error && err.message.includes('取消')) return;
         }
         await db.downloads.put(entry);
         refresh();
         scheduleNext();
         window.dispatchEvent(new CustomEvent(DOWNLOADS_UPDATED_EVENT));
-        toast(`《${detail.title}》已加入下载队列`, 'success');
+        toast('已加入下载', 'success');
       })();
     };
 
@@ -291,21 +287,20 @@ export function DownloadManager({ isOpen, onClose }: { isOpen: boolean; onClose:
   }, [refresh, scheduleNext, toast]);
 
   // 常驻：刷新设置与队列（下载页 / 播放页入队不依赖抽屉打开）
+  // scheduleNext 推迟到下一宏任务：避免首屏 / 首次点进「下载视频」时与路由跳转抢主线程
   useEffect(() => {
     setCapability(detectSavingCapability());
     setChunkCache(supportsChunkCache());
     setProxy(loadDownloadSettings().proxy);
     refresh();
-    scheduleNext();
+    const timer = window.setTimeout(() => scheduleNext(), 0);
+    return () => window.clearTimeout(timer);
   }, [isOpen, refresh, scheduleNext]);
 
   const onToggleProxy = (next: boolean) => {
     // 以落库结果为准回写 state：存储不可用（隐私模式）时 UI 不能假装已保存
     setProxy(saveDownloadSettings({ proxy: next }).proxy);
-    toast(
-      next ? '已开启下载中转，新任务经服务器转发' : '已关闭下载中转，新任务直连源站',
-      'info'
-    );
+    toast(next ? '已开启下载中转' : '已关闭下载中转', 'info');
   };
 
   const onPauseResume = async (entry: DownloadTaskEntry) => {
@@ -313,6 +308,15 @@ export function DownloadManager({ isOpen, onClose }: { isOpen: boolean; onClose:
     if (handle && entry.status === 'downloading') {
       handle.pause.pause();
       await updateEntry(entry.id, { status: 'paused' });
+      window.dispatchEvent(new CustomEvent(DOWNLOADS_UPDATED_EVENT));
+      return;
+    }
+    // 同会话暂停：必须 resume 原句柄与原保存目标。
+    // 旧逻辑会 pickSaveTarget 后因 running.has 直接 return，既不 resume 也不重开任务，
+    // 任务永久卡在 paused，分片下完也写不成片。
+    if (handle && entry.status === 'paused') {
+      handle.pause.resume();
+      await updateEntry(entry.id, { status: 'downloading' });
       window.dispatchEvent(new CustomEvent(DOWNLOADS_UPDATED_EVENT));
       return;
     }
@@ -327,32 +331,28 @@ export function DownloadManager({ isOpen, onClose }: { isOpen: boolean; onClose:
           id: entry.id,
           target,
         };
-        if (running.current.has(entry.id)) return;
         await updateEntry(entry.id, { status: 'waiting' });
         scheduleNext();
         window.dispatchEvent(new CustomEvent(DOWNLOADS_UPDATED_EVENT));
       } catch (err) {
-        if (err instanceof Error && err.message.includes('取消')) toast('已取消', 'info');
+        if (err instanceof Error && err.message.includes('取消')) return;
       }
-      return;
     }
-    void handle;
   };
 
   /**
    * 重新把内存聚合产物交给浏览器（issue #977）。
-   * 浏览器仍然不给落盘回执，所以这里只说「已再次发起保存」，落没落由用户核对；
-   * 但代价从「重下整集」降为「再点一次」。
+   * 浏览器仍然不给落盘回执；代价从「重下整集」降为「再点一次」。
    */
   const onResave = (entry: DownloadTaskEntry) => {
     const target = savedTargets.current.get(entry.id);
     const url = target?.savedUrl();
     if (!target || !url) {
-      toast('暂存数据已失效，请重新下载', 'error');
+      toast('暂存已失效，请重新下载', 'error');
       return;
     }
     triggerBrowserDownload(url, target.filename || `${entry.title}.${entry.format.toLowerCase()}`);
-    toast(`已再次把《${entry.title}》交给浏览器保存，请在下载列表中确认`, 'info');
+    toast('已再次发起保存', 'info');
   };
 
   /** Blob 随页面刷新丢失（内存产物不入库）：在手势内重选保存位置后整集重下 */
@@ -366,9 +366,9 @@ export function DownloadManager({ isOpen, onClose }: { isOpen: boolean; onClose:
       savedTargets.current.delete(entry.id);
       await updateEntry(entry.id, { status: 'waiting', finished: 0 });
       scheduleNext();
-      toast(`《${entry.title}》已重新加入下载队列`, 'success');
+      toast('已重新加入下载', 'success');
     } catch (err) {
-      if (err instanceof Error && err.message.includes('取消')) toast('已取消', 'info');
+      if (err instanceof Error && err.message.includes('取消')) return;
     }
   };
 
@@ -386,19 +386,18 @@ export function DownloadManager({ isOpen, onClose }: { isOpen: boolean; onClose:
         if (playUrl) blob = await fetch(playUrl).then((r) => r.blob());
       }
       if (!blob) {
-        toast('暂存内容已失效，请重新下载后再保存到手机', 'error');
+        toast('暂存已失效，请重新下载', 'error');
         return;
       }
-      toast(`正在保存《${entry.title}》到手机…`, 'info');
       const result = await saveBlobToDevice(blob, filename);
       if (result.ok) {
         await updateEntry(entry.id, { savedToDisk: true });
         window.dispatchEvent(new CustomEvent(DOWNLOADS_UPDATED_EVENT));
-        toast(`《${entry.title}》已保存到「电影/LibreTV」`, 'success');
+        toast('已保存到手机', 'success');
       } else if (result.via === 'browser') {
-        toast('已交给浏览器下载，请到系统下载目录查看', 'info');
+        toast('已交给浏览器下载', 'info');
       } else {
-        toast('保存到手机失败，请重试或检查存储空间', 'error');
+        toast('保存失败', 'error');
       }
     } catch (err) {
       toast(err instanceof Error ? err.message : '保存失败', 'error');
@@ -419,15 +418,6 @@ export function DownloadManager({ isOpen, onClose }: { isOpen: boolean; onClose:
     await db.downloads.delete(entry.id);
     refresh();
     window.dispatchEvent(new CustomEvent(DOWNLOADS_UPDATED_EVENT));
-    // 终态（已完成/失败）删的是记录而非终止任务；fs 直写的文件在用户选定的位置，不受影响
-    toast(
-      pending
-        ? `《${entry.title}》已删除记录，未确认保存的暂存内容同时丢弃`
-        : entry.status === 'completed' || entry.status === 'error'
-          ? `《${entry.title}》已删除下载记录`
-          : `《${entry.title}》已取消下载`,
-      'info'
-    );
   };
 
   // 下载页暂停/继续/删除：委托本常驻管理器（持有 running 句柄）
@@ -544,13 +534,6 @@ export function DownloadManager({ isOpen, onClose }: { isOpen: boolean; onClose:
                 </button>
               </div>
             </div>
-            {t.status === 'completed' && t.savedToDisk === false && (
-              <p className="text-xs text-faint">
-                {savedTargets.current.has(t.id)
-                  ? '内存聚合无法确认浏览器是否真的保存：请到浏览器下载列表核对，没保存成功就再点「保存到设备」。'
-                  : '暂存内容已随页面刷新丢失，需要整集重新下载。'}
-              </p>
-            )}
             {(t.status === 'downloading' || t.status === 'paused' || t.status === 'completed') && t.total > 0 && (
               <div className="h-1.5 rounded-full bg-chip overflow-hidden">
                 <div
