@@ -8,6 +8,7 @@ import { ThemeProvider } from './theme';
 import { HiddenSettingsListener } from './header';
 import { SwipeBackRoot } from './swipe-back-root';
 import { GlobalDownloadManager } from './download-manager';
+import { RouteWarmer } from './route-warmer';
 import { useAppStore, hydrateLiveProbeResults } from '@/lib/store';
 import { api, STATUS_QUERY_KEY } from '@/lib/client-api';
 import { applyEnvPresets } from '@/lib/subscription-sync';
@@ -59,6 +60,8 @@ export function Providers({ children }: { children: ReactNode }) {
           <SwipeBackRoot />
           {/* 全站常驻：播放页 enqueueDownload / 下载页依赖它消费队列事件 */}
           <GlobalDownloadManager />
+          {/* 冷路由预热 + 首次进 /watch·/downloads 的即时遮罩 */}
+          <RouteWarmer />
           <AuthProvider>{children}</AuthProvider>
         </ToastProvider>
       </ThemeProvider>

@@ -42,6 +42,7 @@ import {
 import { cn, formatTime } from '@/lib/utils';
 import { navigateRoot } from '@/lib/navigation-back';
 import { enqueueDownload } from '@/components/download-manager';
+import { markPendingNav } from '@/components/route-warmer';
 import { PageBackButton } from '@/components/page-back-button';
 
 /**
@@ -318,6 +319,7 @@ function WatchContent() {
                 downloadLongPressTimer.current = setTimeout(() => {
                   downloadLongPressed.current = true;
                   downloadLongPressTimer.current = null;
+                  markPendingNav('/downloads');
                   router.push('/downloads');
                 }, 2000);
               }}

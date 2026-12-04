@@ -15,6 +15,7 @@ import { copyToClipboard } from '@/lib/clipboard';
 import { EmptyState, ErrorState, LoadingState } from './states';
 import { useFocusTrap } from './use-focus-trap';
 import { Icon } from './icon';
+import { markPendingNav } from './route-warmer';
 
 /**
  * 详情弹窗：剧集列表 + 排序 + 复制链接。
@@ -113,16 +114,17 @@ export function DetailModal({ item, onClose }: { item: SearchResultItem | null; 
     if (!detail || !detail.episodes[index]) return;
     // 带上本集直链：watch 页可立刻起播，不必再干等详情接口返回剧集表
     // 不在此写入搜片源历史：豆瓣条目子页播放不得污染「搜片源」最近搜索
-    router.push(
-      buildWatchUrl({
-        sourceKey: item.sourceKey,
-        vodId: item.vodId,
-        index,
-        title: item.name,
-        episodeUrl: detail.episodes[index],
-        sourceUrl: item.sourceUrl,
-      })
-    );
+    const href = buildWatchUrl({
+      sourceKey: item.sourceKey,
+      vodId: item.vodId,
+      index,
+      title: item.name,
+      episodeUrl: detail.episodes[index],
+      sourceUrl: item.sourceUrl,
+    });
+    // 立刻遮罩：软导航等 RSC/播放器分块时不再像「点了没反应」
+    markPendingNav(href);
+    router.push(href);
   };
 
   const copyLinks = async () => {

@@ -13,6 +13,7 @@ import {
 import { db, type DownloadTaskEntry } from '@/lib/db';
 import { cn } from '@/lib/utils';
 import { PageBackButton } from '@/components/page-back-button';
+import { markPendingNav } from '@/components/route-warmer';
 
 type Tab = 'active' | 'completed';
 
@@ -113,7 +114,9 @@ export default function DownloadsPage() {
                       disabled={t.status !== 'completed'}
                       onClick={() => {
                         if (t.status === 'completed') {
-                          router.push(`/downloads/play?id=${encodeURIComponent(t.id)}`);
+                          const href = `/downloads/play?id=${encodeURIComponent(t.id)}`;
+                          markPendingNav(href);
+                          router.push(href);
                         }
                       }}
                     >

@@ -7,6 +7,7 @@ import { Icon } from './icon';
 import { SearchHistoryDropdown, useSearchHistory } from './search-history';
 import { MineEntryButton } from './app-shell';
 import { navigateRoot } from '@/lib/navigation-back';
+import { markPendingNav } from '@/components/route-warmer';
 import { cn } from '@/lib/utils';
 
 /**
@@ -39,7 +40,11 @@ export function Header({
     searchHistory.close();
     searchHistory.record(q);
     if (onSearchSubmit) onSearchSubmit(q);
-    else router.push(`/search?s=${encodeURIComponent(q)}`, { scroll: false });
+    else {
+      const href = `/search?s=${encodeURIComponent(q)}`;
+      markPendingNav(href);
+      router.push(href, { scroll: false });
+    }
   };
 
   const pickHistory = (text: string) => {

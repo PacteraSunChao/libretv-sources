@@ -14,6 +14,7 @@ import { EmptyState, LoadingState } from './states';
 import { useFocusTrap } from './use-focus-trap';
 import { QualityBadge } from './quality-badge';
 import { useQualityProbe } from './use-quality-probe';
+import { markPendingNav } from './route-warmer';
 
 /**
  * 换源面板：跨源按标题搜索 → 匹配同名/同前缀资源 → 并发测速（详情接口耗时）→ 按速度排序展示。
@@ -247,16 +248,16 @@ export function SwitchSourceModal({
     }
     const targetIndex = currentIndex < c.episodes ? currentIndex : 0;
     onClose(); // 先关闭面板，避免路由参数变化后弹窗残留旧数据
-    router.push(
-      buildWatchUrl({
-        sourceKey: c.source.key,
-        vodId: c.result.vodId,
-        index: targetIndex,
-        title: c.result.name || currentTitle,
-        sourceUrl: c.source.url,
-        detail: c.source.detail,
-      })
-    );
+    const href = buildWatchUrl({
+      sourceKey: c.source.key,
+      vodId: c.result.vodId,
+      index: targetIndex,
+      title: c.result.name || currentTitle,
+      sourceUrl: c.source.url,
+      detail: c.source.detail,
+    });
+    markPendingNav(href);
+    router.push(href);
   };
 
   return (

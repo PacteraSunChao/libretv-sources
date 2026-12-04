@@ -4,6 +4,7 @@ import { Suspense, useEffect } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { AppShell } from '@/components/app-shell';
 import { CategoryBrowse, type DoubanPick } from '@/components/category-browse';
+import { markPendingNav } from '@/components/route-warmer';
 import { buildTitleUrl } from '@/lib/utils';
 
 /**
@@ -39,7 +40,9 @@ function DoubanContent() {
   }
 
   const openSubject = (pick: DoubanPick) => {
-    router.push(buildTitleUrl(pick));
+    const href = buildTitleUrl(pick);
+    markPendingNav(href);
+    router.push(href);
   };
 
   return (

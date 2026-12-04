@@ -15,6 +15,7 @@ import { Icon, type IconName } from './icon';
 import { Drawer } from './drawer';
 import { MinePanel } from './mine-panel';
 import { forceNavDepth, navigateRoot } from '@/lib/navigation-back';
+import { markPendingNav } from '@/components/route-warmer';
 import { cn } from '@/lib/utils';
 
 type TabId = 'douban' | 'live' | 'search';
@@ -107,9 +108,13 @@ function AppShellInner({ children }: { children: ReactNode }) {
   /** 主 Tab / Logo：replace + depth=0，互切不进返回栈 */
   const goRoot = useCallback(
     (href: string) => {
+      // 首次切到 /live、/search：立刻遮罩；已在该 Tab 则不盖，避免遮罩卡住
+      if ((href === '/live' || href === '/search') && pathname !== href) {
+        markPendingNav(href);
+      }
       navigateRoot(href, (url) => router.replace(url, { scroll: false }));
     },
-    [router]
+    [router, pathname]
   );
 
   useEffect(() => {
@@ -124,13 +129,25 @@ function AppShellInner({ children }: { children: ReactNode }) {
     setMineOpen(false);
   }, [pathname]);
 
-  // 打开「我的」时预取下载页，减轻首次安装后进 /downloads 的白屏等待
+  // 壳一挂上就预取主 Tab + 常见子页；打开「我的」时再补下载/关于
+  useEffect(() => {
+    for (const path of ['/watch', '/downloads', '/title', '/live', '/search'] as const) {
+      try {
+        router.prefetch(path);
+      } catch {
+        /* ignore */
+      }
+    }
+  }, [router]);
+
   useEffect(() => {
     if (!mineOpen) return;
-    try {
-      router.prefetch('/downloads');
-    } catch {
-      /* ignore */
+    for (const path of ['/downloads', '/about'] as const) {
+      try {
+        router.prefetch(path);
+      } catch {
+        /* ignore */
+      }
     }
   }, [mineOpen, router]);
 
