@@ -32,6 +32,17 @@ import { lockLandscapeForNativeFullscreen } from '@/lib/fullscreen-orientation';
 const round1 = (v: number) => Math.round(v * 10) / 10;
 
 /**
+ * 是否应按「渐进式直链」播（原生 &lt;video&gt;），而不是 hls.js。
+ * 本地下载产物是 blob: + MP4/TS，硬走 m3u8 会报「播放列表格式无法解析」。
+ */
+export function isProgressiveMediaUrl(url: string): boolean {
+  if (!url) return false;
+  if (/^(blob:|data:)/i.test(url)) return true;
+  const bare = url.split(/[?#]/)[0].toLowerCase();
+  return /\.(mp4|webm|mkv|mov|m4v|ogg|ogv|ts)$/.test(bare);
+}
+
+/**
  * 播放器外壳：ArtPlayer + hls.js（旧版 player.js 的 React 化）。
  * 保留：广告分片过滤、自动连播回调、进度回调、快捷键、移动端长按倍速、错误恢复。
  * 移除：DOM 手工操作、watch.html 跳转链、localStorage 状态总线。
@@ -474,7 +485,53 @@ export function PlayerShell({
     });
   };
 
-  /** 换集：重置每集状态并切换到新 HLS 源（不重建 ArtPlayer）。 */
+  /** 渐进式直链（本地 Blob / mp4）：销毁 HLS，交给原生 video。 */
+  const setupProgressive = (video: HTMLVideoElement, mediaUrl: string) => {
+    restoreCleanupRef.current?.();
+    restoreCleanupRef.current = null;
+    hlsRef.current?.destroy();
+    hlsRef.current = null;
+    getVideoPrefetcher().stop();
+    currentMediaUrlRef.current = mediaUrl;
+    mediaHealthyRef.current = true;
+
+    let restoreInFlight = false;
+    const restoreAndStart = async () => {
+      if (restoredRef.current || restoreInFlight) return;
+      const duration = artRef.current?.duration || video.duration || 0;
+      if (!Number.isFinite(duration) || duration <= 0) return;
+      restoreInFlight = true;
+      try {
+        const saved = (await propsRef.current.getRestorePosition?.()) ?? 0;
+        if (saved > 10 && saved < duration - 2) {
+          if (artRef.current) artRef.current.currentTime = saved;
+          showHint(`已从 ${formatTime(saved)} 继续播放`);
+        }
+        restoredRef.current = true;
+        restoreCleanupRef.current?.();
+        restoreCleanupRef.current = null;
+        video.play().catch(() => {});
+      } catch {
+        /* IndexedDB 失败不挡播放 */
+      } finally {
+        restoreInFlight = false;
+      }
+    };
+    const restoreEvents = ['loadedmetadata', 'durationchange', 'canplay'] as const;
+    const onRestoreEvent = () => {
+      void restoreAndStart();
+    };
+    restoreEvents.forEach((event) => video.addEventListener(event, onRestoreEvent));
+    restoreCleanupRef.current = () => {
+      restoreEvents.forEach((event) => video.removeEventListener(event, onRestoreEvent));
+    };
+
+    video.src = mediaUrl;
+    video.load();
+    void video.play().catch(() => {});
+  };
+
+  /** 换集：重置每集状态并切换源（不重建 ArtPlayer）。 */
   const loadEpisode = (targetUrl: string) => {
     if (!targetUrl) return;
     mediaHealthyRef.current = true;
@@ -496,6 +553,10 @@ export function PlayerShell({
     setShowPoster(true);
     const art = artRef.current;
     if (!art) return;
+    if (isProgressiveMediaUrl(targetUrl)) {
+      setupProgressive(art.video, targetUrl);
+      return;
+    }
     setupHls(art.video, targetUrl, true);
   };
 
@@ -520,10 +581,12 @@ export function PlayerShell({
 
     let lastSave = 0;
 
+    const progressive = isProgressiveMediaUrl(initialUrl);
     const art = new Artplayer({
       container: containerRef.current,
       url: initialUrl,
-      type: 'm3u8',
+      // 本地下载 / mp4 直链走原生；在线点播仍走 hls.js
+      type: progressive ? 'mp4' : 'm3u8',
       volume: 0.8,
       autoplay: true,
       pip: true,
@@ -574,6 +637,9 @@ export function PlayerShell({
       customType: {
         m3u8: (video: HTMLVideoElement, mediaUrl: string) => {
           setupHls(video, mediaUrl, true);
+        },
+        mp4: (video: HTMLVideoElement, mediaUrl: string) => {
+          setupProgressive(video, mediaUrl);
         },
       },
     });
@@ -699,10 +765,19 @@ export function PlayerShell({
       if (!playbackStartedRef.current && !videoErrorRetryUsedRef.current) {
         videoErrorRetryUsedRef.current = true;
         showHint('播放异常，正在重试...');
-        setupHls(art.video, currentMediaUrlRef.current, true);
+        const retryUrl = currentMediaUrlRef.current;
+        if (isProgressiveMediaUrl(retryUrl)) {
+          setupProgressive(art.video, retryUrl);
+        } else {
+          setupHls(art.video, retryUrl, true);
+        }
         return;
       }
-      setError('视频播放失败，请尝试其他视频源');
+      setError(
+        isProgressiveMediaUrl(currentMediaUrlRef.current)
+          ? '本地视频播放失败，请重新下载后再试'
+          : '视频播放失败，请尝试其他视频源'
+      );
     });
     art.on('video:timeupdate', () => {
       const now = Date.now();
@@ -1004,9 +1079,12 @@ export function PlayerShell({
   const firstAdFilterRef = useRef(true);
   useEffect(() => {
     if (firstAdFilterRef.current) { firstAdFilterRef.current = false; return; }
+    const mediaUrl = currentMediaUrlRef.current || propsRef.current.url;
+    // 本地 / 直链无 HLS loader，广告过滤开关对它无意义
+    if (isProgressiveMediaUrl(mediaUrl)) return;
     if (artRef.current && hlsRef.current) {
       // 用当前实际媒体地址：代理回退生效时切广告过滤不应跳回直连形式
-      loadEpisode(currentMediaUrlRef.current || propsRef.current.url);
+      loadEpisode(mediaUrl);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [adFilter]);
