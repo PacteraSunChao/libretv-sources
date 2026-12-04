@@ -27,6 +27,15 @@ import {
 import { ART_DEFAULT_CONTROL_HIDE_MS, TOUCH_CONTROL_HIDE_MS } from '@/lib/control-hide';
 import { applyPhonePadGestures } from '@/lib/player-gestures';
 import { lockLandscapeForNativeFullscreen } from '@/lib/fullscreen-orientation';
+import {
+  applyBrightnessDelta,
+  applyVolumeDelta,
+  formatBrightnessHint,
+  formatVolumeHint,
+  shouldLockVerticalSwipe,
+  sideSwipeKind,
+  type SideSwipeKind,
+} from '@/lib/player-side-swipe';
 
 /** 片段时间统一保留 1 位小数：与面板展示保持一致，避免浮点尾巴 */
 const round1 = (v: number) => Math.round(v * 10) / 10;
@@ -920,29 +929,55 @@ export function PlayerShell({
     };
     document.addEventListener('keydown', shortcuts);
 
-    // —— 长按 3 倍速（Phone/Pad） ——
+    // —— 长按 3 倍速 + 左竖滑亮度 / 右竖滑音量（Phone/Pad） ——
     let longPressTimer: ReturnType<typeof setTimeout> | null = null;
     let isLongPress = false;
     let originalRate = 1.0;
+    let touchStartX = 0;
+    let touchStartY = 0;
+    let sideSwipe: {
+      kind: SideSwipeKind;
+      startY: number;
+      startVolume: number;
+      startBrightness: number;
+    } | null = null;
+    // 画面亮度（CSS filter）：系统亮度 Web 不可控，用滤镜模拟常见播放器体验
+    let videoBrightness = 1;
     const el = containerRef.current;
 
+    const clearLongPressTimer = () => {
+      if (longPressTimer) {
+        clearTimeout(longPressTimer);
+        longPressTimer = null;
+      }
+    };
+
     const onTouchStart = (e: TouchEvent) => {
-      if (art.video?.paused) return;
+      // 控制栏 / 设置面板上不抢手势
+      if ((e.target as HTMLElement).closest?.('.art-controls, .art-settings')) return;
       // 已有触控在处理时忽略新手指：否则第二指会把 originalRate 捕获成 3.0，
       // 松手后倍速永久卡在 3x；旧定时器句柄也会被覆盖成无法清除的幽灵触发
-      if (isLongPress || longPressTimer) return;
-      // 控制栏 / 设置面板上的长按不触发倍速（按住进度条拖动、长按倍速菜单项会误触）
-      if ((e.target as HTMLElement).closest?.('.art-controls, .art-settings')) return;
-      originalRate = art.video.playbackRate;
-      longPressTimer = setTimeout(() => {
-        if (art.video?.paused) return;
-        art.video.playbackRate = 3.0;
-        isLongPress = true;
-        showHint('3 倍速');
-      }, 500);
+      if (isLongPress || longPressTimer || sideSwipe) return;
+      const t = e.touches[0];
+      if (!t) return;
+      touchStartX = t.clientX;
+      touchStartY = t.clientY;
+      sideSwipe = null;
+
+      // 暂停时仍允许调音量/亮度；长按倍速仅在播放中
+      if (!art.video?.paused) {
+        originalRate = art.video.playbackRate;
+        longPressTimer = setTimeout(() => {
+          if (art.video?.paused || sideSwipe) return;
+          art.video.playbackRate = 3.0;
+          isLongPress = true;
+          showHint('3 倍速');
+        }, 500);
+      }
     };
     const onTouchEnd = () => {
-      if (longPressTimer) { clearTimeout(longPressTimer); longPressTimer = null; }
+      clearLongPressTimer();
+      sideSwipe = null;
       if (isLongPress) {
         art.video.playbackRate = originalRate;
         isLongPress = false;
@@ -950,6 +985,42 @@ export function PlayerShell({
       }
     };
     const onTouchMove = (e: TouchEvent) => {
+      const t = e.touches[0];
+      if (!t || !el) return;
+      const dx = t.clientX - touchStartX;
+      const dy = t.clientY - touchStartY;
+
+      // 竖滑锁定后取消长按，避免「调音量」变成「3 倍速」
+      if (!sideSwipe && !isLongPress && shouldLockVerticalSwipe(dx, dy)) {
+        clearLongPressTimer();
+        const rect = el.getBoundingClientRect();
+        const kind = sideSwipeKind(touchStartX - rect.left, rect.width);
+        if (!kind) return;
+        sideSwipe = {
+          kind,
+          startY: touchStartY,
+          startVolume: art.volume,
+          startBrightness: videoBrightness,
+        };
+      }
+
+      if (sideSwipe) {
+        e.preventDefault();
+        const height = el.getBoundingClientRect().height || window.innerHeight || 1;
+        const moveDy = t.clientY - sideSwipe.startY;
+        if (sideSwipe.kind === 'volume') {
+          const next = applyVolumeDelta(sideSwipe.startVolume, moveDy, height);
+          art.volume = next;
+          showHint(formatVolumeHint(next));
+        } else {
+          const next = applyBrightnessDelta(sideSwipe.startBrightness, moveDy, height);
+          videoBrightness = next;
+          if (art.video) art.video.style.filter = `brightness(${next})`;
+          showHint(formatBrightnessHint(next));
+        }
+        return;
+      }
+
       if (isLongPress) e.preventDefault();
     };
     // ArtPlayer 的 contextmenu 组件只在桌面端初始化（移动端构造函数里跳过 init），
