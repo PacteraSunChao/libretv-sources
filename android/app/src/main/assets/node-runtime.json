@@ -15,7 +15,7 @@
     "libicudata.so"
   ],
   "runtimeArchive": "libretv-standalone.bin",
-  "runtimeSha256": "3aff20d191dde64dc402b700752e910df2db179f6597b8e3ef63975d1307f906",
+  "runtimeSha256": "8f0e746a191c39d5cb35637d6777bd956d68515597d6c9a7debcecdbf709cdec",
   "defaultPort": 8899,
   "note": "built from web/ via scripts/build-web-to-android.sh"
 }
