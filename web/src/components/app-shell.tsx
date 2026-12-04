@@ -118,6 +118,22 @@ function AppShellInner({ children }: { children: ReactNode }) {
     return () => window.removeEventListener('ltv-open-mine', h);
   }, []);
 
+  // 路由变化后再关「我的」：若在 Link onClick 里同步 closeMine，Drawer 会卸掉
+  // 正在点击的 <Link>，部分 WebView / 首次冷路由下表现为点了「下载视频」不跳转或卡住很久。
+  useEffect(() => {
+    setMineOpen(false);
+  }, [pathname]);
+
+  // 打开「我的」时预取下载页，减轻首次安装后进 /downloads 的白屏等待
+  useEffect(() => {
+    if (!mineOpen) return;
+    try {
+      router.prefetch('/downloads');
+    } catch {
+      /* ignore */
+    }
+  }, [mineOpen, router]);
+
   // 旧链 /mine → /?panel=mine 打开「我的」，随后清掉 query 避免反复弹出
   useEffect(() => {
     if (searchParams.get('panel') !== 'mine') return;

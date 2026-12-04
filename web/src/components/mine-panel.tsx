@@ -97,14 +97,13 @@ export function MinePanel({ onNavigate }: { onNavigate?: () => void } = {}) {
           label="下载视频"
           hint="查看下载中与已完成"
           href="/downloads"
-          onClick={onNavigate}
+          // 不在此同步 onNavigate：关抽屉交给 AppShell 在 pathname 变化后处理，避免打断 Link 跳转
         />
         <CinemaListRow
           icon="link"
           label="关于 LibreTV"
           hint="版本说明与隐私"
           href="/about"
-          onClick={onNavigate}
         />
       </section>
 
@@ -238,7 +237,7 @@ function HistoryRow({
       <Link
         href={href}
         onClick={() => {
-          onNavigate?.();
+          // 关抽屉由 AppShell 在 pathname 变化后处理，勿在此同步 unload Link
           upsertHistory({ ...item, timestamp: Date.now() }).catch(() => {});
         }}
         className="flex items-center gap-3 py-3 pr-10 transition-colors hover:bg-hover/40 rounded-sm -mx-1 px-1"

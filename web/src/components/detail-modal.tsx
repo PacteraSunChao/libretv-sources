@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/client-api';
 import type { SearchResultItem, VideoDetail } from '@/lib/types';
 import { buildWatchUrl } from '@/lib/utils';
@@ -23,6 +24,7 @@ import { Icon } from './icon';
 export function DetailModal({ item, onClose }: { item: SearchResultItem | null; onClose: () => void }) {
   const store = useAppStore();
   const router = useRouter();
+  const queryClient = useQueryClient();
   const { toast } = useToast();
   const [detail, setDetail] = useState<VideoDetail | null>(null);
   const [loading, setLoading] = useState(false);
@@ -47,6 +49,17 @@ export function DetailModal({ item, onClose }: { item: SearchResultItem | null; 
     };
   }, [item]);
 
+  // 详情一打开就预取播放页路由 + 播放器 chunk，避免点集后白等冷加载
+  useEffect(() => {
+    if (!item) return;
+    try {
+      router.prefetch('/watch');
+    } catch {
+      /* ignore */
+    }
+    void import('@/components/player-shell');
+  }, [item, router]);
+
   useEffect(() => {
     if (!item) {
       setDetail(null);
@@ -68,7 +81,11 @@ export function DetailModal({ item, onClose }: { item: SearchResultItem | null; 
     abortRef.current = controller;
     api
       .detail(item.vodId, source, controller.signal)
-      .then((d) => setDetail(d))
+      .then((d) => {
+        setDetail(d);
+        // 写入与 watch 页相同的 queryKey，点集后不必再等一轮详情接口
+        queryClient.setQueryData(['detail', item.sourceKey, item.vodId, source.url], d);
+      })
       .catch((err) => {
         if (err instanceof DOMException && err.name === 'AbortError') return;
         setError(err instanceof Error ? err.message : '获取详情失败');
@@ -94,6 +111,7 @@ export function DetailModal({ item, onClose }: { item: SearchResultItem | null; 
 
   const play = (index: number) => {
     if (!detail || !detail.episodes[index]) return;
+    // 带上本集直链：watch 页可立刻起播，不必再干等详情接口返回剧集表
     // 不在此写入搜片源历史：豆瓣条目子页播放不得污染「搜片源」最近搜索
     router.push(
       buildWatchUrl({
@@ -101,6 +119,7 @@ export function DetailModal({ item, onClose }: { item: SearchResultItem | null; 
         vodId: item.vodId,
         index,
         title: item.name,
+        episodeUrl: detail.episodes[index],
         sourceUrl: item.sourceUrl,
       })
     );

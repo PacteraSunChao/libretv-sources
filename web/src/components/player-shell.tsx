@@ -536,6 +536,11 @@ export function PlayerShell({
       restoreEvents.forEach((event) => video.removeEventListener(event, onRestoreEvent));
     };
 
+    // blob:/data: 带 crossOrigin=anonymous 时，部分 WebView 会直接 MEDIA_ERR / 黑屏无声
+    if (/^(blob:|data:)/i.test(mediaUrl)) {
+      video.removeAttribute('crossorigin');
+      video.crossOrigin = null;
+    }
     video.src = mediaUrl;
     video.load();
     void video.play().catch(() => {});
