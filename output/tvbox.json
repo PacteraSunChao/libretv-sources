@@ -1,7 +1,7 @@
 {
   "name": "LibreTV/TVBox 每日实测源（点播+直播）",
-  "notes": "检测时间 2026-12-04T06:09:51.197Z；点播 93 个实测可用接口，直播 5 个可用源。仅供学习研究，请勿商用。",
-  "updated": "2026-12-04T06:09:51.197Z",
+  "notes": "检测时间 2026-12-04T08:56:58.126Z；点播 94 个实测可用接口，直播 5 个可用源。仅供学习研究，请勿商用。",
+  "updated": "2026-12-04T08:56:58.126Z",
   "sites": [
     {
       "key": "s1",
@@ -806,6 +806,15 @@
     },
     {
       "key": "s90",
+      "name": "小鸡资源站",
+      "type": 1,
+      "api": "https://api.xiaojizy.live/provide/vod",
+      "searchable": 1,
+      "quickSearch": 1,
+      "filterable": 1
+    },
+    {
+      "key": "s91",
       "name": "番号资源站",
       "type": 1,
       "api": "http://fhapi9.com/api.php/provide/vod",
@@ -814,7 +823,7 @@
       "filterable": 1
     },
     {
-      "key": "s91",
+      "key": "s92",
       "name": "杏吧资源站",
       "type": 1,
       "api": "https://json.xingba222.com/api.php/provide/vod",
@@ -823,7 +832,7 @@
       "filterable": 1
     },
     {
-      "key": "s92",
+      "key": "s93",
       "name": "白嫖资源站",
       "type": 1,
       "api": "https://www.kxgav.com/api/json.php",
@@ -832,7 +841,7 @@
       "filterable": 1
     },
     {
-      "key": "s93",
+      "key": "s94",
       "name": "豆豆资源站",
       "type": 1,
       "api": "https://api.douapi.cc/api.php/provide/vod",

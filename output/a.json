@@ -1,7 +1,7 @@
 {
   "name": "LibreTV 每日实测源（2026-12-04）",
   "version": 2,
-  "updated": "2026-12-04T06:09:51.197Z",
+  "updated": "2026-12-04T08:56:58.126Z",
   "sources": [
     {
       "name": "巨量资源",
@@ -472,6 +472,12 @@
       "url": "https://91md.me/api.php/provide/vod",
       "isAdult": false,
       "detail": "https://91md.me"
+    },
+    {
+      "name": "小鸡资源站",
+      "url": "https://api.xiaojizy.live/provide/vod",
+      "isAdult": false,
+      "detail": "https://api.xiaojizy.live"
     },
     {
       "name": "番号资源站",

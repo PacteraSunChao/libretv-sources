@@ -1,6 +1,6 @@
 {
-  "updated": "2026-12-04T06:09:51.197Z",
-  "count": 93,
+  "updated": "2026-12-04T08:56:58.126Z",
+  "count": 94,
   "apis": [
     {
       "name": "巨量资源",
@@ -357,6 +357,10 @@
     {
       "name": "麻豆资源站",
       "api": "https://91md.me/api.php/provide/vod"
+    },
+    {
+      "name": "小鸡资源站",
+      "api": "https://api.xiaojizy.live/provide/vod"
     },
     {
       "name": "番号资源站",

@@ -1,5 +1,5 @@
-// 由 maccms-source-checker 自动生成于 2026-12-04T06:09:51.197Z
-// 检测通过 93/141 个接口。仅用于个人学习研究。
+// 由 maccms-source-checker 自动生成于 2026-12-04T08:56:58.126Z
+// 检测通过 94/141 个接口。仅用于个人学习研究。
 const CUSTOMER_SITES = {
     juliang: {
         api: 'https://api.juliang.live/api/provide/vod',
@@ -356,6 +356,10 @@ const CUSTOMER_SITES = {
     s91md: {
         api: 'https://91md.me/api.php/provide/vod',
         name: '麻豆资源站',
+    },
+    xiaojizy: {
+        api: 'https://api.xiaojizy.live/provide/vod',
+        name: '小鸡资源站',
     },
     fhapi9: {
         api: 'http://fhapi9.com/api.php/provide/vod',
