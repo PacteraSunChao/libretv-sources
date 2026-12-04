@@ -498,10 +498,12 @@ export function DownloadManager({ isOpen, onClose }: { isOpen: boolean; onClose:
                 {t.status === 'downloading' && (
                   <button
                     type="button"
-                    className="px-2 py-1 rounded bg-chip hover:bg-hover text-xs text-content transition-colors"
+                    aria-label="暂停"
+                    title="暂停"
+                    className="p-1.5 rounded bg-chip hover:bg-hover text-content transition-colors"
                     onClick={() => void onPauseResume(t)}
                   >
-                    暂停
+                    <Icon name="pause" className="w-4 h-4" />
                   </button>
                 )}
                 {(t.status === 'paused' || t.status === 'waiting' || t.status === 'error') && (

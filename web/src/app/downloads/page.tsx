@@ -135,12 +135,14 @@ export default function DownloadsPage() {
                       {t.status === 'downloading' && (
                         <button
                           type="button"
-                          className="px-2 py-1 rounded bg-chip hover:bg-hover text-xs text-content"
+                          aria-label="暂停"
+                          title="暂停"
+                          className="p-1.5 rounded bg-chip hover:bg-hover text-content"
                           onClick={() =>
                             requestDownloadAction({ type: 'pause-resume', id: t.id })
                           }
                         >
-                          暂停
+                          <Icon name="pause" className="w-4 h-4" />
                         </button>
                       )}
                       {(t.status === 'paused' ||
