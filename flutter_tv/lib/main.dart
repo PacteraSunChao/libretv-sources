@@ -76,10 +76,20 @@ class _LaunchGateState extends State<LaunchGate> {
   Widget build(BuildContext context) {
     final done = _onboardingDone;
     if (done == null) {
+      // 与原生启动图一致：黑底 + 居中 Logo，避免白闪/转圈。
       return const Scaffold(
         backgroundColor: Colors.black,
         body: Center(
-          child: CircularProgressIndicator(color: TvTheme.accent, strokeWidth: 2.5),
+          child: FractionallySizedBox(
+            widthFactor: 0.28,
+            child: AspectRatio(
+              aspectRatio: 1,
+              child: Image(
+                image: AssetImage('assets/branding/suntv-logo.png'),
+                fit: BoxFit.contain,
+              ),
+            ),
+          ),
         ),
       );
     }
