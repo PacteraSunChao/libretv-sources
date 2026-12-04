@@ -105,20 +105,25 @@ const PLAYLIST = [
   '#EXT-X-ENDLIST',
 ].join('\n');
 
-/** 极简 Cache Storage 替身：只实现 runDownloadJob 用到的 match/put/keys/delete */
+/** 极简 Cache Storage 替身：只实现 runDownloadJob 用到的 match/put/keys/delete（保留 headers，供跳过标记） */
 function stubCaches(onPut?: () => Promise<void>): void {
-  const store = new Map<string, ArrayBuffer>();
+  const store = new Map<string, { body: ArrayBuffer; headers: [string, string][] }>();
   const cache = {
     match: async (req: Request) => {
       const hit = store.get(req.url);
-      return hit ? new Response(hit.slice(0)) : undefined;
+      return hit
+        ? new Response(hit.body.slice(0), { headers: hit.headers })
+        : undefined;
     },
     put: async (req: Request, res: Response) => {
       if (onPut) {
         await onPut();
         return;
       }
-      store.set(req.url, await res.arrayBuffer());
+      store.set(req.url, {
+        body: await res.arrayBuffer(),
+        headers: [...res.headers.entries()],
+      });
     },
     keys: async () => [...store.keys()].map((u) => new Request(u)),
     delete: async (req: Request) => store.delete(req.url),
@@ -142,9 +147,11 @@ function jobOptions(overrides: Partial<DownloadJobOptions> = {}): DownloadJobOpt
 }
 
 describe('runDownloadJob · 源站缺片与存储错误', () => {
-  it('分片 404 视为确定性缺失：不重试、立即失败并提示换源', async () => {
+  it('分片 404 跳过坏片：不重试该片，其余分片继续下完', async () => {
     stubCaches();
     const calls: string[] = [];
+    const progress: DownloadProgress[] = [];
+    const written: number[] = [];
     vi.stubGlobal(
       'fetch',
       vi.fn(async (input: RequestInfo | URL) => {
@@ -156,14 +163,49 @@ describe('runDownloadJob · 源站缺片与存储错误', () => {
       })
     );
 
-    const job = runDownloadJob(jobOptions());
-    await expect(job).rejects.toThrow(/分片 2 源站缺失/);
-    await expect(job).rejects.toThrow(/建议更换来源/);
-    // 不重试：m3u8 一次 + s0 一次 + s1 一次（整集失败后 s2 不再请求）
-    expect(calls.filter((u) => u.endsWith('.ts'))).toEqual([
+    await runDownloadJob(
+      jobOptions({
+        onProgress: (p) => progress.push(p),
+        target: {
+          kind: 'memory',
+          filename: 't.ts',
+          write: async (chunk) => {
+            written.push(chunk.byteLength);
+          },
+          close: async () => {},
+          abort: async () => {},
+          savedUrl: () => null,
+        },
+      })
+    );
+
+    // 不重试坏片；三片都请求过（中间一片 404）
+    expect(calls.filter((u) => u.endsWith('.ts')).sort()).toEqual([
       'https://cdn.example.com/s0.ts',
       'https://cdn.example.com/s1.ts',
+      'https://cdn.example.com/s2.ts',
     ]);
+    // 只写出两片好数据
+    expect(written).toHaveLength(2);
+    const done = progress.find((p) => p.status === 'done');
+    expect(done?.message).toMatch(/跳过 1 个坏片/);
+  });
+
+  it('分片 403 仍整集失败（防盗链，不是缺片）', async () => {
+    stubCaches();
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.endsWith('index.m3u8')) return new Response(PLAYLIST, { status: 200 });
+        if (url.endsWith('s1.ts')) return new Response('', { status: 403 });
+        return new Response(new Uint8Array([0x47]), { status: 200 });
+      })
+    );
+
+    await expect(runDownloadJob(jobOptions())).rejects.toThrow(
+      /分片 2 源站拒绝（HTTP 403）.+建议更换来源/
+    );
   });
 
   it('5xx 仍走退避重试，重试耗尽后才失败', async () => {

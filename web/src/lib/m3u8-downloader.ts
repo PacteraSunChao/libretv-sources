@@ -88,18 +88,37 @@ export async function clearDownloadChunks(taskId: string): Promise<void> {
 }
 
 /**
- * 分片取回失败。retryable=false 表示确定性失败——源站根本没有这个分片（404/410）。
- * 这类缺失在采集站很常见：m3u8 完整列出了整集，但服务器上的分片是转码/上传
- * 不完整的产物。对它重试只会白等（3 次退避共 6 秒），而且最终必然失败——
- * 播放侧 hls.js 会直接跳过这类分片，所以表现为「能播、下不了」。
+ * 分片取回失败。
+ * - retryable：5xx / 408 / 429，退避重试
+ * - 404/410：源站缺片（采集站常见），下载侧跳过，与播放器跳坏片一致
+ * - 其它 4xx（如 401/403）：整集失败并提示换源——整站拒访，跳片也凑不出可播文件
  */
 class SegmentFetchError extends Error {
   constructor(
     message: string,
-    readonly retryable: boolean
+    readonly retryable: boolean,
+    readonly status: number
   ) {
     super(message);
   }
+}
+
+/** Cache 里标记「已确认源站缺片、写出时跳过」；空 body + 自定义头 */
+const SKIP_HEADER = 'X-LibreTV-Skip';
+
+function isMissingSegmentStatus(status: number): boolean {
+  return status === 404 || status === 410;
+}
+
+function skippedChunkResponse(): Response {
+  return new Response(new ArrayBuffer(0), {
+    status: 200,
+    headers: { [SKIP_HEADER]: '1', 'Content-Type': 'application/octet-stream' },
+  });
+}
+
+function isSkippedChunkResponse(res: Response): boolean {
+  return res.headers.get(SKIP_HEADER) === '1';
 }
 
 async function fetchSegment(url: string, signal: AbortSignal): Promise<ArrayBuffer> {
@@ -109,22 +128,24 @@ async function fetchSegment(url: string, signal: AbortSignal): Promise<ArrayBuff
     headers: { Accept: '*/*' },
   });
   if (!res.ok) {
-    // 5xx / 408 / 429 多为源站抖动或限流，值得退避重试；其余 4xx 视为确定性缺失
+    // 5xx / 408 / 429 多为源站抖动或限流，值得退避重试；其余 4xx 视为确定性失败
     const retryable = res.status >= 500 || res.status === 408 || res.status === 429;
-    throw new SegmentFetchError(`HTTP ${res.status}`, retryable);
+    throw new SegmentFetchError(`HTTP ${res.status}`, retryable, res.status);
   }
   return res.arrayBuffer();
 }
 
 /**
- * 取回单个分片（含退避重试）。返回 undefined 表示任务已中止，调用方应直接 return。
- * 4xx 视为源站确定性缺失：立刻抛错并提示换源，不做无谓的退避重试。
+ * 取回单个分片（含退避重试）。
+ * - ArrayBuffer：成功
+ * - null：源站缺片（404/410），调用方应跳过该片继续
+ * - undefined：任务已中止，调用方应直接 return
  */
 async function fetchSegmentWithRetry(
   url: string,
   index: number,
   signal: AbortSignal
-): Promise<ArrayBuffer | undefined> {
+): Promise<ArrayBuffer | null | undefined> {
   for (let retry = 0; retry < MAX_SEGMENT_RETRIES; retry++) {
     if (signal.aborted) return undefined;
     try {
@@ -132,7 +153,10 @@ async function fetchSegmentWithRetry(
     } catch (err) {
       if (signal.aborted) return undefined;
       if (err instanceof SegmentFetchError && !err.retryable) {
-        throw new Error(`分片 ${index} 源站缺失（${err.message}），该来源无法完整下载，建议更换来源`);
+        if (isMissingSegmentStatus(err.status)) return null;
+        throw new Error(
+          `分片 ${index} 源站拒绝（${err.message}），该来源无法完整下载，建议更换来源`
+        );
       }
       await new Promise((r) => setTimeout(r, 1000 * (retry + 1)));
     }
@@ -199,27 +223,39 @@ async function runStreamingJob(ctx: {
   pause: PauseResumeController;
   signal: AbortSignal;
   total: number;
-  report: (current: number, total: number, status: DownloadProgress['status']) => void;
-}): Promise<void> {
+  report: (current: number, total: number, status: DownloadProgress['status'], message?: string) => void;
+}): Promise<number> {
   const { parsed, format, aesKey, target, pause, signal, total, report } = ctx;
   // MP4 转封装同样是流式的：push 一片立刻产出 fMP4 片段写出，无需聚合整集
   const transmuxer =
     format === 'MP4' ? new StreamingTransmuxer(target, { durationSeconds: parsed.totalDuration }) : undefined;
+  let skipped = 0;
+  let written = 0;
   for (let i = 1; i <= total; i++) {
-    if (signal.aborted) return;
+    if (signal.aborted) return skipped;
     await pause.waitIfPaused();
     const buffer = await fetchSegmentWithRetry(parsed.segments[i - 1].url, i, signal);
-    if (!buffer) return;
+    if (buffer === undefined) return skipped;
+    if (buffer === null) {
+      skipped += 1;
+      report(i, total, 'downloading', `已跳过 ${skipped} 个坏片`);
+      continue;
+    }
     let data: ArrayBuffer = buffer;
     if (aesKey && parsed.aesConf) {
       data = await decryptSegment(buffer, aesKey, parsed.aesConf.iv, parsed.mediaSequence, i - 1);
     }
     if (transmuxer) await transmuxer.pushAndTransmux(new Uint8Array(data));
     else await target.write(new Uint8Array(data));
-    report(i, total, 'downloading');
+    written += 1;
+    report(i, total, 'downloading', skipped > 0 ? `已跳过 ${skipped} 个坏片` : undefined);
+  }
+  if (written === 0) {
+    throw new Error('全部源站分片缺失，该来源无法下载，建议更换来源');
   }
   if (transmuxer) await transmuxer.finish();
   else await target.close();
+  return skipped;
 }
 
 /**
@@ -304,8 +340,24 @@ export async function runDownloadJob(opts: DownloadJobOptions): Promise<void> {
   // —— 无 Cache Storage（HTTP 页面 / 老浏览器）：退化为串行「边下边写」 ——
   // 没有断点、并发为 1，但功能可用；原先这条路径是直接失败的
   if (!supportsChunkCache()) {
-    await runStreamingJob({ parsed, format, aesKey, target, pause, signal: jobSignal, total, report });
-    if (!jobSignal.aborted) report(total, total, 'done');
+    const skipped = await runStreamingJob({
+      parsed,
+      format,
+      aesKey,
+      target,
+      pause,
+      signal: jobSignal,
+      total,
+      report,
+    });
+    if (!jobSignal.aborted) {
+      report(
+        total,
+        total,
+        'done',
+        skipped > 0 ? `跳过 ${skipped} 个坏片` : undefined
+      );
+    }
     return;
   }
 
@@ -313,12 +365,16 @@ export async function runDownloadJob(opts: DownloadJobOptions): Promise<void> {
   const cache = await caches.open(DL_CACHE_NAME);
   const chunkKey = (index: number) => dlChunkKey(taskId, index);
   let cursor = 0;
-  // 恢复：统计已有分片数作为起点
+  let skipped = 0;
+  // 恢复：统计已有分片数作为起点（含此前已标记跳过的缺片）
   let current = 0;
   for (let i = 1; i <= total; i++) {
-    if (await cache.match(new Request(chunkKey(i)))) current += 1;
+    const hit = await cache.match(new Request(chunkKey(i)));
+    if (!hit) continue;
+    current += 1;
+    if (isSkippedChunkResponse(hit)) skipped += 1;
   }
-  report(current, total, 'downloading');
+  report(current, total, 'downloading', skipped > 0 ? `已跳过 ${skipped} 个坏片` : undefined);
 
   const worker = async (): Promise<void> => {
     while (true) {
@@ -337,12 +393,17 @@ export async function runDownloadJob(opts: DownloadJobOptions): Promise<void> {
         continue;
       }
       const buffer = await fetchSegmentWithRetry(parsed.segments[index - 1].url, index, jobSignal);
-      if (!buffer) return;
+      if (buffer === undefined) return;
       try {
-        await cache.put(
-          new Request(chunkKey(index)),
-          new Response(buffer.slice(0), { headers: { 'Content-Type': 'video/mp2t' } })
-        );
+        if (buffer === null) {
+          await cache.put(new Request(chunkKey(index)), skippedChunkResponse());
+          skipped += 1;
+        } else {
+          await cache.put(
+            new Request(chunkKey(index)),
+            new Response(buffer.slice(0), { headers: { 'Content-Type': 'video/mp2t' } })
+          );
+        }
       } catch (err) {
         // 配额不足等存储层错误：浏览器原文（QuotaExceededError）用户看不懂
         throw new Error(
@@ -350,7 +411,7 @@ export async function runDownloadJob(opts: DownloadJobOptions): Promise<void> {
         );
       }
       current += 1;
-      report(current, total, 'downloading');
+      report(current, total, 'downloading', skipped > 0 ? `已跳过 ${skipped} 个坏片` : undefined);
     }
   };
   try {
@@ -362,8 +423,9 @@ export async function runDownloadJob(opts: DownloadJobOptions): Promise<void> {
   }
   if (jobSignal.aborted) return;
 
-  // —— 顺序写出（转封装 / 拼接） ——
-  report(total, total, 'processing');
+  // —— 顺序写出（转封装 / 拼接）；缺片标记跳过，与播放器跳坏片一致 ——
+  report(total, total, 'processing', skipped > 0 ? `已跳过 ${skipped} 个坏片` : undefined);
+  let written = 0;
   if (format === 'MP4') {
     // 传入整集时长：mux.js 恒把 moov 时长写成 0xFFFFFFFF（timescale 90000
     // → 播放器显示 13:15:21），必须在写出 initSegment 前回填真实值
@@ -373,11 +435,16 @@ export async function runDownloadJob(opts: DownloadJobOptions): Promise<void> {
       await pause.waitIfPaused();
       const resp = await cache.match(new Request(chunkKey(i)));
       if (!resp) throw new Error(`分片 ${i} 缓存丢失，请重试`);
+      if (isSkippedChunkResponse(resp)) continue;
       let data = await resp.arrayBuffer();
       if (aesKey && parsed.aesConf) {
         data = await decryptSegment(data, aesKey, parsed.aesConf.iv, parsed.mediaSequence, i - 1);
       }
       await transmuxer.pushAndTransmux(new Uint8Array(data));
+      written += 1;
+    }
+    if (written === 0) {
+      throw new Error('全部源站分片缺失，该来源无法下载，建议更换来源');
     }
     await transmuxer.finish();
   } else {
@@ -386,13 +453,18 @@ export async function runDownloadJob(opts: DownloadJobOptions): Promise<void> {
       await pause.waitIfPaused();
       const resp = await cache.match(new Request(chunkKey(i)));
       if (!resp) throw new Error(`分片 ${i} 缓存丢失，请重试`);
+      if (isSkippedChunkResponse(resp)) continue;
       let data = await resp.arrayBuffer();
       if (aesKey && parsed.aesConf) {
         data = await decryptSegment(data, aesKey, parsed.aesConf.iv, parsed.mediaSequence, i - 1);
       }
       await target.write(new Uint8Array(data));
+      written += 1;
+    }
+    if (written === 0) {
+      throw new Error('全部源站分片缺失，该来源无法下载，建议更换来源');
     }
     await target.close();
   }
-  report(total, total, 'done');
+  report(total, total, 'done', skipped > 0 ? `跳过 ${skipped} 个坏片` : undefined);
 }

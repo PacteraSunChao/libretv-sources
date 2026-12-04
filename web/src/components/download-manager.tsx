@@ -129,7 +129,9 @@ export function DownloadManager({ isOpen, onClose }: { isOpen: boolean; onClose:
       // 逐片 updateEntry（写库 + 全量查询 + setState）会让页面越下越卡，
       // 极端情况下长任务被浏览器判定为无响应
       let lastPersistAt = 0;
+      let lastProgressMessage: string | undefined;
       const onProgress = (p: DownloadProgress) => {
+        if (p.message) lastProgressMessage = p.message;
         const status: DownloadStatus = p.status === 'done' ? 'completed' : p.status === 'error' ? 'error' : 'downloading';
         // 完成的那一刻就把落盘语义写进状态，避免「已完成」闪一下再变「待保存」
         const patch: Partial<DownloadTaskEntry> = status === 'completed'
@@ -187,12 +189,15 @@ export function DownloadManager({ isOpen, onClose }: { isOpen: boolean; onClose:
           }
           await updateEntry(entry.id, { status: 'completed', savedToDisk });
           void clearDownloadChunks(entry.id);
+          const skipNote = lastProgressMessage?.includes('坏片')
+            ? `（${lastProgressMessage}）`
+            : '';
           toast(
             exported
-              ? `《${entry.title}》已保存到手机「电影/LibreTV」，也可在应用内播放`
+              ? `《${entry.title}》已保存到手机「电影/LibreTV」，也可在应用内播放${skipNote}`
               : savedToDisk
-                ? `《${entry.title}》下载完成，可在「下载视频」中播放；需要时可点「保存到手机」`
-                : `《${entry.title}》已生成，请核对是否可播放`,
+                ? `《${entry.title}》下载完成${skipNote}，可在「下载视频」中播放；需要时可点「保存到手机」`
+                : `《${entry.title}》已生成${skipNote}，请核对是否可播放`,
             exported || savedToDisk ? 'success' : 'info'
           );
           window.dispatchEvent(new CustomEvent(DOWNLOADS_UPDATED_EVENT));
