@@ -20,6 +20,7 @@ import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.annotation.SuppressLint;
 import android.widget.FrameLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
@@ -76,6 +77,8 @@ public class MainActivity extends Activity implements LocalServer.Callback {
         buildUi();
         configureWeb();
         setVolumeControlStream(AudioManager.STREAM_MUSIC);
+        // 使用期间禁止自动熄屏（观看 / 浏览均保持亮屏）
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
             getWindow().setStatusBarColor(BG);
@@ -146,6 +149,7 @@ public class MainActivity extends Activity implements LocalServer.Callback {
         setContentView(root);
     }
 
+    @SuppressLint("SetJavaScriptEnabled")
     private void configureWeb() {
         WebSettings ws = web.getSettings();
         ws.setJavaScriptEnabled(true);
@@ -164,6 +168,9 @@ public class MainActivity extends Activity implements LocalServer.Callback {
             ws.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
         }
         ws.setUserAgentString(ws.getUserAgentString() + " LibreTVAndroid/1.0");
+
+        // 下载导出：前端 Blob 分片写入 Movies/LibreTV（相册/文件管理可见）
+        web.addJavascriptInterface(new NativeMediaSaver(this), "LibreTVNative");
 
         CookieManager cookies = CookieManager.getInstance();
         cookies.setAcceptCookie(true);
@@ -354,6 +361,7 @@ public class MainActivity extends Activity implements LocalServer.Callback {
 
     @Override
     protected void onPause() {
+        getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         super.onPause();
         if (web != null) web.onPause();
     }
@@ -361,6 +369,7 @@ public class MainActivity extends Activity implements LocalServer.Callback {
     @Override
     protected void onResume() {
         super.onResume();
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         if (web != null) web.onResume();
     }
 

@@ -3,6 +3,12 @@
 
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- 使用期间禁止熄屏（配合 Activity FLAG_KEEP_SCREEN_ON） -->
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- Android 9 及以下：导出下载到「电影/LibreTV」需要写外置存储；10+ 走 MediaStore 无需此权限 -->
+    <uses-permission
+        android:name="android.permission.WRITE_EXTERNAL_STORAGE"
+        android:maxSdkVersion="28" />
     <!-- DLNA 设备发现需要接收 SSDP 组播：Android 默认过滤组播包，须持 MulticastLock -->
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
     <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
