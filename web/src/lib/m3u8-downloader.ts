@@ -404,12 +404,16 @@ export async function runDownloadJob(opts: DownloadJobOptions): Promise<void> {
   let cursor = 0;
   let skipped = 0;
   // 恢复：统计已有分片数作为起点（含此前已标记跳过的缺片）
+  // 长剧上千片时连续 await 会占满微任务队列，拖慢首次进下载页的软导航——每 32 片让出一帧
   let current = 0;
   for (let i = 1; i <= total; i++) {
     const hit = await cache.match(new Request(chunkKey(i)));
     if (!hit) continue;
     current += 1;
     if (await chunkIsSkipped(hit)) skipped += 1;
+    if (i % 32 === 0) {
+      await new Promise<void>((r) => setTimeout(r, 0));
+    }
   }
   report(current, total, 'downloading', skipped > 0 ? `已跳过 ${skipped} 个坏片` : undefined);
 
