@@ -1,5 +1,5 @@
-// 由 maccms-source-checker 自动生成于 2026-12-04T08:56:58.126Z
-// 检测通过 94/141 个接口。仅用于个人学习研究。
+// 由 maccms-source-checker 自动生成于 2026-12-06T02:11:09.163Z
+// 检测通过 92/141 个接口。仅用于个人学习研究。
 const CUSTOMER_SITES = {
     juliang: {
         api: 'https://api.juliang.live/api/provide/vod',
@@ -101,18 +101,6 @@ const CUSTOMER_SITES = {
         api: 'https://api.ffzyapi.com/api.php/provide/vod',
         name: '非凡资源',
     },
-    ffzy: {
-        api: 'http://ffzy.tv/api.php/provide/vod',
-        name: '影视 | 非凡[直连]',
-    },
-    dyttzyapi2: {
-        api: 'http://caiji.dyttzyapi.com/api.php/provide/vod/at/m3u8',
-        name: '️天堂┃采集',
-    },
-    xinlangapi2: {
-        api: 'http://api.xinlangapi.com/xinlangapi.php/provide/vod',
-        name: '新浪资源(切)',
-    },
     ffzy5: {
         api: 'http://ffzy5.tv/api.php/provide/vod',
         name: '🍀┃非凡┃资源',
@@ -160,6 +148,10 @@ const CUSTOMER_SITES = {
     s360zyzz: {
         api: 'https://360zyzz.com/api.php/provide/vod',
         name: '🎬360 资源',
+    },
+    xinlangapi2: {
+        api: 'https://api.xinlangapi.com/xinlangapi.php/provide/vod',
+        name: '🎬新浪资源',
     },
     jyzyapi3: {
         api: 'https://jyzyapi.com/provide/vod/at/json',
@@ -273,6 +265,10 @@ const CUSTOMER_SITES = {
         api: 'https://jyzyapi.com/provide/vod/at/json',
         name: '金鹰资源',
     },
+    dyttzyapi2: {
+        api: 'http://caiji.dyttzyapi.com/api.php/provide/vod/at/m3u8',
+        name: '天堂',
+    },
     s360zy2: {
         api: 'https://360zy.com/api.php/seaxml/vod',
         name: '360资源',
@@ -312,10 +308,6 @@ const CUSTOMER_SITES = {
     maoyanzy: {
         api: 'https://maoyanzy.com/api.php/provide/vod',
         name: '🎬猫眼资源',
-    },
-    hsckzy888: {
-        api: 'https://hsckzy888.com/api.php/provide/vod',
-        name: '🎬黄色资源啊啊',
     },
     yhzy: {
         api: 'https://yhzy.cc/api.php/provide/vod',

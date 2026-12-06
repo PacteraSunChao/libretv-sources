@@ -1,7 +1,7 @@
 {
-  "name": "LibreTV 每日实测源（2026-12-04）",
+  "name": "LibreTV 每日实测源（2026-12-06）",
   "version": 2,
-  "updated": "2026-12-04T08:56:58.126Z",
+  "updated": "2026-12-06T02:11:09.163Z",
   "sources": [
     {
       "name": "巨量资源",
@@ -129,21 +129,6 @@
       "isAdult": false
     },
     {
-      "name": "影视 | 非凡[直连]",
-      "url": "http://ffzy.tv/api.php/provide/vod",
-      "isAdult": false
-    },
-    {
-      "name": "️天堂┃采集",
-      "url": "http://caiji.dyttzyapi.com/api.php/provide/vod/at/m3u8",
-      "isAdult": false
-    },
-    {
-      "name": "新浪资源(切)",
-      "url": "http://api.xinlangapi.com/xinlangapi.php/provide/vod",
-      "isAdult": false
-    },
-    {
       "name": "🍀┃非凡┃资源",
       "url": "http://ffzy5.tv/api.php/provide/vod",
       "isAdult": false
@@ -206,6 +191,12 @@
       "url": "https://360zyzz.com/api.php/provide/vod",
       "isAdult": false,
       "detail": "https://360zy.com"
+    },
+    {
+      "name": "🎬新浪资源",
+      "url": "https://api.xinlangapi.com/xinlangapi.php/provide/vod",
+      "isAdult": false,
+      "detail": "https://xinlangapi.com"
     },
     {
       "name": "🎬金鹰点播",
@@ -350,6 +341,11 @@
       "isAdult": false
     },
     {
+      "name": "天堂",
+      "url": "http://caiji.dyttzyapi.com/api.php/provide/vod/at/m3u8",
+      "isAdult": false
+    },
+    {
       "name": "360资源",
       "url": "https://360zy.com/api.php/seaxml/vod",
       "isAdult": false
@@ -406,12 +402,6 @@
       "url": "https://maoyanzy.com/api.php/provide/vod",
       "isAdult": false,
       "detail": "https://maoyanzy.com"
-    },
-    {
-      "name": "🎬黄色资源啊啊",
-      "url": "https://hsckzy888.com/api.php/provide/vod",
-      "isAdult": false,
-      "detail": "https://hsckzy888.com"
     },
     {
       "name": "🎬🔅樱花资源ᴴ",
@@ -518,13 +508,13 @@
       "url": "https://ghfast.top/https://raw.githubusercontent.com/iptv-org/iptv/master/streams/cn.m3u"
     },
     {
-      "name": "广东电信IPTV",
-      "url": "https://ghfast.top/https://raw.githubusercontent.com/YueChan/Live/main/GNTV.m3u"
-    },
-    {
       "name": "肥羊IPv6",
       "url": "https://live.fanmingming.com/tv/m3u/ipv6.m3u",
       "epg": "https://live.fanmingming.com/e.xml"
+    },
+    {
+      "name": "广东电信IPTV",
+      "url": "https://ghfast.top/https://raw.githubusercontent.com/YueChan/Live/main/GNTV.m3u"
     }
   ]
 }
