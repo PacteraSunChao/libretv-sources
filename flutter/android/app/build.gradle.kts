@@ -46,6 +46,12 @@ flutter {
     source = "../.."
 }
 
+androidComponents {
+    beforeVariants(selector().withBuildType("profile")) { variant ->
+        variant.enable = false
+    }
+}
+
 fun commitBuildNumber(): Int {
     val script = rootProject.projectDir.resolve("../tool/commit_build_number.sh")
     val process = ProcessBuilder("sh", script.absolutePath)
