@@ -65,9 +65,12 @@ enum _DragZone { brightness, channel, volume }
 enum _AdjustKind { brightness, volume }
 
 class _PlayerPaneState extends State<PlayerPane> {
-  /// 左右各 1/5 调亮度/音量，中间 3/5 换台。
+  /// 左右各 1/5 调亮度/音量；中间 3/5 整高都可上下滑换台。
   static const double _edgeFraction = 0.2;
   static const double _channelVelocityThreshold = 280;
+
+  /// 中间区域慢滑时，位移达到该值也换台。
+  static const double _channelDistanceThreshold = 72;
 
   /// 左→右滑打开频道：速度或位移任一达标即可（适老、容错更大）。
   static const double _openChannelsVelocityThreshold = 280;
@@ -116,6 +119,9 @@ class _PlayerPaneState extends State<PlayerPane> {
 
   /// 水平拖动累计位移（正值 = 从左向右）。
   double _horizontalDragDx = 0;
+
+  /// 中间区域竖滑累计位移（上滑为负）。
+  double _channelDragDy = 0;
 
   /// iOS 模拟器等环境无系统音量滑条时置 false，避免竖滑刷屏报错。
   bool _volumeControlAvailable = true;
@@ -532,6 +538,7 @@ class _PlayerPaneState extends State<PlayerPane> {
     _lastHapticBucket = -1;
 
     if (zone == _DragZone.channel) {
+      _channelDragDy = 0;
       setState(() {
         _adjustVisible = false;
         _adjustKind = null;
@@ -574,7 +581,11 @@ class _PlayerPaneState extends State<PlayerPane> {
 
   Future<void> _onVerticalDragUpdate(DragUpdateDetails details) async {
     final zone = _activeZone;
-    if (zone == null || zone == _DragZone.channel || !_adjustVisible) return;
+    if (zone == _DragZone.channel) {
+      _channelDragDy += details.primaryDelta ?? 0;
+      return;
+    }
+    if (zone == null || !_adjustVisible) return;
 
     final delta = details.primaryDelta ?? 0;
     // 上滑增大，下滑减小（与常见播放器一致）
@@ -613,10 +624,15 @@ class _PlayerPaneState extends State<PlayerPane> {
       return;
     }
 
+    final dy = _channelDragDy;
+    _channelDragDy = 0;
     final v = details.primaryVelocity ?? 0;
-    if (v.abs() < _channelVelocityThreshold) return;
-    // 上滑下一台，下滑上一台。
-    if (v < 0) {
+    final byDistance = dy.abs() >= _channelDistanceThreshold;
+    final byVelocity = v.abs() >= _channelVelocityThreshold;
+    if (!byDistance && !byVelocity) return;
+    // 上滑下一台，下滑上一台。位移够时以手指方向为准。
+    final goNext = byDistance ? dy < 0 : v < 0;
+    if (goNext) {
       widget.onNext?.call();
     } else {
       widget.onPrev?.call();
@@ -626,6 +642,7 @@ class _PlayerPaneState extends State<PlayerPane> {
 
   void _onVerticalDragCancel() {
     _activeZone = null;
+    _channelDragDy = 0;
     if (_adjustVisible) {
       setState(() => _adjustVisible = false);
     }
