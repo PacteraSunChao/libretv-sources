@@ -10,7 +10,14 @@ import 'theme.dart';
 ///
 /// 布局随 Phone/Pad、竖屏/横屏自适应；文字可滚动不裁切。
 class OnboardingPage extends StatefulWidget {
-  const OnboardingPage({super.key, required this.onCompleted});
+  const OnboardingPage({
+    super.key,
+    required this.prefs,
+    required this.onCompleted,
+  });
+
+  /// 与启动页共用同一份本地缓存。
+  final PrefsService prefs;
 
   /// 订阅拉取成功并已写入 prefs 后回调，携带首批频道结果以便开屏即播。
   final void Function(PlaylistLoadResult result) onCompleted;
@@ -22,7 +29,7 @@ class OnboardingPage extends StatefulWidget {
 class _OnboardingPageState extends State<OnboardingPage> {
   final _introKey = GlobalKey<IntroductionScreenState>();
   final _service = SubscriptionService();
-  final _prefs = PrefsService();
+  PrefsService get _prefs => widget.prefs;
 
   bool _loading = false;
   String? _status;

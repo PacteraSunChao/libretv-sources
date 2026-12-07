@@ -38,6 +38,9 @@ class PrefsService {
   DateTime? _catalogFetchAtCache;
   bool _catalogCacheReady = false;
   Future<void>? _catalogLoadFuture;
+  Future<LiveChannel?>? _lastChannelFuture;
+  int _catalogWriteGen = 0;
+  int _lastChannelWriteGen = 0;
 
   Future<bool> loadOnboardingDone() {
     return _loadSealedBool(
@@ -74,18 +77,28 @@ class PrefsService {
     final sealed = await _crypto.seal(jsonEncode(channel.toJson()));
     await prefs.setString(_keyLastChannel, sealed);
     await prefs.remove(_legacyLastChannel);
+    _lastChannelWriteGen++;
+    _lastChannelFuture = Future<LiveChannel?>.value(channel);
     if (channel.group != null) {
       await _saveLastGroup(channel.group!);
     }
   }
 
-  Future<LiveChannel?> loadLastChannel() async {
+  Future<LiveChannel?> loadLastChannel() {
+    return _lastChannelFuture ??= _loadLastChannelOnce();
+  }
+
+  Future<LiveChannel?> _loadLastChannelOnce() async {
+    final gen = _lastChannelWriteGen;
     final prefs = await SharedPreferences.getInstance();
     final raw = await _readSealedOrClear(
       prefs,
       key: _keyLastChannel,
       legacyKey: _legacyLastChannel,
     );
+    if (gen != _lastChannelWriteGen) {
+      return _lastChannelFuture ?? Future<LiveChannel?>.value();
+    }
     if (raw == null || raw.isEmpty) return null;
     try {
       final map = jsonDecode(raw) as Map<String, dynamic>;
@@ -170,6 +183,7 @@ class PrefsService {
     final sealed = await _crypto.seal(plaintext);
     await prefs.setString(_keyChannelCatalog, sealed);
     await prefs.remove(_legacyChannelCatalog);
+    _catalogWriteGen++;
     _rememberCatalog(
       PlaylistLoadResult(
         channels: channels,
@@ -199,6 +213,7 @@ class PrefsService {
 
   Future<void> _loadCatalogOnce() async {
     if (_catalogCacheReady) return;
+    final gen = _catalogWriteGen;
     final prefs = await SharedPreferences.getInstance();
     final legacy = prefs.getString(_legacyChannelCatalog);
     if (legacy != null && legacy.isNotEmpty) {
@@ -207,12 +222,12 @@ class PrefsService {
 
     final blob = prefs.getString(_keyChannelCatalog);
     if (blob == null || blob.isEmpty) {
-      _rememberCatalog(null, null);
+      if (gen == _catalogWriteGen) _rememberCatalog(null, null);
       return;
     }
     if (!_crypto.looksEncrypted(blob)) {
       await prefs.remove(_keyChannelCatalog);
-      _rememberCatalog(null, null);
+      if (gen == _catalogWriteGen) _rememberCatalog(null, null);
       return;
     }
 
@@ -223,11 +238,13 @@ class PrefsService {
         decryptAndParseChannelCatalog,
         ChannelCatalogDecryptJob(blob: blob, keyBytes: keyBytes),
       );
+      if (gen != _catalogWriteGen) return;
       if (parsed.catalog == null && parsed.fetchedAt == null) {
         await prefs.remove(_keyChannelCatalog);
       }
       _rememberCatalog(parsed.catalog, parsed.fetchedAt);
     } catch (_) {
+      if (gen != _catalogWriteGen) return;
       await prefs.remove(_keyChannelCatalog);
       _rememberCatalog(null, null);
     }

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -59,7 +61,11 @@ class _LaunchGateState extends State<LaunchGate> {
   }
 
   Future<void> _resolve() async {
-    final done = await _prefs.loadOnboardingDone();
+    // 上次频道和频道表与引导判断同时开始，播放页可以直接复用这次读取。
+    final doneFuture = _prefs.loadOnboardingDone();
+    unawaited(_prefs.loadLastChannel());
+    unawaited(_prefs.loadChannelCatalog());
+    final done = await doneFuture;
     if (!mounted) return;
     setState(() => _onboardingDone = done);
   }
@@ -94,9 +100,9 @@ class _LaunchGateState extends State<LaunchGate> {
     }
 
     if (!done) {
-      return OnboardingPage(onCompleted: _onOnboardingCompleted);
+      return OnboardingPage(prefs: _prefs, onCompleted: _onOnboardingCompleted);
     }
 
-    return HomePage(initialResult: _seed);
+    return HomePage(prefs: _prefs, initialResult: _seed);
   }
 }

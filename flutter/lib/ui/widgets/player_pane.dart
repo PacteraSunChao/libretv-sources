@@ -26,6 +26,7 @@ class PlayerPane extends StatefulWidget {
     this.onOpenChannels,
     this.onToggleFavorite,
     this.onRefresh,
+    this.onPlaybackFailed,
     this.isFavorite = false,
     this.channelsOpen = false,
     this.busyHint,
@@ -44,6 +45,9 @@ class PlayerPane extends StatefulWidget {
   final VoidCallback? onOpenChannels;
   final VoidCallback? onToggleFavorite;
   final VoidCallback? onRefresh;
+
+  /// 当前频道确认无法播放时回调，参数是失败的地址。
+  final ValueChanged<String>? onPlaybackFailed;
   final bool isFavorite;
   final bool channelsOpen;
   final String? busyHint;
@@ -364,6 +368,10 @@ class _PlayerPaneState extends State<PlayerPane> with WidgetsBindingObserver {
         _error = pending;
         _awaitingPlayback = false;
       });
+      final failedUrl = widget.channel?.url;
+      if (failedUrl != null && failedUrl.isNotEmpty) {
+        widget.onPlaybackFailed?.call(failedUrl);
+      }
     });
   }
 
@@ -501,6 +509,10 @@ class _PlayerPaneState extends State<PlayerPane> with WidgetsBindingObserver {
           _awaitingPlayback = false;
           _openSettled = false;
         });
+        final failedUrl = channel.url;
+        if (failedUrl.isNotEmpty) {
+          widget.onPlaybackFailed?.call(failedUrl);
+        }
       }
     }
   }

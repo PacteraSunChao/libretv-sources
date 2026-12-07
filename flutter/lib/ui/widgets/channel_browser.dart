@@ -20,6 +20,8 @@ class ChannelBrowser extends StatefulWidget {
     this.initialMode = BrowseMode.channels,
     this.initialGroup,
     this.compact = false,
+    this.channelsLoading = false,
+    this.localListsLoading = false,
     this.onClearHistory,
     this.onGroupPicked,
     this.onModeChanged,
@@ -34,6 +36,8 @@ class ChannelBrowser extends StatefulWidget {
   final BrowseMode initialMode;
   final String? initialGroup;
   final bool compact;
+  final bool channelsLoading;
+  final bool localListsLoading;
 
   /// 历史 tab「清空历史」确认后回调；由父级写 prefs 并刷新列表。
   final VoidCallback? onClearHistory;
@@ -265,11 +269,20 @@ class _ChannelBrowserState extends State<ChannelBrowser> {
     switch (_mode) {
       case BrowseMode.channels:
         if (_searching) return '未找到频道';
+        if (_masterChannels.isEmpty && widget.channelsLoading) {
+          return '正在加载频道…';
+        }
         if (_masterChannels.isEmpty) return '频道列表未加载\n请点右上角刷新订阅';
         return '没有匹配的频道';
       case BrowseMode.favorites:
+        if (widget.localListsLoading && widget.favorites.isEmpty) {
+          return '正在加载…';
+        }
         return '暂无收藏\n长按画面或点右上角星标收藏';
       case BrowseMode.history:
+        if (widget.localListsLoading && widget.history.isEmpty) {
+          return '正在加载…';
+        }
         return '暂无观看历史';
     }
   }
@@ -444,6 +457,18 @@ class _ChannelBrowserState extends State<ChannelBrowser> {
                           );
                         },
                       ))
+              : (widget.channelsLoading && _masterChannels.isEmpty)
+              ? const Center(
+                  child: Text(
+                    '正在加载频道…',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: TvTheme.textMuted,
+                      fontSize: TvTheme.fontBody,
+                      height: 1.4,
+                    ),
+                  ),
+                )
               : ListView.separated(
                   padding: EdgeInsets.fromLTRB(pad, 4, pad, 28),
                   itemCount: groups.length,

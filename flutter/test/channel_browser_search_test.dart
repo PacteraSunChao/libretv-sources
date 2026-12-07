@@ -45,4 +45,25 @@ void main() {
     expect(find.text('选择分组'), findsOneWidget);
     expect(find.text('卫视'), findsOneWidget);
   });
+
+  testWidgets('频道表未就绪时列表显示正在加载，而不是要求刷新订阅', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: ChannelBrowser(
+            channels: const [],
+            groups: const [],
+            favorites: const [],
+            history: const [],
+            selectedUrl: null,
+            channelsLoading: true,
+            onSelect: (_, _) {},
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('正在加载频道…'), findsOneWidget);
+    expect(find.textContaining('请点右上角刷新订阅'), findsNothing);
+  });
 }

@@ -9,9 +9,36 @@ import 'theme.dart';
 import 'widgets/channel_browser.dart';
 import 'widgets/player_pane.dart';
 
+/// 启动频道失败后，优先换同一分组的下一台，否则换列表里的下一台。
+LiveChannel? startupFallbackChannel({
+  required LiveChannel failed,
+  required List<LiveChannel> channels,
+}) {
+  if (channels.isEmpty) return null;
+  final group = failed.group?.trim();
+  final scoped = (group != null && group.isNotEmpty)
+      ? channels.where((c) => c.group == group).toList(growable: false)
+      : channels;
+  final pool = scoped.any((c) => c.url != failed.url) ? scoped : channels;
+  if (pool.isEmpty) return null;
+
+  final idx = pool.indexWhere((c) => c.url == failed.url);
+  if (idx < 0) {
+    for (final channel in pool) {
+      if (channel.url != failed.url) return channel;
+    }
+    return null;
+  }
+  if (pool.length == 1) return null;
+  return pool[(idx + 1) % pool.length];
+}
+
 /// 打开即播的全屏播放页：侧栏或底部抽屉选台。
 class HomePage extends StatefulWidget {
-  const HomePage({super.key, this.initialResult});
+  const HomePage({super.key, required this.prefs, this.initialResult});
+
+  /// 与启动页共用，复用已经开始的本地读取。
+  final PrefsService prefs;
 
   /// 引导页已拉好的订阅结果，避免进主页再等一轮。
   final PlaylistLoadResult? initialResult;
@@ -22,9 +49,16 @@ class HomePage extends StatefulWidget {
 
 class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   final _service = SubscriptionService();
-  final _prefs = PrefsService();
+  PrefsService get _prefs => widget.prefs;
+  final _sheetEpoch = ValueNotifier<int>(0);
 
   bool _bootstrapped = false;
+  bool _catalogReady = false;
+  bool _localListsReady = false;
+  bool _userChoseChannel = false;
+  bool _startupPlaybackFailed = false;
+  bool _startupRecovered = false;
+  String? _startupChannelUrl;
   bool _refreshing = false;
   bool _channelsOpen = false;
   bool _phoneSheetOpen = false;
@@ -122,21 +156,45 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+    _sheetEpoch.dispose();
     _service.dispose();
     super.dispose();
+  }
+
+  void _bumpSheet() {
+    _sheetEpoch.value++;
+  }
+
+  void _applyCatalog(PlaylistLoadResult catalog) {
+    if (catalog.channels.isEmpty) return;
+    setState(() {
+      _channels = catalog.channels;
+      _groups = catalog.groups;
+      _subscriptionName = catalog.subscriptionName;
+      _liveSourceCount = catalog.liveSourceCount;
+      _catalogReady = true;
+    });
+    _bumpSheet();
+    _recoverStartupPlaybackIfNeeded();
   }
 
   Future<void> _bootstrap() async {
     final seed = widget.initialResult;
     // 频道表解密较慢，先并行读；上次频道一出来就开播，不等整表。
+    final lastFuture = _prefs.loadLastChannel();
     final catalogFuture = _prefs.loadChannelCatalog();
     final fetchAtFuture = _prefs.loadLastSubscriptionFetchAt();
-    final last = await _prefs.loadLastChannel();
+    final groupFuture = _prefs.loadLastGroup();
+    final favoritesFuture = _prefs.loadFavorites();
+    final historyFuture = _prefs.loadHistory();
+
+    final last = await lastFuture;
     if (!mounted) return;
     final early =
         last ??
         (seed != null && seed.channels.isNotEmpty ? seed.channels.first : null);
     if (early != null && early.url.isNotEmpty) {
+      _startupChannelUrl = early.url;
       setState(() {
         _current = early;
         _lastGroup = early.group;
@@ -145,18 +203,42 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
           _groups = seed.groups;
           _subscriptionName = seed.subscriptionName;
           _liveSourceCount = seed.liveSourceCount;
+          _catalogReady = true;
         }
         _bootstrapped = true;
       });
     }
 
-    final lastGroup = await _prefs.loadLastGroup();
-    final favorites = await _prefs.loadFavorites();
-    final history = await _prefs.loadHistory();
     final cachedCatalog = await catalogFuture;
-    final lastFetchAt = await fetchAtFuture;
-    final catalog = seed ?? cachedCatalog;
     if (!mounted) return;
+    final catalog = seed ?? cachedCatalog;
+    if (catalog != null && catalog.channels.isNotEmpty) {
+      _applyCatalog(catalog);
+    } else {
+      setState(() => _catalogReady = true);
+      _bumpSheet();
+    }
+
+    if (_current == null && catalog != null && catalog.channels.isNotEmpty) {
+      final first = catalog.channels.first;
+      _startupChannelUrl = first.url;
+      setState(() {
+        _current = first;
+        _lastGroup = first.group;
+        _bootstrapped = true;
+      });
+    }
+
+    final lastGroup = await groupFuture;
+    final favorites = await favoritesFuture;
+    var history = await historyFuture;
+    final lastFetchAt = await fetchAtFuture;
+    if (!mounted) return;
+    // 启动恢复可能已改写历史；这里按当前正在播的频道再对齐一次。
+    if (_current != null && _current!.url.isNotEmpty) {
+      history = await _prefs.upsertHistory(_current!);
+      if (!mounted) return;
+    }
 
     // 引导页「看电视」已算一次成功拉取（onboarding 已写入密文目录 + 时间戳）。
     // 旧缓存无时间戳：只补写 now，本轮不自动联网。
@@ -179,29 +261,19 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
           lastFetchAt: lastFetchAt,
         );
 
-    LiveChannel? current = last;
-    if (current == null && catalog != null && catalog.channels.isNotEmpty) {
-      current = catalog.channels.first;
-    }
-
     setState(() {
       _favorites = favorites;
       _history = history;
-      _lastGroup = lastGroup ?? current?.group;
-      if (catalog != null && catalog.channels.isNotEmpty) {
-        _channels = catalog.channels;
-        _groups = catalog.groups;
-        _subscriptionName = catalog.subscriptionName;
-        _liveSourceCount = catalog.liveSourceCount;
-      }
-      if (current != null && current.url.isNotEmpty) {
-        _current = current;
+      _localListsReady = true;
+      _lastGroup = lastGroup ?? _current?.group;
+      if (_current != null && _current!.url.isNotEmpty) {
         _status = shouldAutoFetch ? '正在更新频道列表…' : null;
       } else {
         _status = shouldAutoFetch ? '正在拉取订阅…' : null;
       }
       _bootstrapped = true;
     });
+    _bumpSheet();
 
     if (shouldAutoFetch) {
       await _load(initial: true);
@@ -209,9 +281,32 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       await _prefs.upsertHistory(_current!);
       if (mounted) {
         final updated = await _prefs.loadHistory();
-        if (mounted) setState(() => _history = updated);
+        if (mounted) {
+          setState(() => _history = updated);
+          _bumpSheet();
+        }
       }
     }
+  }
+
+  void _onPlaybackFailed(String url) {
+    if (_userChoseChannel || _startupRecovered) return;
+    if (_startupChannelUrl == null || url != _startupChannelUrl) return;
+    _startupPlaybackFailed = true;
+    _recoverStartupPlaybackIfNeeded();
+  }
+
+  void _recoverStartupPlaybackIfNeeded() {
+    if (!_startupPlaybackFailed || _startupRecovered || _userChoseChannel) {
+      return;
+    }
+    if (!_catalogReady) return;
+    final failed = _current;
+    if (failed == null || failed.url != _startupChannelUrl) return;
+    final next = startupFallbackChannel(failed: failed, channels: _channels);
+    _startupRecovered = true;
+    if (next == null) return;
+    _select(next, BrowseMode.channels);
   }
 
   void _applyPartial(PlaylistLoadResult result) {
@@ -243,6 +338,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       }
     });
 
+    _catalogReady = true;
+    _bumpSheet();
     if (result.channels.isNotEmpty) {
       _prefs.saveChannelCatalog(
         channels: result.channels,
@@ -254,6 +351,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     if (next != null) {
       _prefs.saveLastChannel(next);
     }
+    _recoverStartupPlaybackIfNeeded();
   }
 
   /// 手动刷新与超过 24h 的自动拉取都走这里。
@@ -282,7 +380,9 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
               _subscriptionName = partial.subscriptionName;
               _liveSourceCount = partial.liveSourceCount;
               _failedSources = partial.failedSources;
+              _catalogReady = true;
             });
+            _bumpSheet();
           }
         },
       );
@@ -326,6 +426,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     int direction = 0,
   }) async {
     _unfocusChannelsSearch();
+    _userChoseChannel = true;
     setState(() {
       _switchDirection = direction;
       _current = channel;
@@ -337,7 +438,10 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     });
     await _prefs.saveLastChannel(channel);
     final history = await _prefs.upsertHistory(channel);
-    if (mounted) setState(() => _history = history);
+    if (mounted) {
+      setState(() => _history = history);
+      _bumpSheet();
+    }
   }
 
   Future<void> _toggleFavorite() async {
@@ -351,12 +455,15 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       list.insert(0, channel);
     }
     setState(() => _favorites = list);
+    _bumpSheet();
     await _prefs.saveFavorites(list);
   }
 
   Future<void> _clearHistory() async {
     await _prefs.clearHistory();
-    if (mounted) setState(() => _history = const []);
+    if (!mounted) return;
+    setState(() => _history = const []);
+    _bumpSheet();
   }
 
   void _step(int delta) {
@@ -393,6 +500,12 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     if (_channelsOpen) setState(() => _channelsOpen = false);
   }
 
+  bool get _canOpenChannels =>
+      !_catalogReady ||
+      _channels.isNotEmpty ||
+      _favorites.isNotEmpty ||
+      _history.isNotEmpty;
+
   void _openPhoneSheet() {
     _phoneSheetOpen = true;
     showModalBottomSheet<void>(
@@ -409,8 +522,9 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       builder: (context) {
         final mq = MediaQuery.of(context);
         final height = mq.size.height * 0.78;
-        return StatefulBuilder(
-          builder: (context, setModalState) {
+        return ValueListenableBuilder<int>(
+          valueListenable: _sheetEpoch,
+          builder: (context, _, _) {
             return SizedBox(
               width: mq.size.width,
               height: height,
@@ -422,10 +536,9 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                 selectedUrl: _current?.url,
                 initialGroup: _lastGroup,
                 compact: true,
-                onClearHistory: () async {
-                  await _clearHistory();
-                  setModalState(() {});
-                },
+                channelsLoading: !_catalogReady,
+                localListsLoading: !_localListsReady,
+                onClearHistory: _clearHistory,
                 onSelect: (c, mode) {
                   Navigator.pop(context);
                   _select(c, mode);
@@ -445,7 +558,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   void _onToggleChannels(bool isPad) {
     if (!isPad) {
       if (_channelsOpen) return;
-      if (_channels.isEmpty && _favorites.isEmpty && _history.isEmpty) return;
+      if (!_canOpenChannels) return;
       setState(() => _channelsOpen = true);
       _openPhoneSheet();
       return;
@@ -456,7 +569,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   /// 手势专用：仅打开频道列表（已打开则不动）。
   void _onOpenChannels(bool isPad) {
     if (_channelsOpen) return;
-    if (_channels.isEmpty && _favorites.isEmpty && _history.isEmpty) return;
+    if (!_canOpenChannels) return;
     if (!isPad) {
       setState(() => _channelsOpen = true);
       _openPhoneSheet();
@@ -535,6 +648,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
             onOpenChannels: () => _onOpenChannels(isPad),
             onToggleFavorite: _toggleFavorite,
             onRefresh: _onRefresh,
+            onPlaybackFailed: _onPlaybackFailed,
             subscriptionFooter: _subscriptionName == null
                 ? null
                 : '$_subscriptionName · ${_channels.length} 频道'
@@ -556,6 +670,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                   history: _history,
                   selectedUrl: _current?.url,
                   initialGroup: _lastGroup,
+                  channelsLoading: !_catalogReady,
+                  localListsLoading: !_localListsReady,
                   onClearHistory: _clearHistory,
                   onSelect: _select,
                 ),
