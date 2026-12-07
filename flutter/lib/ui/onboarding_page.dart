@@ -6,9 +6,7 @@ import '../services/prefs_service.dart';
 import '../services/subscription_service.dart';
 import 'theme.dart';
 
-/// 首次启动适老操作引导：图标 + 大字说明，最后一页「看电视」拉取订阅。
-///
-/// 布局随 Phone/Pad、竖屏/横屏自适应；文字可滚动不裁切。
+/// 首次启动引导。最后一页「看电视」时拉取订阅。
 class OnboardingPage extends StatefulWidget {
   const OnboardingPage({
     super.key,
@@ -18,8 +16,6 @@ class OnboardingPage extends StatefulWidget {
 
   /// 与启动页共用同一份本地缓存。
   final PrefsService prefs;
-
-  /// 订阅拉取成功并已写入 prefs 后回调，携带首批频道结果以便开屏即播。
   final void Function(PlaylistLoadResult result) onCompleted;
 
   @override
@@ -305,7 +301,6 @@ class _OnboardingPageState extends State<OnboardingPage> {
   }
 }
 
-/// 手机 / 平板，以及竖屏 / 横屏下的字号与间距。
 class _OnboardingMetrics {
   const _OnboardingMetrics({
     required this.isPad,
@@ -379,7 +374,7 @@ class _OnboardingMetrics {
     bodyFlex: bodyFlex,
   );
 
-  /// 最短边 ≥ 600 视为平板；横屏手机改并排并略收字号，避免溢出。
+  /// 平板和横屏使用不同字号与间距，避免内容溢出。
   factory _OnboardingMetrics.from({
     required Size size,
     required Orientation orientation,

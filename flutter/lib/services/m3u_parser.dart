@@ -145,7 +145,7 @@ List<LiveChannel> parseDiyTxt(String content, [String? baseUrl]) {
       continue;
     }
 
-    // name,url 或 name,url1#url2（取第一个 http 地址）
+    // 一行可有多个地址，取第一个可用的 http(s) 地址。
     final comma = line.indexOf(',');
     if (comma <= 0) continue;
     final name = line.substring(0, comma).trim();
@@ -181,13 +181,11 @@ List<LiveChannel> parsePlaylist(String content, [String? baseUrl]) {
       trimmed.toUpperCase().contains('#EXTINF');
   if (looksM3u) return parseM3u(content, baseUrl);
 
-  // 含 #genre# 或「名称,http」行 → TXT
   if (trimmed.toLowerCase().contains('#genre#') ||
       RegExp(r'^[^,\n]+,\s*https?://', multiLine: true).hasMatch(content)) {
     final txt = parseDiyTxt(content, baseUrl);
     if (txt.isNotEmpty) return txt;
   }
 
-  // 兜底仍走 M3U（裸 URL 列表也能解析出频道）
   return parseM3u(content, baseUrl);
 }

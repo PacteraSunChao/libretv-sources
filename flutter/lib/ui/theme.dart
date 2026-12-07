@@ -11,8 +11,7 @@ const double kDefaultVideoAspect = 16 / 9;
 /// 播放页底部订阅信息，距安全区底边的间距。手机和平板共用。
 const double kPlayerFooterBottom = 8;
 
-/// 左下台号和右下横屏按钮，距安全区底边的间距。
-/// 让开底部订阅信息，手机横屏也不再额外抬高。
+/// 左下台号和右下横屏按钮距安全区底边的间距，需让开底部订阅信息。
 const double kPlayerControlBottom = 36;
 
 /// 在安全区内按比例放下播放器。
@@ -43,11 +42,10 @@ Size playerFrameSize({required Size safeSize, required double aspectRatio}) {
   return Size(width, height);
 }
 
-/// 影院深色主题：炭黑底 + 暖琥珀强调；尺寸按适老化加大。
 class TvTheme {
   static const bg = Color(0xFF0B0C0F);
 
-  /// 与应用图标底色一致，启动页用这个，避免纯黑和图标方块对不上。
+  /// 启动页背景，与应用图标底色一致。
   static const splashBg = Color(0xFF0F0F0F);
   static const surface = Color(0xFF14161C);
   static const surfaceHigh = Color(0xFF1C1F28);
@@ -58,7 +56,6 @@ class TvTheme {
   static const accentDim = Color(0xFF8B6430);
   static const danger = Color(0xFFD96B6B);
 
-  /// 适老触控 / 字号基准
   static const double touchMin = 60;
   static const double fontTitle = 24;
   static const double fontBody = 22;
@@ -113,7 +110,6 @@ class TvTheme {
         backgroundColor: surfaceHigh,
         contentTextStyle: const TextStyle(color: text, fontSize: 16),
         behavior: SnackBarBehavior.floating,
-        // 浮在底部控件上方，手机和平板用同一条底边。
         insetPadding: const EdgeInsets.fromLTRB(16, 8, 16, 140),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),

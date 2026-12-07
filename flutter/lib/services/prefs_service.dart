@@ -17,7 +17,7 @@ class PrefsService {
   static const _keyChannelCatalog = 'channel_catalog_enc';
   static const _keyOnboardingDone = 'onboarding_done_enc';
 
-  /// 旧版明文键，发现后迁移或删除，避免继续可读。
+  /// 旧版明文键。读到后迁移到密文并删除。
   static const _legacyLastChannel = 'last_channel_json';
   static const _legacyLastGroup = 'last_group';
   static const _legacyFavorites = 'favorites_json';
@@ -145,7 +145,7 @@ class PrefsService {
     await saveHistory(const []);
   }
 
-  /// 持久化上次成功拉取的完整频道表（密文），并写入 [lastSubscriptionFetchAt]。
+  /// 保存完整频道表，并记录本次拉取时间。
   Future<void> saveChannelCatalog({
     required List<LiveChannel> channels,
     required List<String> groups,
@@ -184,7 +184,6 @@ class PrefsService {
     return _catalogCache;
   }
 
-  /// 与频道表一并持久化的上次成功拉取时间；解密失败或无记录则返回 null。
   Future<DateTime?> loadLastSubscriptionFetchAt() async {
     await _ensureCatalogLoaded();
     return _catalogFetchAtCache;
@@ -215,7 +214,7 @@ class PrefsService {
     }
 
     try {
-      // 密钥必须在主 isolate 读取；频道表解密和 JSON 解析放到后台。
+      // 密钥在主 isolate 读取，解密和解析放到后台，避免卡住启动画面。
       final keyBytes = await _crypto.keyBytes();
       final parsed = await compute(
         decryptAndParseChannelCatalog,
@@ -255,7 +254,7 @@ class PrefsService {
     return n.difference(lastFetchAt) >= subscriptionFetchTtl;
   }
 
-  /// 频道/收藏开播时：有则移到最前，无则插入最前；截断至 [historyCap]。
+  /// 把频道放到历史最前，并截断到 [historyCap]。
   Future<List<LiveChannel>> upsertHistory(LiveChannel channel) async {
     final list = await loadHistory();
     list.removeWhere((c) => c.url == channel.url);
@@ -309,7 +308,6 @@ class PrefsService {
     await prefs.remove(legacyKey);
   }
 
-  /// 读加密布尔；只有旧明文时先迁到密文，再删明文键。
   Future<bool> _loadSealedBool({
     required String key,
     required String legacyKey,
@@ -327,7 +325,6 @@ class PrefsService {
     return legacy;
   }
 
-  /// 读已有密文；密文损坏则清空。旧明文键留给调用方迁移后再删。
   Future<String?> _readSealedValue(
     SharedPreferences prefs, {
     required String key,
@@ -348,7 +345,7 @@ class PrefsService {
     return plain;
   }
 
-  /// 读取密文；解密失败或仍是明文旧数据时清空并返回 null（触发重新拉取）。
+  /// 解密失败或仍是旧明文时清空，调用方按无缓存处理。
   Future<String?> _readSealedOrClear(
     SharedPreferences prefs, {
     required String key,
@@ -401,7 +398,6 @@ class ChannelCatalogParseResult {
   final DateTime? fetchedAt;
 }
 
-/// 后台解析已解密的频道表 JSON。无有效频道时 [catalog] 为 null。
 ChannelCatalogParseResult parseChannelCatalogJson(String raw) {
   final decoded = jsonDecode(raw);
   if (decoded is! Map) {

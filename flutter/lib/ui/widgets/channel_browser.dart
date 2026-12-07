@@ -4,10 +4,7 @@ import '../../models/live_models.dart';
 import '../theme.dart';
 import 'channel_filter.dart';
 
-/// 适老选台：顶栏 Tabs（频道 / 收藏 / 历史）。
-/// 频道 tab 保留两级 分组→频道 + 文本搜索；收藏/历史为扁平大列表。
-///
-/// 搜索只过滤视图，永不改写父级传入的 [channels] / favorites / history。
+/// 频道列表。搜索和分组只过滤显示，不改写传入的频道数据。
 class ChannelBrowser extends StatefulWidget {
   const ChannelBrowser({
     super.key,
@@ -36,10 +33,9 @@ class ChannelBrowser extends StatefulWidget {
   final BrowseMode initialMode;
   final String? initialGroup;
   final bool compact;
+
   final bool channelsLoading;
   final bool localListsLoading;
-
-  /// 历史 tab「清空历史」确认后回调；由父级写 prefs 并刷新列表。
   final VoidCallback? onClearHistory;
   final ValueChanged<String>? onGroupPicked;
   final ValueChanged<BrowseMode>? onModeChanged;
@@ -53,7 +49,7 @@ class _ChannelBrowserState extends State<ChannelBrowser> {
 
   late BrowseMode _mode;
 
-  /// false = 一级分组；true = 二级频道（仅频道 tab）
+  /// 频道页是否已进入某个分组。
   bool _inGroup = false;
   late String _group;
   String _query = '';
@@ -61,7 +57,6 @@ class _ChannelBrowserState extends State<ChannelBrowser> {
   final _searchFocus = FocusNode();
   final _listKey = GlobalKey();
 
-  /// 主列表只读引用；过滤一律走 [_channelFiltered] 副本。
   List<LiveChannel> get _masterChannels => widget.channels;
 
   @override
@@ -291,7 +286,6 @@ class _ChannelBrowserState extends State<ChannelBrowser> {
   Widget build(BuildContext context) {
     final groups = [_all, ...widget.groups];
     final filtered = _activeList;
-    // 紧凑（手机底栏）少留左右边距，尽量吃满可用宽度。
     final pad = widget.compact ? 6.0 : 12.0;
     final showChannelLevels = _mode == BrowseMode.channels;
     final showChannels = !showChannelLevels || _searching || _inGroup;

@@ -81,7 +81,6 @@ class _LaunchGateState extends State<LaunchGate> {
   Widget build(BuildContext context) {
     final done = _onboardingDone;
     if (done == null) {
-      // 与原生启动图、应用图标底色一致：#0F0F0F + 居中 Logo。
       return const Scaffold(
         backgroundColor: TvTheme.splashBg,
         body: Center(

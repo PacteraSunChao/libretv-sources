@@ -40,7 +40,7 @@ class HomePage extends StatefulWidget {
   /// 与启动页共用，复用已经开始的本地读取。
   final PrefsService prefs;
 
-  /// 引导页已拉好的订阅结果，避免进主页再等一轮。
+  /// 引导页刚拉好的频道结果。有它时本轮不再自动联网。
   final PlaylistLoadResult? initialResult;
 
   @override
@@ -75,7 +75,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   String? _lastGroup;
   BrowseMode _browseMode = BrowseMode.channels;
 
-  /// 换台动画方向：`1` 下一台，`-1` 上一台，`0` 列表点选。
+  /// `1` 下一台，`-1` 上一台，`0` 列表点选。
   int _switchDirection = 0;
 
   bool get _isFavorite {
@@ -84,7 +84,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     return _favorites.any((c) => c.url == url);
   }
 
-  /// 当前上下滑换台所依据的列表（与侧栏 BrowseMode 一致）。
+  /// 上下滑换台使用的列表，与当前浏览模式一致。
   List<LiveChannel> get _swipeList {
     switch (_browseMode) {
       case BrowseMode.favorites:
@@ -116,7 +116,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     }
   }
 
-  /// 当前滑动列表中的 1-based 台号（电视家风格 OSD 用）。
+  /// 当前滑动列表中的台号，从 1 开始。
   int get _swipeChannelIndex {
     final list = _swipeList;
     if (list.isEmpty || _current == null) return 0;
@@ -140,7 +140,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
 
   @override
   void didChangeMetrics() {
-    // 等新方向落到 MediaQuery 后再收起，避免竖屏抽屉在横屏里铺满或反过来看不见。
+    // 方向变化后先收起列表，避免竖屏抽屉在横屏铺满，或反过来看不见。
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       final portrait =
@@ -179,7 +179,6 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
 
   Future<void> _bootstrap() async {
     final seed = widget.initialResult;
-    // 频道表解密较慢，先并行读；上次频道一出来就开播，不等整表。
     final lastFuture = _prefs.loadLastChannel();
     final catalogFuture = _prefs.loadChannelCatalog();
     final fetchAtFuture = _prefs.loadLastSubscriptionFetchAt();
@@ -239,8 +238,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       if (!mounted) return;
     }
 
-    // 引导页「看电视」已算一次成功拉取（onboarding 已写入密文目录 + 时间戳）。
-    // 旧缓存无时间戳：只补写 now，本轮不自动联网。
+    // 旧缓存没有拉取时间时只补写当前时间，本轮不自动联网。
     if (seed == null &&
         cachedCatalog != null &&
         cachedCatalog.channels.isNotEmpty &&
@@ -352,7 +350,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     _recoverStartupPlaybackIfNeeded();
   }
 
-  /// 手动刷新与超过 24h 的自动拉取都走这里。
+  /// 手动刷新和超过 24 小时的自动拉取都走这里。
   Future<void> _load({bool initial = false}) async {
     setState(() {
       _refreshing = true;
@@ -368,7 +366,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
           if (mounted && _current == null) setState(() => _status = msg);
         },
         onPartial: (partial) {
-          // 首批频道到达即播；已有上次频道时只更新列表。
+          // 还没有可播频道时，首批结果到达就开播；否则只更新列表。
           if (_current == null || _channels.isEmpty) {
             _applyPartial(partial);
           } else if (mounted) {
@@ -512,7 +510,6 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       useSafeArea: true,
       backgroundColor: TvTheme.surface.withValues(alpha: 0.96),
       barrierColor: Colors.black45,
-      // 竖屏接近全宽，少留两侧空隙，避免台名被挤成省略号。
       constraints: const BoxConstraints(maxWidth: double.infinity),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
@@ -564,7 +561,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     _toggleChannels();
   }
 
-  /// 手势专用：仅打开频道列表（已打开则不动）。
+  /// 手势只负责打开列表，已打开时不再切换关闭。
   void _onOpenChannels(bool isPad) {
     if (_channelsOpen) return;
     if (!_canOpenChannels) return;
@@ -576,7 +573,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     setState(() => _channelsOpen = true);
   }
 
-  /// 右上角手动刷新：始终强制拉远程订阅（不受 24h 缓存策略限制）。
+  /// 手动刷新不受 24 小时缓存限制。
   Future<void> _onRefresh() async {
     if (_refreshing) return;
     await _load();
@@ -587,7 +584,6 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     final size = MediaQuery.sizeOf(context);
     final isPad = isPadLayout(size);
     final isPortrait = size.height > size.width;
-    // 竖屏平板更宽（约 55% / 上限 640），横屏约 45% / 上限 560。
     final panelWidth = isPortrait
         ? (size.width * 0.55).clamp(340.0, 640.0)
         : (size.width * 0.45).clamp(360.0, 560.0);

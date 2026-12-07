@@ -12,9 +12,7 @@ import 'package:wakelock_plus/wakelock_plus.dart';
 import '../../models/live_models.dart';
 import '../theme.dart';
 
-/// 全屏沉浸播放器：点按显隐控件，左右竖滑调亮度/音量，中间上下滑换台，
-/// 从左向右滑打开频道列表，长按切换收藏。
-/// 「刷新订阅」仅顶栏右上角刷新按钮，长按不触发刷新。
+/// 全屏播放器。刷新订阅只走右上角按钮。
 class PlayerPane extends StatefulWidget {
   const PlayerPane({
     super.key,
@@ -40,7 +38,7 @@ class PlayerPane extends StatefulWidget {
   final VoidCallback? onNext;
   final VoidCallback? onToggleChannels;
 
-  /// 左→右滑等场景：只打开频道列表，不切换关闭。
+  /// 手势打开列表。已打开时由调用方忽略。
   final VoidCallback? onOpenChannels;
   final VoidCallback? onToggleFavorite;
   final VoidCallback? onRefresh;
@@ -51,16 +49,16 @@ class PlayerPane extends StatefulWidget {
   final bool channelsOpen;
   final String? busyHint;
 
-  /// 左下 OSD：当前浏览上下文（分组名 / 收藏 / 历史）。
+  /// 左下角显示的浏览范围：分组、收藏或历史。
   final String? browseLabel;
 
-  /// 底部订阅信息。与其它控件一起显示，并在超时后隐藏。
+  /// 底部订阅信息，跟随控件一起隐藏。
   final String? subscriptionFooter;
 
-  /// 当前滑动列表中的 1-based 台号（电视家风格大号显示）。
+  /// 当前滑动列表中的台号，从 1 开始。
   final int channelIndex;
 
-  /// 换台方向：`1` 下一台（上滑），`-1` 上一台（下滑），`0` 列表点选等无方向切换。
+  /// `1` 下一台，`-1` 上一台，`0` 无方向切换。
   final int switchDirection;
 
   @override
@@ -72,18 +70,14 @@ enum _DragZone { brightness, channel, volume }
 enum _AdjustKind { brightness, volume }
 
 class _PlayerPaneState extends State<PlayerPane> with WidgetsBindingObserver {
-  /// 左右各 1/5 调亮度/音量；中间 3/5 整高都可上下滑换台。
+  /// 左右各留这一比例给亮度/音量，中间区域上下滑换台。
   static const double _edgeFraction = 0.2;
   static const double _channelVelocityThreshold = 280;
-
-  /// 中间区域慢滑时，位移达到该值也换台。
   static const double _channelDistanceThreshold = 72;
-
-  /// 左→右滑打开频道：速度或位移任一达标即可（适老、容错更大）。
   static const double _openChannelsVelocityThreshold = 280;
   static const double _openChannelsDistanceThreshold = 72;
 
-  /// 竖滑一整屏高度约对应 100% 调节量。
+  /// 竖滑这么多逻辑像素，亮度或音量大约变化 100%。
   static const double _fullSwipeHeight = 280;
 
   late final Player _player;
@@ -92,48 +86,40 @@ class _PlayerPaneState extends State<PlayerPane> with WidgetsBindingObserver {
 
   bool _chromeVisible = true;
 
-  /// 从选台/开流到真正出画或硬错误之前为 true。
+  /// 开流后直到真正出画或硬错误之前为 true。
   bool _awaitingPlayback = false;
 
-  /// 当前这次 [Player.open] 返回后才采信播放状态，避免沿用上一台残留。
+  /// `open` 返回前不采信播放状态，避免沿用上一台残留。
   bool _openSettled = false;
-
-  /// 换台开始时的画面尺寸，用来排除上一台残留宽高。
   int? _baselineWidth;
   int? _baselineHeight;
 
-  /// 本次 open 之后出现过 buffering，证明新媒体已开始加载。
+  /// 本次 open 后出现过 buffering，用来确认新媒体已经开始加载。
   bool _sawBufferingAfterOpen = false;
   String? _error;
   Timer? _hideTimer;
 
-  /// 出画前短暂的 playing=true 不立刻收起等待层。
   Timer? _readyDebounce;
   String? _playingUrl;
   int _loadGeneration = 0;
 
-  /// 换台后上一台迟到的硬错误先挂起，确认当前台仍未出画再显示。
+  /// 换台后上一台迟到的错误先挂起，当前台出画就丢掉。
   String? _pendingHardError;
   Timer? _pendingHardErrorTimer;
   DateTime? _openStartedAt;
 
   _DragZone? _activeZone;
   _AdjustKind? _adjustKind;
-  double _adjustValue = 0; // 0–1
+  double _adjustValue = 0;
   bool _adjustVisible = false;
   int _lastHapticBucket = -1;
 
-  /// 水平拖动累计位移（正值 = 从左向右）。
   double _horizontalDragDx = 0;
-
-  /// 中间区域竖滑累计位移（上滑为负）。
   double _channelDragDy = 0;
 
-  /// iOS 模拟器等环境无系统音量滑条时置 false，避免竖滑刷屏报错。
+  /// 系统音量不可用时关闭竖滑调音量，避免连续报错。
   bool _volumeControlAvailable = true;
   bool _volumeUnavailableLogged = false;
-
-  /// true：已强制横屏；false：跟随系统（竖+横均可）。
   bool _landscapeForced = false;
 
   static const List<DeviceOrientation> _allOrientations = [
@@ -169,7 +155,6 @@ class _PlayerPaneState extends State<PlayerPane> with WidgetsBindingObserver {
       _player.stream.error.listen((e) {
         if (!mounted || e.isEmpty) return;
         final generation = _loadGeneration;
-        // 模拟器无声、seek 提示：始终不当成播放失败。
         if (_isSoftAudioError(e) || _isNonFatalSeekHint(e)) {
           debugPrint('[player] soft stream error (ignored): $e');
           _maybeDismissErrorOverlay();
@@ -178,13 +163,13 @@ class _PlayerPaneState extends State<PlayerPane> with WidgetsBindingObserver {
           }
           return;
         }
-        // 超时/断流只在当前台已出画后忽略；开流阶段仍走硬错误，避免坏链一直转圈。
+        // 已出画后的超时和断流可以忽略；开流阶段仍按失败处理，避免坏链一直转圈。
         if (_isTransientStreamError(e) && _isCurrentMediaOnScreen) {
           debugPrint('[player] transient stream error (ignored): $e');
           _maybeDismissErrorOverlay();
           return;
         }
-        // 当前台已出画：迟到的上一台失败、以及播放中的非致命网络毛刺，都不盖画面。
+        // 当前台已经出画时，迟到错误和播放中的网络毛刺都不盖住画面。
         if (_isCurrentMediaOnScreen) {
           debugPrint(
             '[player] hard error while current video on screen (ignored): $e',
@@ -213,7 +198,6 @@ class _PlayerPaneState extends State<PlayerPane> with WidgetsBindingObserver {
     _playerSubs.add(
       _player.stream.buffering.listen((buffering) {
         if (!mounted) return;
-        // open() 尚未返回时的 buffering 也要记下来。
         if (_awaitingPlayback && buffering) {
           _sawBufferingAfterOpen = true;
         }
@@ -241,8 +225,7 @@ class _PlayerPaneState extends State<PlayerPane> with WidgetsBindingObserver {
     _scheduleHide();
   }
 
-  /// 真正出画后才收起等待层：playing、宽高 > 0、非 buffering，
-  /// 并且尺寸相对换台前有变化，或本次 open 后出现过 buffering。
+  /// 出画条件：正在播放、宽高有效、不在缓冲，并且画面尺寸已变化或本次开流出现过缓冲。
   void _maybeClearAwaitingPlayback() {
     if (!_awaitingPlayback || !_openSettled) {
       _readyDebounce?.cancel();
@@ -255,7 +238,7 @@ class _PlayerPaneState extends State<PlayerPane> with WidgetsBindingObserver {
     final hasVideo = w > 0 && h > 0;
     final dimsFresh =
         w != (_baselineWidth ?? -1) || h != (_baselineHeight ?? -1);
-    // 同分辨率换台时，尺寸可能不变，需要靠 buffering 证明新媒体已加载。
+    // 同分辨率换台时尺寸可能不变，要用 buffering 证明新媒体已加载。
     final mediaProgressed = dimsFresh || _sawBufferingAfterOpen;
     final ready =
         state.playing && !state.buffering && hasVideo && mediaProgressed;
@@ -266,7 +249,7 @@ class _PlayerPaneState extends State<PlayerPane> with WidgetsBindingObserver {
       return;
     }
 
-    // 稳住一小段，避免出画前闪一下 playing 就收起等待层。
+    // 短暂稳住，避免出画前闪一下 playing 就收起等待层。
     _readyDebounce ??= Timer(const Duration(milliseconds: 180), () {
       _readyDebounce = null;
       if (!mounted || !_awaitingPlayback || !_openSettled) return;
@@ -295,7 +278,7 @@ class _PlayerPaneState extends State<PlayerPane> with WidgetsBindingObserver {
     });
   }
 
-  /// 当前这次开流已经真正出画：playing + 宽高 > 0，且不是上一台残留尺寸。
+  /// 当前这次开流已经出画，且不是上一台留下的尺寸。
   bool get _isCurrentMediaOnScreen {
     if (!_openSettled) return false;
     final state = _player.state;
@@ -320,8 +303,7 @@ class _PlayerPaneState extends State<PlayerPane> with WidgetsBindingObserver {
     _pendingHardError = null;
   }
 
-  /// 硬错误先挂起一小段：换台时上一台的 format/TCP 失败经常晚到。
-  /// 当前台随后出画就丢掉；仍无画面才盖「播放失败」。
+  /// 硬错误先挂起。换台时上一台的失败经常晚到，当前台出画就丢掉。
   void _queueOrShowHardError(String e, int generation) {
     if (generation != _loadGeneration) {
       debugPrint('[player] stale generation error (ignored): $e');
@@ -339,7 +321,7 @@ class _PlayerPaneState extends State<PlayerPane> with WidgetsBindingObserver {
       if (!mounted || generation != _loadGeneration) return;
       final pending = _pendingHardError;
       if (pending == null || pending.isEmpty) return;
-      // open() 未完成时，这条错误仍可能属于上一台。
+      // open 未完成时，这条错误仍可能属于上一台。
       final openWait = _openStartedAt == null
           ? Duration.zero
           : DateTime.now().difference(_openStartedAt!);
@@ -392,7 +374,7 @@ class _PlayerPaneState extends State<PlayerPane> with WidgetsBindingObserver {
     return w > 0 && h > 0;
   }
 
-  /// 模拟器或无音频设备时的初始化失败，不盖「播放失败」。
+  /// 无音频设备时的初始化失败，不视为播放失败。
   static bool _isSoftAudioError(String e) {
     final lower = e.toLowerCase();
     return (lower.contains('could not open') && lower.contains('audio')) ||
@@ -404,8 +386,7 @@ class _PlayerPaneState extends State<PlayerPane> with WidgetsBindingObserver {
         lower.contains('audio device');
   }
 
-  /// 直播流通常不可精确 seek；mpv 仍可能打出 force-seekable 提示。
-  /// 这不是播放失败，出画前后都不应盖「播放失败」。
+  /// 直播流的 seek 提示不是播放失败。
   static bool _isNonFatalSeekHint(String e) {
     final lower = e.toLowerCase();
     return lower.contains('force-seekable') ||
@@ -414,7 +395,7 @@ class _PlayerPaneState extends State<PlayerPane> with WidgetsBindingObserver {
         lower.contains('not seekable');
   }
 
-  /// 直播源瞬时读失败 / 超时：播放器常能自行恢复，勿当致命错误。
+  /// 瞬时读失败和超时，播放器通常能自行恢复。
   static bool _isTransientStreamError(String e) {
     final lower = e.toLowerCase();
     if (lower.contains('ffurl_read')) return true;
@@ -430,7 +411,7 @@ class _PlayerPaneState extends State<PlayerPane> with WidgetsBindingObserver {
     if (lower.contains('input/output error') || lower.contains('i/o error')) {
       return true;
     }
-    // 源站 5xx 抖动；4xx 仍可能是坏链，留给硬错误路径。
+    // 5xx 视为抖动；4xx 仍可能是坏链。
     if (lower.contains('http error 5') || lower.contains('server returned 5')) {
       return true;
     }
@@ -475,7 +456,7 @@ class _PlayerPaneState extends State<PlayerPane> with WidgetsBindingObserver {
     try {
       await _player.open(Media(channel.url), play: true);
       if (!mounted || generation != _loadGeneration) return;
-      // open() 完成 ≠ 已出画；绝不能在这里清 overlay。
+      // open 返回只表示开始打开，出画前不能收起等待层。
       _openSettled = true;
       if (_player.state.buffering) {
         _sawBufferingAfterOpen = true;
@@ -588,7 +569,6 @@ class _PlayerPaneState extends State<PlayerPane> with WidgetsBindingObserver {
     if (zone == null || !_adjustVisible) return;
 
     final delta = details.primaryDelta ?? 0;
-    // 上滑增大，下滑减小（与常见播放器一致）
     final next = (_adjustValue - delta / _fullSwipeHeight).clamp(0.0, 1.0);
     if ((next - _adjustValue).abs() < 0.001) return;
 
@@ -630,7 +610,6 @@ class _PlayerPaneState extends State<PlayerPane> with WidgetsBindingObserver {
     final byDistance = dy.abs() >= _channelDistanceThreshold;
     final byVelocity = v.abs() >= _channelVelocityThreshold;
     if (!byDistance && !byVelocity) return;
-    // 上滑下一台，下滑上一台。位移够时以手指方向为准。
     final goNext = byDistance ? dy < 0 : v < 0;
     if (goNext) {
       widget.onNext?.call();
@@ -660,7 +639,6 @@ class _PlayerPaneState extends State<PlayerPane> with WidgetsBindingObserver {
     final dx = _horizontalDragDx;
     final v = details.primaryVelocity ?? 0;
     _horizontalDragDx = 0;
-    // 已打开则忽略，避免手机端重复弹出底部列表。
     if (widget.channelsOpen) return;
     final openByDistance = dx >= _openChannelsDistanceThreshold;
     final openByVelocity = v >= _openChannelsVelocityThreshold;
@@ -673,13 +651,12 @@ class _PlayerPaneState extends State<PlayerPane> with WidgetsBindingObserver {
     _horizontalDragDx = 0;
   }
 
-  /// 应用方向约束；先清空再设置，并在下一帧再设一次，提升 iOS/iPad 强制旋转可靠性。
+  /// 先清空再设置方向，并在下一帧再写一次，否则部分 iOS 设备不会真正旋转。
   Future<void> _applyOrientations(List<DeviceOrientation> orientations) async {
     await SystemChrome.setPreferredOrientations(const <DeviceOrientation>[]);
     await SystemChrome.setPreferredOrientations(orientations);
     final binding = WidgetsBinding.instance;
     await binding.endOfFrame;
-    // 部分机型/模拟器需在布局完成后再写一次，才真正触发旋转。
     await SystemChrome.setPreferredOrientations(orientations);
     binding.scheduleFrame();
   }
@@ -698,7 +675,7 @@ class _PlayerPaneState extends State<PlayerPane> with WidgetsBindingObserver {
     _revealChrome();
   }
 
-  /// 单击切换：未强制 → 锁横屏；已强制 → 跟随设备（全部方向）。无 toast / 无长按。
+  /// 未锁定时强制横屏，已锁定时恢复跟随设备方向。
   void _onLandscapeButtonTap() {
     if (_landscapeForced) {
       unawaited(_followSystemOrientation());
@@ -709,7 +686,7 @@ class _PlayerPaneState extends State<PlayerPane> with WidgetsBindingObserver {
 
   @override
   void didChangeMetrics() {
-    // 横竖屏切换后立刻按新尺寸重排，并在下一帧再排一次，避免纹理沿用旧比例。
+    // 方向变化后立刻重排，并在下一帧再排一次，避免画面沿用旧比例。
     if (!mounted) return;
     setState(() {});
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -728,13 +705,12 @@ class _PlayerPaneState extends State<PlayerPane> with WidgetsBindingObserver {
     }
     _playerSubs.clear();
     unawaited(WakelockPlus.disable());
-    // 离开播放器时恢复任意方向，避免影响其它页面。
     unawaited(SystemChrome.setPreferredOrientations(_allOrientations));
     _player.dispose();
     super.dispose();
   }
 
-  /// 安全区内按比例放下播放器：竖屏跟宽度，横屏跟高度。
+  /// 在安全区内按比例放置播放器。
   Widget _fittedVideo() {
     final vw = _player.state.width ?? 0;
     final vh = _player.state.height ?? 0;
@@ -953,7 +929,7 @@ class _PlayerPaneState extends State<PlayerPane> with WidgetsBindingObserver {
   }
 }
 
-/// 换台时按方向滑入：下一台从下往上，上一台从上往下；点选则淡入。
+/// 换台过渡：下一台从下往上，上一台从上往下，点选则淡入。
 class _ChannelSwitchMotion extends StatelessWidget {
   const _ChannelSwitchMotion({
     required this.switchKey,
@@ -999,8 +975,7 @@ class _ChannelSwitchMotion extends StatelessWidget {
   }
 }
 
-/// 左下换台 OSD（电视家风格）：超大台号 + 可选分组一行。
-/// 频道名已在顶栏显示，此处不重复；无 EPG 时不做假节目名。
+/// 左下角台号。频道名已在顶栏显示。
 class _ChannelNumberOsd extends StatelessWidget {
   const _ChannelNumberOsd({this.channelIndex = 0, this.browseLabel});
 
@@ -1068,7 +1043,6 @@ class _ChannelNumberOsd extends StatelessWidget {
   }
 }
 
-/// 换台 / 开流时的影院风加载浮层（与目录「正在加载频道」busyHint 区分）。
 class _ChannelSwitchLoading extends StatelessWidget {
   const _ChannelSwitchLoading({this.channelName});
 
@@ -1149,7 +1123,6 @@ class _ChannelSwitchLoading extends StatelessWidget {
   }
 }
 
-/// 适老化大字号亮度 / 音量浮层。
 class _GestureAdjustOverlay extends StatelessWidget {
   const _GestureAdjustOverlay({required this.kind, required this.value});
 
@@ -1228,7 +1201,6 @@ class _GestureAdjustOverlay extends StatelessWidget {
   }
 }
 
-/// 控件栏右下角：适老化大触控的强制横屏 / 跟随设备切换按钮。
 class _LandscapeForceButton extends StatelessWidget {
   const _LandscapeForceButton({required this.forced, required this.onTap});
 
@@ -1452,7 +1424,6 @@ class _ChromeBar extends StatelessWidget {
   }
 }
 
-/// 底部订阅信息。跟随控件显隐，位置与手机、平板共用安全区边距。
 class _SubscriptionFooter extends StatelessWidget {
   const _SubscriptionFooter({required this.text});
 

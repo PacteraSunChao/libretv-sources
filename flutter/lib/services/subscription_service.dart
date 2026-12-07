@@ -10,8 +10,7 @@ import 'm3u_parser.dart';
 
 const int _maxLiveSources = 50;
 
-/// 常见 GitHub raw 加速前缀（`https://mirror/https://raw...`）。
-/// 模拟器 / 海外网络常解析不了这些域名，需回退到内层直链。
+/// GitHub raw 加速前缀。这些域名解析失败时回退到内层直链。
 const _githubProxyHosts = <String>{
   'ghfast.top',
   'gh-proxy.com',
@@ -22,7 +21,7 @@ const _githubProxyHosts = <String>{
   'cdn.jsdmirror.com',
 };
 
-/// jsDelivr 的 GitHub 入口。`cdn` 偶发回源失败后会改拉整仓，大仓会 403。
+/// jsDelivr 的 GitHub 入口。
 const _jsdelivrGithubHosts = <String>[
   'cdn.jsdelivr.net',
   'fastly.jsdelivr.net',
@@ -66,7 +65,6 @@ String? unwrapGithubProxyUrl(String url) {
   final host = uri.host.toLowerCase();
   if (!_githubProxyHosts.contains(host)) return null;
 
-  // path 形如 `/https://raw.githubusercontent.com/...` 或 `/https:/raw...`
   final path = uri.path;
   final match = RegExp(
     r'^/+(https?:/+/?.+)$',
@@ -74,7 +72,7 @@ String? unwrapGithubProxyUrl(String url) {
   ).firstMatch(path);
   if (match == null) return null;
   var inner = match.group(1)!;
-  // 部分代理 / Uri 规范化后写成 `https:/raw...`（少一个斜杠）
+  // 部分代理会把内层地址写成少一个斜杠的 `https:/...`。
   inner = inner.replaceFirstMapped(
     RegExp(r'^(https?):/+', caseSensitive: false),
     (m) => '${m.group(1)}://',
@@ -96,14 +94,13 @@ List<String> playlistUrlCandidates(String url) {
   }
 
   final unwrapped = unwrapGithubProxyUrl(url);
-  // 模拟器 / 海外网络常解析不了 ghfast 等代理：优先直链与 jsDelivr，原代理垫底。
+  // 代理域名可能解析失败，直链和 jsDelivr 优先，原代理放最后。
   add(unwrapped);
   final target = unwrapped ?? url;
   final targetUri = Uri.tryParse(target);
   if (targetUri != null &&
       targetUri.host.toLowerCase() == 'raw.githubusercontent.com' &&
       targetUri.pathSegments.length >= 3) {
-    // /owner/repo/branch/path... → gh/owner/repo@branch/path...
     final segs = targetUri.pathSegments;
     final owner = segs[0];
     final repo = segs[1];
@@ -144,7 +141,6 @@ _GithubFileRef? _parseGithubFileUrl(String url) {
   final segs = uri.pathSegments.where((s) => s.isNotEmpty).toList();
 
   if (_jsdelivrGithubHosts.contains(host) || host.endsWith('.jsdelivr.net')) {
-    // /gh/owner/repo@ref/path...
     if (segs.length < 3 || segs[0] != 'gh') return null;
     final owner = segs[1];
     final repoAtRef = segs[2];
@@ -365,8 +361,7 @@ class SubscriptionService {
     );
   }
 
-  /// 拉取固定订阅 → 并行解析 liveSources。
-  /// [onPartial] 在任一源成功后立即回调，便于「打开即播」。
+  /// 拉取订阅并并行解析直播源。任一源成功后通过 [onPartial] 回调。
   Future<PlaylistLoadResult> loadAllChannels({
     String? url,
     void Function(String message)? onProgress,
