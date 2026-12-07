@@ -856,8 +856,6 @@ class _PlayerPaneState extends State<PlayerPane> {
                         busyHint: widget.busyHint,
                         isFavorite: widget.isFavorite,
                         onChannels: widget.onToggleChannels,
-                        onPrev: widget.onPrev,
-                        onNext: widget.onNext,
                         onFavorite: widget.onToggleFavorite,
                         onRefresh: widget.onRefresh,
                       ),
@@ -1197,8 +1195,6 @@ class _ChromeBar extends StatelessWidget {
     this.busyHint,
     this.isFavorite = false,
     this.onChannels,
-    this.onPrev,
-    this.onNext,
     this.onFavorite,
     this.onRefresh,
   });
@@ -1207,8 +1203,6 @@ class _ChromeBar extends StatelessWidget {
   final String? busyHint;
   final bool isFavorite;
   final VoidCallback? onChannels;
-  final VoidCallback? onPrev;
-  final VoidCallback? onNext;
   final VoidCallback? onFavorite;
   final VoidCallback? onRefresh;
 
@@ -1304,38 +1298,6 @@ class _ChromeBar extends StatelessWidget {
                             ? Icons.star_rounded
                             : Icons.star_outline_rounded,
                         color: isFavorite ? TvTheme.accent : Colors.white,
-                      ),
-                    ),
-                    IconButton(
-                      tooltip: '上一个',
-                      onPressed: onPrev,
-                      iconSize: 38,
-                      style: IconButton.styleFrom(
-                        minimumSize: const Size(
-                          TvTheme.touchMin + 4,
-                          TvTheme.touchMin + 4,
-                        ),
-                        backgroundColor: Colors.white.withValues(alpha: 0.12),
-                      ),
-                      icon: const Icon(
-                        Icons.keyboard_arrow_up_rounded,
-                        color: Colors.white,
-                      ),
-                    ),
-                    IconButton(
-                      tooltip: '下一个',
-                      onPressed: onNext,
-                      iconSize: 38,
-                      style: IconButton.styleFrom(
-                        minimumSize: const Size(
-                          TvTheme.touchMin + 4,
-                          TvTheme.touchMin + 4,
-                        ),
-                        backgroundColor: Colors.white.withValues(alpha: 0.12),
-                      ),
-                      icon: const Icon(
-                        Icons.keyboard_arrow_down_rounded,
-                        color: Colors.white,
                       ),
                     ),
                     IconButton(

@@ -124,7 +124,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
           metrics: m,
           lines: const [
             '侧栏顶部可切换「频道 / 收藏 / 历史」。',
-            '右上角：收藏 · 上一个 · 下一个 · 刷新订阅。',
+            '右上角：收藏 · 刷新订阅。',
             '右下角可「横屏观看」或「跟随设备」方向。',
           ],
         ),
