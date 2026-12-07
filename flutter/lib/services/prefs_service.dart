@@ -15,7 +15,6 @@ class PrefsService {
   static const _keyFavorites = 'favorites_enc';
   static const _keyHistory = 'history_enc';
   static const _keyChannelCatalog = 'channel_catalog_enc';
-  static const _keyGestureTipShown = 'player_gesture_tip_shown_enc';
   static const _keyOnboardingDone = 'onboarding_done_enc';
 
   /// 旧版明文键，发现后迁移或删除，避免继续可读。
@@ -24,7 +23,6 @@ class PrefsService {
   static const _legacyFavorites = 'favorites_json';
   static const _legacyHistory = 'history_json';
   static const _legacyChannelCatalog = 'channel_catalog_json';
-  static const _legacyGestureTipShown = 'player_gesture_tip_shown';
   static const _legacyOnboardingDone = 'onboarding_done';
   static const historyCap = 100;
 
@@ -54,21 +52,6 @@ class PrefsService {
       _keyOnboardingDone,
       true,
       legacyKey: _legacyOnboardingDone,
-    );
-  }
-
-  Future<bool> loadGestureTipShown() {
-    return _loadSealedBool(
-      key: _keyGestureTipShown,
-      legacyKey: _legacyGestureTipShown,
-    );
-  }
-
-  Future<void> saveGestureTipShown() {
-    return _saveSealedBool(
-      _keyGestureTipShown,
-      true,
-      legacyKey: _legacyGestureTipShown,
     );
   }
 

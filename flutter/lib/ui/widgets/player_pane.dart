@@ -10,7 +10,6 @@ import 'package:volume_controller/volume_controller.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
 import '../../models/live_models.dart';
-import '../../services/prefs_service.dart';
 import '../theme.dart';
 
 /// 全屏沉浸播放器：点按显隐控件，左右竖滑调亮度/音量，中间上下滑换台，
@@ -89,7 +88,6 @@ class _PlayerPaneState extends State<PlayerPane> with WidgetsBindingObserver {
 
   late final Player _player;
   late final VideoController _controller;
-  final _prefs = PrefsService();
   final List<StreamSubscription<dynamic>> _playerSubs = [];
 
   bool _chromeVisible = true;
@@ -241,7 +239,6 @@ class _PlayerPaneState extends State<PlayerPane> with WidgetsBindingObserver {
     );
     _playCurrent();
     _scheduleHide();
-    _maybeShowGestureTip();
   }
 
   /// 真正出画后才收起等待层：playing、宽高 > 0、非 buffering，
@@ -373,22 +370,6 @@ class _PlayerPaneState extends State<PlayerPane> with WidgetsBindingObserver {
         widget.onPlaybackFailed?.call(failedUrl);
       }
     });
-  }
-
-  Future<void> _maybeShowGestureTip() async {
-    final shown = await _prefs.loadGestureTipShown();
-    if (shown || !mounted) return;
-    await _prefs.saveGestureTipShown();
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text(
-          '从左向右滑打开频道 · 中间上下滑换台 · 左亮右音量',
-          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
-        ),
-        duration: Duration(seconds: 4),
-      ),
-    );
   }
 
   @override

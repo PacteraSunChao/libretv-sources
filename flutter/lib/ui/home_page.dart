@@ -69,7 +69,6 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   int _liveSourceCount = 0;
   List<LiveChannel> _channels = const [];
   List<String> _groups = const [];
-  List<String> _failedSources = const [];
   List<LiveChannel> _favorites = const [];
   List<LiveChannel> _history = const [];
   LiveChannel? _current;
@@ -328,7 +327,6 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     setState(() {
       _channels = result.channels;
       _groups = result.groups;
-      _failedSources = result.failedSources;
       _subscriptionName = result.subscriptionName;
       _liveSourceCount = result.liveSourceCount;
       _current = next;
@@ -379,7 +377,6 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
               _groups = partial.groups;
               _subscriptionName = partial.subscriptionName;
               _liveSourceCount = partial.liveSourceCount;
-              _failedSources = partial.failedSources;
               _catalogReady = true;
             });
             _bumpSheet();
@@ -399,12 +396,6 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
           _error = '订阅中没有可用的直播频道$failHint';
         }
       });
-
-      if (_failedSources.isNotEmpty && mounted && initial == false) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('${_failedSources.length} 个直播源加载失败')),
-        );
-      }
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -412,9 +403,6 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         _status = null;
         if (_current == null) {
           _error = e.toString();
-        } else {
-          ScaffoldMessenger.of(context)
-              .showSnackBar(SnackBar(content: Text('刷新失败：$e')));
         }
       });
     }
@@ -449,13 +437,23 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     if (channel == null || channel.url.isEmpty) return;
     final list = List<LiveChannel>.of(_favorites);
     final idx = list.indexWhere((c) => c.url == channel.url);
-    if (idx >= 0) {
-      list.removeAt(idx);
-    } else {
+    final added = idx < 0;
+    if (added) {
       list.insert(0, channel);
+    } else {
+      list.removeAt(idx);
     }
     setState(() => _favorites = list);
     _bumpSheet();
+    final messenger = ScaffoldMessenger.of(context);
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(added ? '已收藏 ${channel.name}' : '已取消收藏 ${channel.name}'),
+          duration: const Duration(seconds: 2),
+        ),
+      );
     await _prefs.saveFavorites(list);
   }
 
@@ -581,10 +579,6 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   /// 右上角手动刷新：始终强制拉远程订阅（不受 24h 缓存策略限制）。
   Future<void> _onRefresh() async {
     if (_refreshing) return;
-    final messenger = ScaffoldMessenger.of(context);
-    messenger.showSnackBar(
-      const SnackBar(content: Text('正在刷新订阅…'), duration: Duration(seconds: 1)),
-    );
     await _load();
   }
 

@@ -114,7 +114,7 @@ class TvTheme {
         contentTextStyle: const TextStyle(color: text, fontSize: 16),
         behavior: SnackBarBehavior.floating,
         // 浮在底部控件上方，手机和平板用同一条底边。
-        insetPadding: const EdgeInsets.fromLTRB(16, 8, 16, 108),
+        insetPadding: const EdgeInsets.fromLTRB(16, 8, 16, 140),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),
     );
