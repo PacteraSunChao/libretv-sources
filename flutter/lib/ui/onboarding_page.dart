@@ -135,10 +135,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
       ),
       PageViewModel(
         titleWidget: _GuideTitle('收藏', metrics: m),
-        bodyWidget: _GuideBody(
-          metrics: m,
-          lines: const ['长按画面可快速收藏或取消收藏。'],
-        ),
+        bodyWidget: _GuideBody(metrics: m, lines: const ['长按画面可快速收藏或取消收藏。']),
         image: _IconBadge(Icons.star_rounded, metrics: m),
         decoration: m.decoration,
         useScrollView: true,
@@ -205,6 +202,34 @@ class _OnboardingPageState extends State<OnboardingPage> {
                       fontWeight: FontWeight.w700,
                     ),
                   ),
+                  overrideBack: (context, onPressed) {
+                    return _OnboardingNavButton(
+                      height: metrics.ctaMinHeight,
+                      onPressed: onPressed,
+                      child: Text(
+                        '上一页',
+                        style: TextStyle(
+                          color: TvTheme.textMuted,
+                          fontSize: metrics.navFontSize,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    );
+                  },
+                  overrideNext: (context, onPressed) {
+                    return _OnboardingNavButton(
+                      height: metrics.ctaMinHeight,
+                      onPressed: onPressed,
+                      child: Text(
+                        '下一页',
+                        style: TextStyle(
+                          color: TvTheme.accent,
+                          fontSize: metrics.navFontSize,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    );
+                  },
                   done: Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 4),
                     child: Text(
@@ -219,28 +244,35 @@ class _OnboardingPageState extends State<OnboardingPage> {
                   onDone: _startUsing,
                   overrideDone: (context, onPressed) {
                     return Center(
-                      child: FilledButton(
-                        onPressed: _loading ? null : onPressed,
-                        style: FilledButton.styleFrom(
-                          backgroundColor: TvTheme.accent,
-                          foregroundColor: const Color(0xFF1A1205),
-                          minimumSize: Size(
-                            metrics.ctaMinWidth,
-                            metrics.ctaMinHeight,
+                      child: SizedBox(
+                        height: metrics.ctaMinHeight,
+                        child: FilledButton(
+                          onPressed: _loading ? null : onPressed,
+                          style: FilledButton.styleFrom(
+                            backgroundColor: TvTheme.accent,
+                            foregroundColor: const Color(0xFF1A1205),
+                            minimumSize: Size(
+                              metrics.ctaMinWidth,
+                              metrics.ctaMinHeight,
+                            ),
+                            maximumSize: Size(
+                              double.infinity,
+                              metrics.ctaMinHeight,
+                            ),
+                            padding: EdgeInsets.symmetric(
+                              horizontal: metrics.isPad ? 28 : 20,
+                            ),
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                            textStyle: TextStyle(
+                              fontSize: metrics.ctaFontSize,
+                              fontWeight: FontWeight.w800,
+                            ),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(16),
+                            ),
                           ),
-                          padding: EdgeInsets.symmetric(
-                            horizontal: metrics.isPad ? 28 : 20,
-                            vertical: metrics.isPad ? 16 : 12,
-                          ),
-                          textStyle: TextStyle(
-                            fontSize: metrics.ctaFontSize,
-                            fontWeight: FontWeight.w800,
-                          ),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(16),
-                          ),
+                          child: const Text('看电视'),
                         ),
-                        child: const Text('看电视'),
                       ),
                     );
                   },
@@ -430,6 +462,37 @@ class _OnboardingMetrics {
       dotActiveWidth: 22,
       imageFlex: 2,
       bodyFlex: 3,
+    );
+  }
+}
+
+/// 上一页 / 下一页与「看电视」使用同一高度，避免最后一页底部栏被抬高。
+class _OnboardingNavButton extends StatelessWidget {
+  const _OnboardingNavButton({
+    required this.height,
+    required this.onPressed,
+    required this.child,
+  });
+
+  final double height;
+  final VoidCallback? onPressed;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: SizedBox(
+        height: height,
+        child: TextButton(
+          onPressed: onPressed,
+          style: TextButton.styleFrom(
+            minimumSize: Size(0, height),
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          ),
+          child: child,
+        ),
+      ),
     );
   }
 }
