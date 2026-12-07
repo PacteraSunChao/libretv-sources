@@ -1238,10 +1238,9 @@ class _FavoriteBurst extends StatelessWidget {
                     Text(
                       added ? '已收藏' : '已取消收藏',
                       style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 22,
-                        fontWeight: FontWeight.w700,
-                        shadows: [Shadow(color: Colors.black54, blurRadius: 8)],
+                        color: TvTheme.text,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                   ],
