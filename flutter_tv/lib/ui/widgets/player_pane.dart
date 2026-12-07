@@ -60,8 +60,8 @@ enum _DragZone { brightness, channel, volume }
 enum _AdjustKind { brightness, volume }
 
 class _PlayerPaneState extends State<PlayerPane> {
-  /// 左右边缘各约占 25%（落在行业常见的 22–28% 区间）。
-  static const double _edgeFraction = 0.25;
+  /// 左右各 1/5 调亮度/音量，中间 3/5 换台。
+  static const double _edgeFraction = 0.2;
   static const double _channelVelocityThreshold = 280;
   /// 左→右滑打开频道：速度或位移任一达标即可（适老、容错更大）。
   static const double _openChannelsVelocityThreshold = 280;
