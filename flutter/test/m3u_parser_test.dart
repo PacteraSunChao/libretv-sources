@@ -105,18 +105,18 @@ CCTV2,https://a.example.com/2.m3u8
   });
 
   group('sourceListUrlCandidates', () {
-    test('keeps jsDelivr first and adds mirror plus GitHub raw fallbacks', () {
+    test('tries GitHub raw first and keeps jsDelivr as fallback', () {
       const url =
           'https://cdn.jsdelivr.net/gh/PacteraSunChao/libretv-sources@main/a.json';
       expect(sourceListUrlCandidates(url), [
+        'https://raw.githubusercontent.com/PacteraSunChao/libretv-sources/main/a.json',
         url,
         'https://fastly.jsdelivr.net/gh/PacteraSunChao/libretv-sources@main/a.json',
         'https://gcore.jsdelivr.net/gh/PacteraSunChao/libretv-sources@main/a.json',
-        'https://raw.githubusercontent.com/PacteraSunChao/libretv-sources/main/a.json',
       ]);
     });
 
-    test('expands GitHub raw URLs to jsDelivr mirrors', () {
+    test('keeps GitHub raw first and adds jsDelivr mirrors after it', () {
       const url =
           'https://raw.githubusercontent.com/PacteraSunChao/libretv-sources/main/a.json';
       expect(sourceListUrlCandidates(url), [

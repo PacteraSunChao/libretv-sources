@@ -172,8 +172,8 @@ _GithubFileRef? _parseGithubFileUrl(String url) {
   return null;
 }
 
-/// 订阅 JSON 候选地址：原 URL 优先，jsDelivr 其他节点与 GitHub raw 作为回退。
-/// `cdn.jsdelivr.net` 对大仓偶发 403 时，换节点或直链仍可能取到同一份文件。
+/// 订阅 JSON 候选地址：GitHub 直链优先，jsDelivr 只在直链失败时回退。
+/// `@main` 在 jsDelivr 上会缓存最多 12 小时，先读直链才能拿到刚推送的订阅。
 List<String> sourceListUrlCandidates(String url) {
   final seen = <String>{};
   final out = <String>[];
@@ -185,13 +185,15 @@ List<String> sourceListUrlCandidates(String url) {
     out.add(n);
   }
 
-  add(url);
   final parsed = _parseGithubFileUrl(url);
+  if (parsed != null) {
+    add(parsed.rawUrl);
+  }
+  add(url);
   if (parsed != null) {
     for (final host in _jsdelivrGithubHosts) {
       add(parsed.jsdelivrUrl(host));
     }
-    add(parsed.rawUrl);
   }
   return out;
 }

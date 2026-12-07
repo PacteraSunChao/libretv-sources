@@ -26,11 +26,14 @@ void main() {
 ''';
 
   test(
-    'falls back after jsDelivr 403 and accepts the next valid JSON',
+    'falls back to jsDelivr after GitHub raw fails and accepts the next valid JSON',
     () async {
       final requested = <String>[];
       final client = MockClient((request) async {
         requested.add(request.url.toString());
+        if (request.url.host == 'raw.githubusercontent.com') {
+          return http.Response('not found', 404);
+        }
         if (request.url.host == 'cdn.jsdelivr.net') {
           return http.Response(
             'Package size exceeded the configured limit of 50 MB.',
@@ -50,6 +53,7 @@ void main() {
       expect(result.name, 'LibreTV 每日实测源');
       expect(result.liveSources, hasLength(1));
       expect(requested, [
+        'https://raw.githubusercontent.com/PacteraSunChao/libretv-sources/main/a.json',
         cdnUrl,
         'https://fastly.jsdelivr.net/gh/PacteraSunChao/libretv-sources@main/a.json',
       ]);
@@ -57,8 +61,10 @@ void main() {
   );
 
   test('does not treat a 200 HTML/text body as a valid subscription', () async {
+    final requested = <String>[];
     final client = MockClient((request) async {
-      if (request.url.host == 'raw.githubusercontent.com') {
+      requested.add(request.url.toString());
+      if (request.url.host == 'cdn.jsdelivr.net') {
         return _jsonOk(payload);
       }
       return http.Response(
@@ -72,6 +78,8 @@ void main() {
 
     final result = await service.fetchSourceList(cdnUrl);
     expect(result.liveSources.single.name, '聚合直播');
+    expect(requested.first, contains('raw.githubusercontent.com'));
+    expect(requested, contains(cdnUrl));
   });
 
   test('throws the last HTTP error when every candidate fails', () async {
