@@ -144,7 +144,7 @@ class _PlayerPaneState extends State<PlayerPane>
     _favoriteFx =
         AnimationController(
           vsync: this,
-          duration: const Duration(milliseconds: 1100),
+          duration: const Duration(milliseconds: 1400),
         )..addStatusListener((status) {
           if (status == AnimationStatus.completed && mounted) {
             setState(() => _favoriteBurstAdded = null);
@@ -1154,6 +1154,57 @@ class _ChannelSwitchLoading extends StatelessWidget {
   }
 }
 
+/// 空心星标上叠一层从下往上的金色填充。[fill] 为 0 时空心，为 1 时填满。
+class _FillingStar extends StatelessWidget {
+  const _FillingStar({required this.fill});
+
+  final double fill;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: 92,
+      height: 92,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          const Icon(
+            Icons.star_outline_rounded,
+            color: Colors.white,
+            size: 92,
+            shadows: [Shadow(color: Colors.black54, blurRadius: 16)],
+          ),
+          ClipRect(
+            clipper: _StarFillClipper(fill),
+            child: const Icon(
+              Icons.star_rounded,
+              color: TvTheme.accent,
+              size: 92,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _StarFillClipper extends CustomClipper<Rect> {
+  const _StarFillClipper(this.fill);
+
+  final double fill;
+
+  @override
+  Rect getClip(Size size) {
+    final height = size.height * fill.clamp(0.0, 1.0);
+    return Rect.fromLTWH(0, size.height - height, size.width, height);
+  }
+
+  @override
+  bool shouldReclip(covariant _StarFillClipper oldClipper) {
+    return oldClipper.fill != fill;
+  }
+}
+
 /// 收藏或取消收藏时，在画面中央弹出星标后淡出。
 class _FavoriteBurst extends StatelessWidget {
   const _FavoriteBurst({required this.added, required this.animation});
@@ -1168,8 +1219,12 @@ class _FavoriteBurst extends StatelessWidget {
         animation: animation,
         builder: (context, _) {
           final t = animation.value;
-          final pop = Curves.easeOutBack.transform((t / 0.28).clamp(0.0, 1.0));
-          final fade = t < 0.7 ? 1.0 : (1 - (t - 0.7) / 0.3).clamp(0.0, 1.0);
+          final pop = Curves.easeOutBack.transform((t / 0.2).clamp(0.0, 1.0));
+          final fillT = Curves.easeInOut.transform(
+            ((t - 0.18) / 0.42).clamp(0.0, 1.0),
+          );
+          final fill = added ? fillT : 1 - fillT;
+          final fade = t < 0.78 ? 1.0 : (1 - (t - 0.78) / 0.22).clamp(0.0, 1.0);
           return Opacity(
             opacity: fade,
             child: Center(
@@ -1178,14 +1233,7 @@ class _FavoriteBurst extends StatelessWidget {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(
-                      added ? Icons.star_rounded : Icons.star_border_rounded,
-                      color: added ? TvTheme.accent : Colors.white,
-                      size: 92,
-                      shadows: const [
-                        Shadow(color: Colors.black54, blurRadius: 16),
-                      ],
-                    ),
+                    _FillingStar(fill: fill),
                     const SizedBox(height: 8),
                     Text(
                       added ? '已收藏' : '已取消收藏',
