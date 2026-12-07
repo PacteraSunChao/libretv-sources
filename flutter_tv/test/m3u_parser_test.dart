@@ -103,4 +103,33 @@ CCTV2,https://a.example.com/2.m3u8
       expect(unwrapGithubProxyUrl(direct), isNull);
     });
   });
+
+  group('sourceListUrlCandidates', () {
+    test('keeps jsDelivr first and adds mirror plus GitHub raw fallbacks', () {
+      const url =
+          'https://cdn.jsdelivr.net/gh/PacteraSunChao/libretv-sources@main/a.json';
+      expect(sourceListUrlCandidates(url), [
+        url,
+        'https://fastly.jsdelivr.net/gh/PacteraSunChao/libretv-sources@main/a.json',
+        'https://gcore.jsdelivr.net/gh/PacteraSunChao/libretv-sources@main/a.json',
+        'https://raw.githubusercontent.com/PacteraSunChao/libretv-sources/main/a.json',
+      ]);
+    });
+
+    test('expands GitHub raw URLs to jsDelivr mirrors', () {
+      const url =
+          'https://raw.githubusercontent.com/PacteraSunChao/libretv-sources/main/a.json';
+      expect(sourceListUrlCandidates(url), [
+        url,
+        'https://cdn.jsdelivr.net/gh/PacteraSunChao/libretv-sources@main/a.json',
+        'https://fastly.jsdelivr.net/gh/PacteraSunChao/libretv-sources@main/a.json',
+        'https://gcore.jsdelivr.net/gh/PacteraSunChao/libretv-sources@main/a.json',
+      ]);
+    });
+
+    test('leaves unrelated subscription URLs alone', () {
+      const url = 'https://example.com/subscribe/a.json';
+      expect(sourceListUrlCandidates(url), [url]);
+    });
+  });
 }

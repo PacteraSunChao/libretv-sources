@@ -22,6 +22,13 @@ const _githubProxyHosts = <String>{
   'cdn.jsdmirror.com',
 };
 
+/// jsDelivr 的 GitHub 入口。`cdn` 偶发回源失败后会改拉整仓，大仓会 403。
+const _jsdelivrGithubHosts = <String>[
+  'cdn.jsdelivr.net',
+  'fastly.jsdelivr.net',
+  'gcore.jsdelivr.net',
+];
+
 void _log(String message) {
   debugPrint('[LibreTV] $message');
   developer.log(message, name: 'LibreTV');
@@ -103,6 +110,85 @@ List<String> playlistUrlCandidates(String url) {
   return out;
 }
 
+class _GithubFileRef {
+  const _GithubFileRef({
+    required this.owner,
+    required this.repo,
+    required this.ref,
+    required this.path,
+  });
+
+  final String owner;
+  final String repo;
+  final String ref;
+  final String path;
+
+  String get rawUrl =>
+      'https://raw.githubusercontent.com/$owner/$repo/$ref/$path';
+
+  String jsdelivrUrl(String host) =>
+      'https://$host/gh/$owner/$repo@$ref/$path';
+}
+
+_GithubFileRef? _parseGithubFileUrl(String url) {
+  final uri = Uri.tryParse(url.trim());
+  if (uri == null || !uri.hasScheme) return null;
+  final host = uri.host.toLowerCase();
+  final segs = uri.pathSegments.where((s) => s.isNotEmpty).toList();
+
+  if (_jsdelivrGithubHosts.contains(host) || host.endsWith('.jsdelivr.net')) {
+    // /gh/owner/repo@ref/path...
+    if (segs.length < 3 || segs[0] != 'gh') return null;
+    final owner = segs[1];
+    final repoAtRef = segs[2];
+    final at = repoAtRef.lastIndexOf('@');
+    if (at <= 0 || at == repoAtRef.length - 1) return null;
+    final path = segs.skip(3).join('/');
+    if (owner.isEmpty || path.isEmpty) return null;
+    return _GithubFileRef(
+      owner: owner,
+      repo: repoAtRef.substring(0, at),
+      ref: repoAtRef.substring(at + 1),
+      path: path,
+    );
+  }
+
+  if (host == 'raw.githubusercontent.com' && segs.length >= 4) {
+    return _GithubFileRef(
+      owner: segs[0],
+      repo: segs[1],
+      ref: segs[2],
+      path: segs.skip(3).join('/'),
+    );
+  }
+
+  return null;
+}
+
+/// 订阅 JSON 候选地址：原 URL 优先，jsDelivr 其他节点与 GitHub raw 作为回退。
+/// `cdn.jsdelivr.net` 对大仓偶发 403 时，换节点或直链仍可能取到同一份文件。
+List<String> sourceListUrlCandidates(String url) {
+  final seen = <String>{};
+  final out = <String>[];
+
+  void add(String? candidate) {
+    final n = _normalizeUrl(candidate, trimTrailingSlash: false);
+    if (n == null || seen.contains(n)) return;
+    seen.add(n);
+    out.add(n);
+  }
+
+  add(url);
+  final parsed = _parseGithubFileUrl(url);
+  if (parsed != null) {
+    for (final host in _jsdelivrGithubHosts) {
+      add(parsed.jsdelivrUrl(host));
+    }
+    add(parsed.rawUrl);
+  }
+  return out;
+}
+
 /// 解析 LibreTV-SourceList JSON（只取 liveSources；忽略点播 sources）。
 SourceListPayload parseSourceListPayload(dynamic json) {
   final asArray = json is List ? json : null;
@@ -155,23 +241,39 @@ class SubscriptionService {
 
   Future<SourceListPayload> fetchSourceList([String? url]) async {
     final target = normalizeSubscriptionUrl(url ?? subscriptionUrl);
-    _log('fetchSourceList → $target');
-    final res = await _client
-        .get(Uri.parse(target), headers: {'Accept': 'application/json'})
-        .timeout(const Duration(seconds: 20));
-    if (res.statusCode < 200 || res.statusCode >= 300) {
-      throw StateError('订阅请求失败: HTTP ${res.statusCode}');
+    final candidates = sourceListUrlCandidates(target);
+    _log('fetchSourceList → $target candidates=${candidates.length}');
+
+    Object? lastError;
+    for (var i = 0; i < candidates.length; i++) {
+      final candidate = candidates[i];
+      try {
+        _log('  try[$i] $candidate');
+        final res = await _client
+            .get(Uri.parse(candidate), headers: {'Accept': 'application/json'})
+            .timeout(const Duration(seconds: 20));
+        if (res.statusCode < 200 || res.statusCode >= 300) {
+          lastError = StateError('订阅请求失败: HTTP ${res.statusCode}');
+          _log('  fail[$i] HTTP ${res.statusCode}');
+          continue;
+        }
+        final decoded = jsonDecode(utf8.decode(res.bodyBytes));
+        final payload = parseSourceListPayload(decoded);
+        _log(
+          '订阅「${payload.name ?? kDefaultSubscriptionName}」'
+          ' liveSources=${payload.liveSources.length} via[$i]',
+        );
+        for (final s in payload.liveSources) {
+          _log('  · ${s.name}: ${s.url}');
+        }
+        return payload;
+      } catch (e) {
+        lastError = e;
+        _log('  fail[$i] $e');
+      }
     }
-    final decoded = jsonDecode(utf8.decode(res.bodyBytes));
-    final payload = parseSourceListPayload(decoded);
-    _log(
-      '订阅「${payload.name ?? kDefaultSubscriptionName}」'
-      ' liveSources=${payload.liveSources.length}',
-    );
-    for (final s in payload.liveSources) {
-      _log('  · ${s.name}: ${s.url}');
-    }
-    return payload;
+
+    throw lastError ?? StateError('订阅请求失败: 无可用地址');
   }
 
   Future<http.Response> _getPlaylist(String url) {
