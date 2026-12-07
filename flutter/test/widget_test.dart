@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:libretv_live/main.dart';
+import 'package:libretv_live/ui/theme.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
@@ -10,5 +11,9 @@ void main() {
     expect(find.byType(MaterialApp), findsOneWidget);
     await tester.pump();
     expect(find.byType(Image), findsWidgets);
+    expect(
+      tester.widget<Scaffold>(find.byType(Scaffold)).backgroundColor,
+      TvTheme.splashBg,
+    );
   });
 }

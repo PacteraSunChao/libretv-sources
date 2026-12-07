@@ -3,6 +3,9 @@ import 'package:material_ui/material_ui.dart';
 /// 影院深色主题：炭黑底 + 暖琥珀强调；尺寸按适老化加大。
 class TvTheme {
   static const bg = Color(0xFF0B0C0F);
+
+  /// 与应用图标底色一致，启动页用这个，避免纯黑和图标方块对不上。
+  static const splashBg = Color(0xFF0F0F0F);
   static const surface = Color(0xFF14161C);
   static const surfaceHigh = Color(0xFF1C1F28);
   static const border = Color(0xFF2A2E3A);

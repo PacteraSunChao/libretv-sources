@@ -47,6 +47,10 @@ void main() {
       (await prefs.loadLastSubscriptionFetchAt())!.millisecondsSinceEpoch,
       at.millisecondsSinceEpoch,
     );
+    expect((await prefs.loadChannelCatalog())!.channels.map((c) => c.name), [
+      '湖南卫视',
+      'CCTV-1',
+    ]);
 
     final raw = (await SharedPreferences.getInstance()).getString(
       'channel_catalog_enc',
@@ -70,6 +74,59 @@ void main() {
     final sp = await SharedPreferences.getInstance();
     expect(sp.getString('channel_catalog_json'), isNull);
     expect(sp.getString('channel_catalog_enc'), isNull);
+  });
+
+  test('last_group / onboarding / 手势提示以密文落盘，并删掉旧明文键', () async {
+    await prefs.saveLastChannel(
+      const LiveChannel(id: '1', name: 'CCTV-1', url: 'http://a', group: '央视'),
+    );
+    await prefs.saveOnboardingDone();
+    await prefs.saveGestureTipShown();
+
+    expect(await prefs.loadLastGroup(), '央视');
+    expect(await prefs.loadOnboardingDone(), isTrue);
+    expect(await prefs.loadGestureTipShown(), isTrue);
+
+    final sp = await SharedPreferences.getInstance();
+    expect(sp.getString('last_group_enc')!.startsWith('enc:v1:'), isTrue);
+    expect(sp.getString('onboarding_done_enc')!.startsWith('enc:v1:'), isTrue);
+    expect(
+      sp.getString('player_gesture_tip_shown_enc')!.startsWith('enc:v1:'),
+      isTrue,
+    );
+    expect(sp.getString('last_group_enc')!.contains('央视'), isFalse);
+    expect(sp.getString('last_group'), isNull);
+    expect(sp.getBool('onboarding_done'), isNull);
+    expect(sp.getBool('player_gesture_tip_shown'), isNull);
+  });
+
+  test('旧明文 last_group / onboarding / 手势提示会迁移后删除', () async {
+    SharedPreferences.setMockInitialValues({
+      'last_group': '卫视',
+      'onboarding_done': true,
+      'player_gesture_tip_shown': true,
+    });
+    prefs = PrefsService(
+      crypto: LocalCacheCrypto(
+        testKeyBytes: Uint8List.fromList(List<int>.generate(32, (i) => i + 1)),
+      ),
+    );
+
+    expect(await prefs.loadLastGroup(), '卫视');
+    expect(await prefs.loadOnboardingDone(), isTrue);
+    expect(await prefs.loadGestureTipShown(), isTrue);
+
+    final sp = await SharedPreferences.getInstance();
+    expect(sp.getString('last_group'), isNull);
+    expect(sp.getBool('onboarding_done'), isNull);
+    expect(sp.getBool('player_gesture_tip_shown'), isNull);
+    expect(sp.getString('last_group_enc')!.startsWith('enc:v1:'), isTrue);
+    expect(sp.getString('onboarding_done_enc')!.startsWith('enc:v1:'), isTrue);
+    expect(
+      sp.getString('player_gesture_tip_shown_enc')!.startsWith('enc:v1:'),
+      isTrue,
+    );
+    expect(sp.getString('last_group_enc')!.contains('卫视'), isFalse);
   });
 
   test('favorites / history 以密文落盘', () async {

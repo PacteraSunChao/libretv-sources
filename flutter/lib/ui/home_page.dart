@@ -104,12 +104,33 @@ class _HomePageState extends State<HomePage> {
 
   Future<void> _bootstrap() async {
     final seed = widget.initialResult;
+    // 频道表解密较慢，先并行读；上次频道一出来就开播，不等整表。
+    final catalogFuture = _prefs.loadChannelCatalog();
+    final fetchAtFuture = _prefs.loadLastSubscriptionFetchAt();
     final last = await _prefs.loadLastChannel();
+    if (!mounted) return;
+    final early =
+        last ??
+        (seed != null && seed.channels.isNotEmpty ? seed.channels.first : null);
+    if (early != null && early.url.isNotEmpty) {
+      setState(() {
+        _current = early;
+        _lastGroup = early.group;
+        if (seed != null && seed.channels.isNotEmpty) {
+          _channels = seed.channels;
+          _groups = seed.groups;
+          _subscriptionName = seed.subscriptionName;
+          _liveSourceCount = seed.liveSourceCount;
+        }
+        _bootstrapped = true;
+      });
+    }
+
     final lastGroup = await _prefs.loadLastGroup();
     final favorites = await _prefs.loadFavorites();
     final history = await _prefs.loadHistory();
-    final cachedCatalog = await _prefs.loadChannelCatalog();
-    final lastFetchAt = await _prefs.loadLastSubscriptionFetchAt();
+    final cachedCatalog = await catalogFuture;
+    final lastFetchAt = await fetchAtFuture;
     final catalog = seed ?? cachedCatalog;
     if (!mounted) return;
 
@@ -424,7 +445,7 @@ class _HomePageState extends State<HomePage> {
 
     if (!_bootstrapped) {
       return const Scaffold(
-        backgroundColor: Colors.black,
+        backgroundColor: TvTheme.splashBg,
         body: Center(
           child: FractionallySizedBox(
             widthFactor: 0.28,

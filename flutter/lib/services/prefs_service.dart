@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/live_models.dart';
@@ -10,18 +11,21 @@ class PrefsService {
     : _crypto = crypto ?? LocalCacheCrypto();
 
   static const _keyLastChannel = 'last_channel_enc';
-  static const _keyLastGroup = 'last_group';
+  static const _keyLastGroup = 'last_group_enc';
   static const _keyFavorites = 'favorites_enc';
   static const _keyHistory = 'history_enc';
   static const _keyChannelCatalog = 'channel_catalog_enc';
+  static const _keyGestureTipShown = 'player_gesture_tip_shown_enc';
+  static const _keyOnboardingDone = 'onboarding_done_enc';
 
-  /// 旧版明文键，发现后立刻删除，避免继续可读。
+  /// 旧版明文键，发现后迁移或删除，避免继续可读。
   static const _legacyLastChannel = 'last_channel_json';
+  static const _legacyLastGroup = 'last_group';
   static const _legacyFavorites = 'favorites_json';
   static const _legacyHistory = 'history_json';
   static const _legacyChannelCatalog = 'channel_catalog_json';
-  static const _keyGestureTipShown = 'player_gesture_tip_shown';
-  static const _keyOnboardingDone = 'onboarding_done';
+  static const _legacyGestureTipShown = 'player_gesture_tip_shown';
+  static const _legacyOnboardingDone = 'onboarding_done';
   static const historyCap = 100;
 
   /// 距上次成功拉取超过此时长才允许自动重新拉订阅。
@@ -29,24 +33,40 @@ class PrefsService {
 
   final LocalCacheCrypto _crypto;
 
-  Future<bool> loadOnboardingDone() async {
-    final prefs = await SharedPreferences.getInstance();
-    return prefs.getBool(_keyOnboardingDone) ?? false;
+  /// 同一轮启动里频道表只解密、解析一次，避免启动后再整表解一遍时间戳。
+  PlaylistLoadResult? _catalogCache;
+  DateTime? _catalogFetchAtCache;
+  bool _catalogCacheReady = false;
+  Future<void>? _catalogLoadFuture;
+
+  Future<bool> loadOnboardingDone() {
+    return _loadSealedBool(
+      key: _keyOnboardingDone,
+      legacyKey: _legacyOnboardingDone,
+    );
   }
 
-  Future<void> saveOnboardingDone() async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool(_keyOnboardingDone, true);
+  Future<void> saveOnboardingDone() {
+    return _saveSealedBool(
+      _keyOnboardingDone,
+      true,
+      legacyKey: _legacyOnboardingDone,
+    );
   }
 
-  Future<bool> loadGestureTipShown() async {
-    final prefs = await SharedPreferences.getInstance();
-    return prefs.getBool(_keyGestureTipShown) ?? false;
+  Future<bool> loadGestureTipShown() {
+    return _loadSealedBool(
+      key: _keyGestureTipShown,
+      legacyKey: _legacyGestureTipShown,
+    );
   }
 
-  Future<void> saveGestureTipShown() async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool(_keyGestureTipShown, true);
+  Future<void> saveGestureTipShown() {
+    return _saveSealedBool(
+      _keyGestureTipShown,
+      true,
+      legacyKey: _legacyGestureTipShown,
+    );
   }
 
   Future<void> saveLastChannel(LiveChannel channel) async {
@@ -55,7 +75,7 @@ class PrefsService {
     await prefs.setString(_keyLastChannel, sealed);
     await prefs.remove(_legacyLastChannel);
     if (channel.group != null) {
-      await prefs.setString(_keyLastGroup, channel.group!);
+      await _saveLastGroup(channel.group!);
     }
   }
 
@@ -80,7 +100,25 @@ class PrefsService {
 
   Future<String?> loadLastGroup() async {
     final prefs = await SharedPreferences.getInstance();
-    return prefs.getString(_keyLastGroup);
+    final sealed = await _readSealedValue(prefs, key: _keyLastGroup);
+    if (sealed != null) {
+      await prefs.remove(_legacyLastGroup);
+      return sealed.isEmpty ? null : sealed;
+    }
+
+    final legacy = prefs.getString(_legacyLastGroup);
+    if (legacy == null || legacy.isEmpty) {
+      await prefs.remove(_legacyLastGroup);
+      return null;
+    }
+    await _saveLastGroup(legacy);
+    return legacy;
+  }
+
+  Future<void> _saveLastGroup(String group) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_keyLastGroup, await _crypto.seal(group));
+    await prefs.remove(_legacyLastGroup);
   }
 
   Future<List<LiveChannel>> loadFavorites() async {
@@ -132,63 +170,73 @@ class PrefsService {
     final sealed = await _crypto.seal(plaintext);
     await prefs.setString(_keyChannelCatalog, sealed);
     await prefs.remove(_legacyChannelCatalog);
-  }
-
-  Future<PlaylistLoadResult?> loadChannelCatalog() async {
-    final prefs = await SharedPreferences.getInstance();
-    final raw = await _readSealedOrClear(
-      prefs,
-      key: _keyChannelCatalog,
-      legacyKey: _legacyChannelCatalog,
-    );
-    if (raw == null || raw.isEmpty) return null;
-    try {
-      final map = jsonDecode(raw) as Map<String, dynamic>;
-      final rawChannels = map['channels'];
-      if (rawChannels is! List) return null;
-      final channels = rawChannels
-          .whereType<Map>()
-          .map((e) => LiveChannel.fromJson(Map<String, dynamic>.from(e)))
-          .where((c) => c.url.isNotEmpty)
-          .toList();
-      if (channels.isEmpty) return null;
-      final rawGroups = map['groups'];
-      final groups = rawGroups is List
-          ? rawGroups.whereType<String>().where((g) => g.isNotEmpty).toList()
-          : <String>{
-              for (final c in channels)
-                if (c.group != null && c.group!.isNotEmpty) c.group!,
-            }.toList();
-      return PlaylistLoadResult(
+    _rememberCatalog(
+      PlaylistLoadResult(
         channels: channels,
         groups: groups,
         failedSources: const [],
-        subscriptionName: map['subscriptionName'] as String?,
-        liveSourceCount: (map['liveSourceCount'] as num?)?.toInt() ?? 0,
-      );
-    } catch (_) {
-      await prefs.remove(_keyChannelCatalog);
-      return null;
-    }
+        subscriptionName: subscriptionName,
+        liveSourceCount: liveSourceCount,
+      ),
+      fetchedAt,
+    );
+  }
+
+  Future<PlaylistLoadResult?> loadChannelCatalog() async {
+    await _ensureCatalogLoaded();
+    return _catalogCache;
   }
 
   /// 与频道表一并持久化的上次成功拉取时间；解密失败或无记录则返回 null。
   Future<DateTime?> loadLastSubscriptionFetchAt() async {
+    await _ensureCatalogLoaded();
+    return _catalogFetchAtCache;
+  }
+
+  Future<void> _ensureCatalogLoaded() {
+    return _catalogLoadFuture ??= _loadCatalogOnce();
+  }
+
+  Future<void> _loadCatalogOnce() async {
+    if (_catalogCacheReady) return;
     final prefs = await SharedPreferences.getInstance();
-    final raw = await _readSealedOrClear(
-      prefs,
-      key: _keyChannelCatalog,
-      legacyKey: _legacyChannelCatalog,
-    );
-    if (raw == null || raw.isEmpty) return null;
-    try {
-      final map = jsonDecode(raw) as Map<String, dynamic>;
-      final ms = (map['lastSubscriptionFetchAt'] as num?)?.toInt();
-      if (ms == null || ms <= 0) return null;
-      return DateTime.fromMillisecondsSinceEpoch(ms);
-    } catch (_) {
-      return null;
+    final legacy = prefs.getString(_legacyChannelCatalog);
+    if (legacy != null && legacy.isNotEmpty) {
+      await prefs.remove(_legacyChannelCatalog);
     }
+
+    final blob = prefs.getString(_keyChannelCatalog);
+    if (blob == null || blob.isEmpty) {
+      _rememberCatalog(null, null);
+      return;
+    }
+    if (!_crypto.looksEncrypted(blob)) {
+      await prefs.remove(_keyChannelCatalog);
+      _rememberCatalog(null, null);
+      return;
+    }
+
+    try {
+      // 密钥必须在主 isolate 读取；频道表解密和 JSON 解析放到后台。
+      final keyBytes = await _crypto.keyBytes();
+      final parsed = await compute(
+        decryptAndParseChannelCatalog,
+        ChannelCatalogDecryptJob(blob: blob, keyBytes: keyBytes),
+      );
+      if (parsed.catalog == null && parsed.fetchedAt == null) {
+        await prefs.remove(_keyChannelCatalog);
+      }
+      _rememberCatalog(parsed.catalog, parsed.fetchedAt);
+    } catch (_) {
+      await prefs.remove(_keyChannelCatalog);
+      _rememberCatalog(null, null);
+    }
+  }
+
+  void _rememberCatalog(PlaylistLoadResult? catalog, DateTime? fetchedAt) {
+    _catalogCache = catalog;
+    _catalogFetchAtCache = fetchedAt;
+    _catalogCacheReady = true;
   }
 
   /// 打开 App 时是否应自动拉远程订阅（非手动刷新）。
@@ -251,6 +299,55 @@ class PrefsService {
     await prefs.remove(legacyKey);
   }
 
+  Future<void> _saveSealedBool(
+    String key,
+    bool value, {
+    required String legacyKey,
+  }) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(key, await _crypto.seal(value ? 'true' : 'false'));
+    await prefs.remove(legacyKey);
+  }
+
+  /// 读加密布尔；只有旧明文时先迁到密文，再删明文键。
+  Future<bool> _loadSealedBool({
+    required String key,
+    required String legacyKey,
+  }) async {
+    final prefs = await SharedPreferences.getInstance();
+    final sealed = await _readSealedValue(prefs, key: key);
+    if (sealed != null) {
+      await prefs.remove(legacyKey);
+      return sealed == 'true';
+    }
+
+    final legacy = prefs.getBool(legacyKey);
+    if (legacy == null) return false;
+    await _saveSealedBool(key, legacy, legacyKey: legacyKey);
+    return legacy;
+  }
+
+  /// 读已有密文；密文损坏则清空。旧明文键留给调用方迁移后再删。
+  Future<String?> _readSealedValue(
+    SharedPreferences prefs, {
+    required String key,
+  }) async {
+    final raw = prefs.getString(key);
+    if (raw == null || raw.isEmpty) return null;
+
+    if (!_crypto.looksEncrypted(raw)) {
+      await prefs.remove(key);
+      return null;
+    }
+
+    final plain = await _crypto.open(raw);
+    if (plain == null) {
+      await prefs.remove(key);
+      return null;
+    }
+    return plain;
+  }
+
   /// 读取密文；解密失败或仍是明文旧数据时清空并返回 null（触发重新拉取）。
   Future<String?> _readSealedOrClear(
     SharedPreferences prefs, {
@@ -277,4 +374,72 @@ class PrefsService {
     }
     return plain;
   }
+}
+
+class ChannelCatalogDecryptJob {
+  const ChannelCatalogDecryptJob({required this.blob, required this.keyBytes});
+
+  final String blob;
+  final Uint8List keyBytes;
+}
+
+/// 后台解密并解析频道表，避免启动时卡住界面。
+ChannelCatalogParseResult decryptAndParseChannelCatalog(
+  ChannelCatalogDecryptJob job,
+) {
+  final plain = LocalCacheCrypto.decryptWithKey(job.blob, job.keyBytes);
+  if (plain == null || plain.isEmpty) {
+    return const ChannelCatalogParseResult();
+  }
+  return parseChannelCatalogJson(plain);
+}
+
+class ChannelCatalogParseResult {
+  const ChannelCatalogParseResult({this.catalog, this.fetchedAt});
+
+  final PlaylistLoadResult? catalog;
+  final DateTime? fetchedAt;
+}
+
+/// 后台解析已解密的频道表 JSON。无有效频道时 [catalog] 为 null。
+ChannelCatalogParseResult parseChannelCatalogJson(String raw) {
+  final decoded = jsonDecode(raw);
+  if (decoded is! Map) {
+    return const ChannelCatalogParseResult();
+  }
+  final map = Map<String, dynamic>.from(decoded);
+  final ms = (map['lastSubscriptionFetchAt'] as num?)?.toInt();
+  final fetchedAt = (ms == null || ms <= 0)
+      ? null
+      : DateTime.fromMillisecondsSinceEpoch(ms);
+
+  final rawChannels = map['channels'];
+  if (rawChannels is! List) {
+    return ChannelCatalogParseResult(fetchedAt: fetchedAt);
+  }
+  final channels = rawChannels
+      .whereType<Map>()
+      .map((e) => LiveChannel.fromJson(Map<String, dynamic>.from(e)))
+      .where((c) => c.url.isNotEmpty)
+      .toList();
+  if (channels.isEmpty) {
+    return ChannelCatalogParseResult(fetchedAt: fetchedAt);
+  }
+  final rawGroups = map['groups'];
+  final groups = rawGroups is List
+      ? rawGroups.whereType<String>().where((g) => g.isNotEmpty).toList()
+      : <String>{
+          for (final c in channels)
+            if (c.group != null && c.group!.isNotEmpty) c.group!,
+        }.toList();
+  return ChannelCatalogParseResult(
+    catalog: PlaylistLoadResult(
+      channels: channels,
+      groups: groups,
+      failedSources: const [],
+      subscriptionName: map['subscriptionName'] as String?,
+      liveSourceCount: (map['liveSourceCount'] as num?)?.toInt() ?? 0,
+    ),
+    fetchedAt: fetchedAt,
+  );
 }

@@ -61,6 +61,30 @@ class LocalCacheCrypto {
     return _encrypter = Encrypter(AES(key, mode: AESMode.gcm, padding: null));
   }
 
+  /// 供后台 isolate 解密大缓存。先在主 isolate 取出密钥。
+  Future<Uint8List> keyBytes() async {
+    final key = await _key();
+    return Uint8List.fromList(key.bytes);
+  }
+
+  /// 用已取出的 AES 密钥解密。失败返回 null。
+  static String? decryptWithKey(String blob, Uint8List keyBytes) {
+    if (!blob.startsWith(_blobPrefix) || keyBytes.length != 32) return null;
+    final body = blob.substring(_blobPrefix.length);
+    final sep = body.indexOf(':');
+    if (sep <= 0 || sep >= body.length - 1) return null;
+    try {
+      final iv = IV.fromBase64(body.substring(0, sep));
+      final cipher = Encrypted.fromBase64(body.substring(sep + 1));
+      final encrypter = Encrypter(
+        AES(Key(keyBytes), mode: AESMode.gcm, padding: null),
+      );
+      return encrypter.decrypt(cipher, iv: iv);
+    } catch (_) {
+      return null;
+    }
+  }
+
   /// 把 UTF-8 明文封成 prefs 可存的密文。
   Future<String> seal(String plaintext) async {
     final encrypter = await _aes();
@@ -71,18 +95,7 @@ class LocalCacheCrypto {
 
   /// 解密失败返回 null，调用方按空缓存处理。
   Future<String?> open(String blob) async {
-    if (!blob.startsWith(_blobPrefix)) return null;
-    final body = blob.substring(_blobPrefix.length);
-    final sep = body.indexOf(':');
-    if (sep <= 0 || sep >= body.length - 1) return null;
-    try {
-      final iv = IV.fromBase64(body.substring(0, sep));
-      final cipher = Encrypted.fromBase64(body.substring(sep + 1));
-      final encrypter = await _aes();
-      return encrypter.decrypt(cipher, iv: iv);
-    } catch (_) {
-      return null;
-    }
+    return decryptWithKey(blob, await keyBytes());
   }
 
   bool looksEncrypted(String raw) => raw.startsWith(_blobPrefix);
