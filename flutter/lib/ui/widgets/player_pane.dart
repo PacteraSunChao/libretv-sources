@@ -69,7 +69,8 @@ enum _DragZone { brightness, channel, volume }
 
 enum _AdjustKind { brightness, volume }
 
-class _PlayerPaneState extends State<PlayerPane> with WidgetsBindingObserver {
+class _PlayerPaneState extends State<PlayerPane>
+    with WidgetsBindingObserver, SingleTickerProviderStateMixin {
   /// 左右各留这一比例给亮度/音量，中间区域上下滑换台。
   static const double _edgeFraction = 0.2;
   static const double _channelVelocityThreshold = 280;
@@ -122,6 +123,9 @@ class _PlayerPaneState extends State<PlayerPane> with WidgetsBindingObserver {
   bool _volumeUnavailableLogged = false;
   bool _landscapeForced = false;
 
+  late final AnimationController _favoriteFx;
+  bool? _favoriteBurstAdded;
+
   static const List<DeviceOrientation> _allOrientations = [
     DeviceOrientation.portraitUp,
     DeviceOrientation.portraitDown,
@@ -137,6 +141,15 @@ class _PlayerPaneState extends State<PlayerPane> with WidgetsBindingObserver {
   @override
   void initState() {
     super.initState();
+    _favoriteFx =
+        AnimationController(
+          vsync: this,
+          duration: const Duration(milliseconds: 1100),
+        )..addStatusListener((status) {
+          if (status == AnimationStatus.completed && mounted) {
+            setState(() => _favoriteBurstAdded = null);
+          }
+        });
     WidgetsBinding.instance.addObserver(this);
     unawaited(WakelockPlus.enable());
     _player = Player(
@@ -359,6 +372,10 @@ class _PlayerPaneState extends State<PlayerPane> with WidgetsBindingObserver {
     super.didUpdateWidget(oldWidget);
     if (widget.channel?.url != oldWidget.channel?.url) {
       _playCurrent();
+      if (_favoriteBurstAdded != null) {
+        _favoriteFx.stop();
+        _favoriteBurstAdded = null;
+      }
     }
     if (widget.channelsOpen && !oldWidget.channelsOpen) {
       setState(() => _chromeVisible = true);
@@ -694,9 +711,18 @@ class _PlayerPaneState extends State<PlayerPane> with WidgetsBindingObserver {
     });
   }
 
+  void _toggleFavorite() {
+    final channel = widget.channel;
+    if (channel == null || channel.url.isEmpty) return;
+    setState(() => _favoriteBurstAdded = !widget.isFavorite);
+    _favoriteFx.forward(from: 0);
+    widget.onToggleFavorite?.call();
+  }
+
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _favoriteFx.dispose();
     _hideTimer?.cancel();
     _readyDebounce?.cancel();
     _pendingHardErrorTimer?.cancel();
@@ -791,7 +817,7 @@ class _PlayerPaneState extends State<PlayerPane> with WidgetsBindingObserver {
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: _onTapSurface,
-        onLongPress: widget.onToggleFavorite,
+        onLongPress: _toggleFavorite,
         onVerticalDragStart: _onVerticalDragStart,
         onVerticalDragUpdate: _onVerticalDragUpdate,
         onVerticalDragEnd: _onVerticalDragEnd,
@@ -883,6 +909,11 @@ class _PlayerPaneState extends State<PlayerPane> with WidgetsBindingObserver {
                 ),
               if (_adjustVisible && _adjustKind != null)
                 _GestureAdjustOverlay(kind: _adjustKind!, value: _adjustValue),
+              if (_favoriteBurstAdded != null)
+                _FavoriteBurst(
+                  added: _favoriteBurstAdded!,
+                  animation: _favoriteFx,
+                ),
               AnimatedOpacity(
                 opacity: _chromeVisible || widget.channelsOpen ? 1 : 0,
                 duration: const Duration(milliseconds: 220),
@@ -896,7 +927,7 @@ class _PlayerPaneState extends State<PlayerPane> with WidgetsBindingObserver {
                         busyHint: widget.busyHint,
                         isFavorite: widget.isFavorite,
                         onChannels: widget.onToggleChannels,
-                        onFavorite: widget.onToggleFavorite,
+                        onFavorite: _toggleFavorite,
                         onRefresh: widget.onRefresh,
                         switchDirection: widget.switchDirection,
                       ),
@@ -1118,6 +1149,59 @@ class _ChannelSwitchLoading extends StatelessWidget {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// 收藏或取消收藏时，在画面中央弹出星标后淡出。
+class _FavoriteBurst extends StatelessWidget {
+  const _FavoriteBurst({required this.added, required this.animation});
+
+  final bool added;
+  final Animation<double> animation;
+
+  @override
+  Widget build(BuildContext context) {
+    return IgnorePointer(
+      child: AnimatedBuilder(
+        animation: animation,
+        builder: (context, _) {
+          final t = animation.value;
+          final pop = Curves.easeOutBack.transform((t / 0.28).clamp(0.0, 1.0));
+          final fade = t < 0.7 ? 1.0 : (1 - (t - 0.7) / 0.3).clamp(0.0, 1.0);
+          return Opacity(
+            opacity: fade,
+            child: Center(
+              child: Transform.scale(
+                scale: 0.55 + 0.45 * pop,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      added ? Icons.star_rounded : Icons.star_border_rounded,
+                      color: added ? TvTheme.accent : Colors.white,
+                      size: 92,
+                      shadows: const [
+                        Shadow(color: Colors.black54, blurRadius: 16),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      added ? '已收藏' : '已取消收藏',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 22,
+                        fontWeight: FontWeight.w700,
+                        shadows: [Shadow(color: Colors.black54, blurRadius: 8)],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        },
       ),
     );
   }

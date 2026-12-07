@@ -443,15 +443,6 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     }
     setState(() => _favorites = list);
     _bumpSheet();
-    final messenger = ScaffoldMessenger.of(context);
-    messenger
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(added ? '已收藏 ${channel.name}' : '已取消收藏 ${channel.name}'),
-          duration: const Duration(seconds: 2),
-        ),
-      );
     await _prefs.saveFavorites(list);
   }
 
