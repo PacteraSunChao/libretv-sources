@@ -80,16 +80,24 @@ LibreTV-SourceList JSON，只用 `liveSources`：
 - Pad 侧栏 / Phone 底部抽屉选台
 - 右上角刷新订阅；长按切换收藏；本地记住上次频道
 
-## 打 APK
+## 打包
+
+Android 和 iOS 都用 Fastlane：
 
 ```bash
 cd flutter
-flutter build apk --release
+fastlane android apk
+fastlane ios ipa
 ```
 
 打包时会读取当前 Git 提交次数，写入 APK 的 `versionCode` 和 iOS 的 `CFBundleVersion`。版本名仍用 `pubspec.yaml` 里的 `1.0.0`。
 
-产物：`build/app/outputs/flutter-apk/app-release.apk`
+产物：
+
+- APK：`build/app/outputs/flutter-apk/app-release.apk`
+- IPA：`build/ios/ipa/*.ipa`
+
+iOS 需要本机 Xcode 已登录可用于 `org.sun.tv.live` 的 Apple 开发者账号。
 
 ## 测试
 

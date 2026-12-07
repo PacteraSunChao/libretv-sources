@@ -1,0 +1,43 @@
+default_platform(:android)
+
+def flutter_dir
+  File.expand_path("..", __dir__)
+end
+
+def commit_build_number
+  script = File.join(flutter_dir, "tool", "commit_build_number.sh")
+  number = sh("sh", script).to_s.strip
+  UI.user_error!("无法读取提交号: #{number}") unless number.match?(/\A[1-9]\d*\z/)
+  number
+end
+
+platform :android do
+  desc "打 release APK。versionCode 使用当前 Git 提交次数。"
+  lane :apk do
+    build_number = commit_build_number
+    Dir.chdir(flutter_dir) do
+      sh("flutter", "build", "apk", "--release", "--build-number=#{build_number}")
+    end
+
+    apk = File.join(flutter_dir, "build", "app", "outputs", "flutter-apk", "app-release.apk")
+    UI.user_error!("没有生成 APK: #{apk}") unless File.exist?(apk)
+    UI.success("APK: #{apk}")
+    UI.success("versionCode: #{build_number}")
+  end
+end
+
+platform :ios do
+  desc "打 IPA。CFBundleVersion 使用当前 Git 提交次数。"
+  lane :ipa do
+    build_number = commit_build_number
+    Dir.chdir(flutter_dir) do
+      # Release 使用企业内部分发描述文件 SunTV InHouse。
+      sh("flutter", "build", "ipa", "--release", "--build-number=#{build_number}", "--export-method=enterprise")
+    end
+
+    ipas = Dir[File.join(flutter_dir, "build", "ios", "ipa", "*.ipa")]
+    UI.user_error!("没有生成 IPA") if ipas.empty?
+    UI.success("IPA: #{ipas.first}")
+    UI.success("CFBundleVersion: #{build_number}")
+  end
+end
