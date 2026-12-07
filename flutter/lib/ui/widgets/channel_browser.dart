@@ -1,12 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../models/live_models.dart';
-import '../../services/voice_search_service.dart';
 import '../theme.dart';
 import 'channel_filter.dart';
 
 /// 适老选台：顶栏 Tabs（频道 / 收藏 / 历史）。
-/// 频道 tab 保留两级 分组→频道 + 语音搜索；收藏/历史为扁平大列表。
+/// 频道 tab 保留两级 分组→频道 + 文本搜索；收藏/历史为扁平大列表。
 ///
 /// 搜索只过滤视图，永不改写父级传入的 [channels] / favorites / history。
 class ChannelBrowser extends StatefulWidget {
@@ -57,12 +56,6 @@ class _ChannelBrowserState extends State<ChannelBrowser> {
   final _searchController = TextEditingController();
   final _searchFocus = FocusNode();
   final _listKey = GlobalKey();
-  final _voice = VoiceSearchService();
-
-  /// 语音会话开始前的查询；错误/取消时还原，避免把空结果写死。
-  String _voiceBaselineQuery = '';
-  bool _voiceSessionActive = false;
-  bool _voiceGotFinal = false;
 
   /// 主列表只读引用；过滤一律走 [_channelFiltered] 副本。
   List<LiveChannel> get _masterChannels => widget.channels;
@@ -98,7 +91,6 @@ class _ChannelBrowserState extends State<ChannelBrowser> {
   @override
   void dispose() {
     _unfocusSearch();
-    _voice.dispose();
     _searchController.dispose();
     _searchFocus.dispose();
     super.dispose();
@@ -186,7 +178,6 @@ class _ChannelBrowserState extends State<ChannelBrowser> {
       case BrowseMode.channels:
         return _channelFiltered;
       case BrowseMode.favorites:
-        // 收藏/历史不参与语音与文本过滤，避免被搜空。
         return widget.favorites;
       case BrowseMode.history:
         return widget.history;
@@ -200,15 +191,10 @@ class _ChannelBrowserState extends State<ChannelBrowser> {
 
   void _setMode(BrowseMode mode) {
     if (_mode == mode) return;
-    // 切走频道 tab 时丢弃未完成的语音会话，不把临时识别带到收藏/历史。
-    _voiceSessionActive = false;
-    _voiceGotFinal = false;
-    _voice.cancel();
     setState(() {
       _mode = mode;
       _query = '';
       _searchController.clear();
-      _voice.clearError();
       if (mode != BrowseMode.channels) {
         _inGroup = false;
       }
@@ -223,7 +209,6 @@ class _ChannelBrowserState extends State<ChannelBrowser> {
       _inGroup = true;
       _query = '';
       _searchController.clear();
-      _voice.clearError();
     });
     widget.onGroupPicked?.call(group == _all ? '' : group);
     WidgetsBinding.instance.addPostFrameCallback((_) => _scrollToSelected());
@@ -234,7 +219,6 @@ class _ChannelBrowserState extends State<ChannelBrowser> {
       _inGroup = false;
       _query = '';
       _searchController.clear();
-      _voice.clearError();
     });
   }
 
@@ -243,97 +227,8 @@ class _ChannelBrowserState extends State<ChannelBrowser> {
     _applyQuery('');
   }
 
-  void _applyQuery(String v, {bool fromVoice = false}) {
-    // 语音过滤仅作用于「频道」tab；收藏/历史保持原列表。
-    if (fromVoice && _mode != BrowseMode.channels) return;
-    setState(() {
-      _query = v;
-      if (fromVoice && v.trim().isNotEmpty) {
-        _inGroup = true;
-        _group = _all;
-      }
-    });
-  }
-
-  void _setSearchField(String text) {
-    _searchController.text = text;
-    _searchController.selection = TextSelection.collapsed(offset: text.length);
-  }
-
-  void _restoreVoiceBaseline() {
-    _setSearchField(_voiceBaselineQuery);
-    _applyQuery(_voiceBaselineQuery);
-  }
-
-  void _toast(String message) {
-    if (!mounted) return;
-    final messenger = ScaffoldMessenger.maybeOf(context);
-    messenger?.hideCurrentSnackBar();
-    messenger?.showSnackBar(
-      SnackBar(content: Text(message), duration: const Duration(seconds: 2)),
-    );
-  }
-
-  Future<void> _toggleVoice() async {
-    if (_mode != BrowseMode.channels) return;
-
-    if (_voice.isListening) {
-      // 用户点停：若已有识别内容则保留，不再整段撤销（Android 上尤其常见）。
-      await _voice.stop();
-      _voiceSessionActive = false;
-      final heard = _voice.lastHeard.trim();
-      if (!_voiceGotFinal && heard.isNotEmpty) {
-        _voiceGotFinal = true;
-        _setSearchField(heard);
-        _applyQuery(heard, fromVoice: true);
-      } else if (!_voiceGotFinal) {
-        _restoreVoiceBaseline();
-      }
-      if (mounted) setState(() {});
-      return;
-    }
-
-    _voiceBaselineQuery = _query;
-    _voiceGotFinal = false;
-    _voiceSessionActive = true;
-    _voice.clearError();
-
-    await _voice.start(
-      onPartial: (text) {
-        if (!_voiceSessionActive || !mounted) return;
-        _setSearchField(text);
-        _applyQuery(text, fromVoice: true);
-      },
-      onFinal: (text) {
-        if (!mounted) return;
-        // done/超时提升 final 时 session 可能已标 false，仍要写入结果。
-        _voiceGotFinal = true;
-        _voiceSessionActive = false;
-        _setSearchField(text);
-        _applyQuery(text, fromVoice: true);
-      },
-      onError: (message) {
-        final heard = _voice.lastHeard.trim();
-        _voiceSessionActive = false;
-        if (heard.isNotEmpty) {
-          // 硬错误前若已听出内容，保留，避免 Android 误清。
-          _voiceGotFinal = true;
-          _setSearchField(heard);
-          _applyQuery(heard, fromVoice: true);
-        } else {
-          _voiceGotFinal = false;
-          _restoreVoiceBaseline();
-        }
-        _toast(message);
-        _voice.clearError();
-        if (mounted) setState(() {});
-      },
-      onStateChanged: () {
-        if (mounted) setState(() {});
-      },
-    );
-
-    if (mounted) setState(() {});
+  void _applyQuery(String v) {
+    setState(() => _query = v);
   }
 
   void _scrollToSelected() {
@@ -462,56 +357,35 @@ class _ChannelBrowserState extends State<ChannelBrowser> {
         if (showChannelLevels) ...[
           Padding(
             padding: EdgeInsets.fromLTRB(pad, 4, pad, 8),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                Expanded(
-                  child: TextField(
-                    controller: _searchController,
-                    focusNode: _searchFocus,
-                    style: const TextStyle(
-                      color: TvTheme.text,
-                      fontSize: TvTheme.fontSearch,
-                      fontWeight: FontWeight.w500,
-                    ),
-                    decoration: InputDecoration(
-                      hintText: '搜索频道（可跨分组）',
-                      prefixIcon: const Icon(
-                        Icons.search_rounded,
-                        color: TvTheme.textMuted,
-                        size: 26,
-                      ),
-                      suffixIcon: _query.isEmpty
-                          ? null
-                          : IconButton(
-                              tooltip: '清除',
-                              onPressed: _clearSearch,
-                              icon: const Icon(
-                                Icons.clear_rounded,
-                                color: TvTheme.textMuted,
-                              ),
-                            ),
-                    ),
-                    onChanged: (v) => _applyQuery(v),
-                  ),
+            child: TextField(
+              controller: _searchController,
+              focusNode: _searchFocus,
+              style: const TextStyle(
+                color: TvTheme.text,
+                fontSize: TvTheme.fontSearch,
+                fontWeight: FontWeight.w500,
+              ),
+              decoration: InputDecoration(
+                hintText: '搜索频道（可跨分组）',
+                prefixIcon: const Icon(
+                  Icons.search_rounded,
+                  color: TvTheme.textMuted,
+                  size: 26,
                 ),
-                const SizedBox(width: 10),
-                _MicButton(state: _voice.state, onPressed: _toggleVoice),
-              ],
+                suffixIcon: _query.isEmpty
+                    ? null
+                    : IconButton(
+                        tooltip: '清除',
+                        onPressed: _clearSearch,
+                        icon: const Icon(
+                          Icons.clear_rounded,
+                          color: TvTheme.textMuted,
+                        ),
+                      ),
+              ),
+              onChanged: (v) => _applyQuery(v),
             ),
           ),
-          if (_voice.isListening)
-            Padding(
-              padding: EdgeInsets.fromLTRB(pad, 0, pad, 8),
-              child: const Text(
-                '正在听，请说频道名…',
-                style: TextStyle(
-                  color: TvTheme.accent,
-                  fontSize: 16,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ),
         ],
         Expanded(
           child: showChannels
@@ -673,42 +547,6 @@ class _TabChip extends StatelessWidget {
                 ),
               ),
             ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _MicButton extends StatelessWidget {
-  const _MicButton({required this.state, required this.onPressed});
-
-  final VoiceSearchState state;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    final listening = state == VoiceSearchState.listening;
-    final errored = state == VoiceSearchState.error;
-    return Material(
-      color: listening
-          ? TvTheme.accent
-          : (errored
-                ? TvTheme.danger.withValues(alpha: 0.25)
-                : TvTheme.surfaceHigh),
-      borderRadius: BorderRadius.circular(14),
-      child: InkWell(
-        onTap: onPressed,
-        borderRadius: BorderRadius.circular(14),
-        child: SizedBox(
-          width: TvTheme.touchMin + 4,
-          height: TvTheme.touchMin + 4,
-          child: Icon(
-            listening ? Icons.stop_rounded : Icons.mic_rounded,
-            size: 30,
-            color: listening
-                ? TvTheme.bg
-                : (errored ? TvTheme.danger : TvTheme.text),
           ),
         ),
       ),

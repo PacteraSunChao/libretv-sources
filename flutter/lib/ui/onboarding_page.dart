@@ -134,12 +134,12 @@ class _OnboardingPageState extends State<OnboardingPage> {
         useRowInLandscape: true,
       ),
       PageViewModel(
-        titleWidget: _GuideTitle('收藏与语音搜台', metrics: m),
+        titleWidget: _GuideTitle('收藏', metrics: m),
         bodyWidget: _GuideBody(
           metrics: m,
-          lines: const ['长按画面可快速收藏或取消收藏。', '打开侧栏后，可用语音说出频道名称来搜索。'],
+          lines: const ['长按画面可快速收藏或取消收藏。'],
         ),
-        image: _IconBadge(Icons.mic_rounded, metrics: m),
+        image: _IconBadge(Icons.star_rounded, metrics: m),
         decoration: m.decoration,
         useScrollView: true,
         useRowInLandscape: true,
