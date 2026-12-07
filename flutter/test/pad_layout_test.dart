@@ -11,5 +11,6 @@ void main() {
   test('tablet uses pad layout in portrait and landscape', () {
     expect(isPadLayout(const Size(834, 1194)), isTrue);
     expect(isPadLayout(const Size(1194, 834)), isTrue);
+    expect(kPlayerControlBottom, greaterThan(kPlayerFooterBottom + 12));
   });
 }

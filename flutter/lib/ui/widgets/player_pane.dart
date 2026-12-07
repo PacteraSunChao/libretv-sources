@@ -30,6 +30,7 @@ class PlayerPane extends StatefulWidget {
     this.channelsOpen = false,
     this.busyHint,
     this.browseLabel,
+    this.subscriptionFooter,
     this.channelIndex = 0,
     this.switchDirection = 0,
   });
@@ -49,6 +50,9 @@ class PlayerPane extends StatefulWidget {
 
   /// 左下 OSD：当前浏览上下文（分组名 / 收藏 / 历史）。
   final String? browseLabel;
+
+  /// 底部订阅信息。与其它控件一起显示，并在超时后隐藏。
+  final String? subscriptionFooter;
 
   /// 当前滑动列表中的 1-based 台号（电视家风格大号显示）。
   final int channelIndex;
@@ -941,6 +945,9 @@ class _PlayerPaneState extends State<PlayerPane> with WidgetsBindingObserver {
                         forced: _landscapeForced,
                         onTap: _onLandscapeButtonTap,
                       ),
+                      if (widget.subscriptionFooter != null &&
+                          !widget.channelsOpen)
+                        _SubscriptionFooter(text: widget.subscriptionFooter!),
                     ],
                   ),
                 ),
@@ -1017,7 +1024,7 @@ class _ChannelNumberOsd extends StatelessWidget {
       child: SafeArea(
         top: false,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 0, 120, 88),
+          padding: const EdgeInsets.fromLTRB(20, 0, 120, kPlayerControlBottom),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
@@ -1242,7 +1249,7 @@ class _LandscapeForceButton extends StatelessWidget {
       child: SafeArea(
         top: false,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 0, 16, 88),
+          padding: const EdgeInsets.fromLTRB(12, 0, 16, kPlayerControlBottom),
           child: Tooltip(
             message: forced ? '点击恢复跟随设备方向' : '点击锁定横屏观看',
             child: Material(
@@ -1444,6 +1451,34 @@ class _ChromeBar extends StatelessWidget {
                   ],
                 ),
               ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// 底部订阅信息。跟随控件显隐，位置与手机、平板共用安全区边距。
+class _SubscriptionFooter extends StatelessWidget {
+  const _SubscriptionFooter({required this.text});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Align(
+      alignment: Alignment.bottomLeft,
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, kPlayerFooterBottom),
+          child: IgnorePointer(
+            child: Text(
+              text,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(color: Color(0x44FFFFFF), fontSize: 10),
             ),
           ),
         ),

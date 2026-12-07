@@ -8,6 +8,13 @@ bool isPadLayout(Size size) => size.shortestSide >= kPadShortestSide;
 /// 片源尺寸未知时使用的直播标准比例。
 const double kDefaultVideoAspect = 16 / 9;
 
+/// 播放页底部订阅信息，距安全区底边的间距。手机和平板共用。
+const double kPlayerFooterBottom = 8;
+
+/// 左下台号和右下横屏按钮，距安全区底边的间距。
+/// 让开底部订阅信息，手机横屏也不再额外抬高。
+const double kPlayerControlBottom = 36;
+
 /// 在安全区内按比例放下播放器。
 /// 竖屏用安全区宽度定高度；横屏用安全区高度定宽度。超出另一边时整体缩小。
 Size playerFrameSize({required Size safeSize, required double aspectRatio}) {
@@ -106,6 +113,8 @@ class TvTheme {
         backgroundColor: surfaceHigh,
         contentTextStyle: const TextStyle(color: text, fontSize: 16),
         behavior: SnackBarBehavior.floating,
+        // 浮在底部控件上方，手机和平板用同一条底边。
+        insetPadding: const EdgeInsets.fromLTRB(16, 8, 16, 108),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),
     );

@@ -535,6 +535,10 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
             onOpenChannels: () => _onOpenChannels(isPad),
             onToggleFavorite: _toggleFavorite,
             onRefresh: _onRefresh,
+            subscriptionFooter: _subscriptionName == null
+                ? null
+                : '$_subscriptionName · ${_channels.length} 频道'
+                      '${_liveSourceCount > 0 ? ' · $_liveSourceCount 源' : ''}',
           ),
           if (isPad)
             AnimatedPositioned(
@@ -577,21 +581,6 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                   child: CircularProgressIndicator(
                     strokeWidth: 2,
                     color: TvTheme.accent,
-                  ),
-                ),
-              ),
-            ),
-          if (_subscriptionName != null && !_channelsOpen && isPad)
-            Positioned(
-              left: 20,
-              bottom: 14,
-              child: IgnorePointer(
-                child: Text(
-                  '$_subscriptionName · ${_channels.length} 频道'
-                  '${_liveSourceCount > 0 ? ' · $_liveSourceCount 源' : ''}',
-                  style: const TextStyle(
-                    color: Color(0x44FFFFFF),
-                    fontSize: 10,
                   ),
                 ),
               ),
