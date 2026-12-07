@@ -150,12 +150,14 @@ export default function DownloadsPage() {
                         t.status === 'error') && (
                         <button
                           type="button"
-                          className="px-2 py-1 rounded bg-chip hover:bg-hover text-xs text-content"
+                          aria-label="继续"
+                          title="继续"
+                          className="p-1.5 rounded bg-chip hover:bg-hover text-content"
                           onClick={() =>
                             requestDownloadAction({ type: 'pause-resume', id: t.id })
                           }
                         >
-                          继续
+                          <Icon name="play" className="w-4 h-4" />
                         </button>
                       )}
                       {t.status === 'completed' && t.savedToDisk === false && (

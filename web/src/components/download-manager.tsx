@@ -509,10 +509,12 @@ export function DownloadManager({ isOpen, onClose }: { isOpen: boolean; onClose:
                 {(t.status === 'paused' || t.status === 'waiting' || t.status === 'error') && (
                   <button
                     type="button"
-                    className="px-2 py-1 rounded bg-chip hover:bg-hover text-xs text-content transition-colors"
+                    aria-label="继续"
+                    title="继续"
+                    className="p-1.5 rounded bg-chip hover:bg-hover text-content transition-colors"
                     onClick={() => void onPauseResume(t)}
                   >
-                    继续
+                    <Icon name="play" className="w-4 h-4" />
                   </button>
                 )}
                 {t.status === 'completed' && t.savedToDisk === false && savedTargets.current.has(t.id) && (
