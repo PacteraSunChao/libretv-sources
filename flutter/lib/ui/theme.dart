@@ -5,6 +5,37 @@ const double kPadShortestSide = 600;
 
 bool isPadLayout(Size size) => size.shortestSide >= kPadShortestSide;
 
+/// 片源尺寸未知时使用的直播标准比例。
+const double kDefaultVideoAspect = 16 / 9;
+
+/// 在安全区内按比例放下播放器。
+/// 竖屏用安全区宽度定高度；横屏用安全区高度定宽度。超出另一边时整体缩小。
+Size playerFrameSize({required Size safeSize, required double aspectRatio}) {
+  final aspect = aspectRatio > 0 ? aspectRatio : kDefaultVideoAspect;
+  final maxW = safeSize.width;
+  final maxH = safeSize.height;
+  if (maxW <= 0 || maxH <= 0) return Size.zero;
+
+  late double width;
+  late double height;
+  if (maxH >= maxW) {
+    width = maxW;
+    height = width / aspect;
+    if (height > maxH) {
+      height = maxH;
+      width = height * aspect;
+    }
+  } else {
+    height = maxH;
+    width = height * aspect;
+    if (width > maxW) {
+      width = maxW;
+      height = width / aspect;
+    }
+  }
+  return Size(width, height);
+}
+
 /// 影院深色主题：炭黑底 + 暖琥珀强调；尺寸按适老化加大。
 class TvTheme {
   static const bg = Color(0xFF0B0C0F);

@@ -64,7 +64,7 @@ enum _DragZone { brightness, channel, volume }
 
 enum _AdjustKind { brightness, volume }
 
-class _PlayerPaneState extends State<PlayerPane> {
+class _PlayerPaneState extends State<PlayerPane> with WidgetsBindingObserver {
   /// 左右各 1/5 调亮度/音量；中间 3/5 整高都可上下滑换台。
   static const double _edgeFraction = 0.2;
   static const double _channelVelocityThreshold = 280;
@@ -145,6 +145,7 @@ class _PlayerPaneState extends State<PlayerPane> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     unawaited(WakelockPlus.enable());
     _player = Player(
       configuration: const PlayerConfiguration(
@@ -217,6 +218,7 @@ class _PlayerPaneState extends State<PlayerPane> {
     _playerSubs.add(
       _player.stream.width.listen((_) {
         if (!mounted) return;
+        setState(() {});
         _maybeClearAwaitingPlayback();
         _maybeDismissErrorOverlay();
       }),
@@ -224,6 +226,7 @@ class _PlayerPaneState extends State<PlayerPane> {
     _playerSubs.add(
       _player.stream.height.listen((_) {
         if (!mounted) return;
+        setState(() {});
         _maybeClearAwaitingPlayback();
         _maybeDismissErrorOverlay();
       }),
@@ -708,7 +711,18 @@ class _PlayerPaneState extends State<PlayerPane> {
   }
 
   @override
+  void didChangeMetrics() {
+    // 横竖屏切换后立刻按新尺寸重排，并在下一帧再排一次，避免纹理沿用旧比例。
+    if (!mounted) return;
+    setState(() {});
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) setState(() {});
+    });
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _hideTimer?.cancel();
     _readyDebounce?.cancel();
     _pendingHardErrorTimer?.cancel();
@@ -721,6 +735,38 @@ class _PlayerPaneState extends State<PlayerPane> {
     unawaited(SystemChrome.setPreferredOrientations(_allOrientations));
     _player.dispose();
     super.dispose();
+  }
+
+  /// 安全区内按比例放下播放器：竖屏跟宽度，横屏跟高度。
+  Widget _fittedVideo() {
+    final vw = _player.state.width ?? 0;
+    final vh = _player.state.height ?? 0;
+    final aspect = (vw > 0 && vh > 0) ? vw / vh : kDefaultVideoAspect;
+    return SafeArea(
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final frame = playerFrameSize(
+            safeSize: Size(constraints.maxWidth, constraints.maxHeight),
+            aspectRatio: aspect,
+          );
+          return Center(
+            child: SizedBox(
+              width: frame.width,
+              height: frame.height,
+              child: Video(
+                key: ValueKey(
+                  'video-${frame.width.toStringAsFixed(1)}x${frame.height.toStringAsFixed(1)}-$aspect',
+                ),
+                controller: _controller,
+                controls: NoVideoControls,
+                fill: Colors.black,
+                fit: BoxFit.contain,
+              ),
+            ),
+          );
+        },
+      ),
+    );
   }
 
   @override
@@ -787,11 +833,7 @@ class _PlayerPaneState extends State<PlayerPane> {
             fit: StackFit.expand,
             children: [
               if (channel != null)
-                Video(
-                  controller: _controller,
-                  controls: NoVideoControls,
-                  fill: Colors.black,
-                )
+                _fittedVideo()
               else
                 Center(
                   child: Column(
@@ -975,7 +1017,6 @@ class _ChannelNumberOsd extends StatelessWidget {
       child: SafeArea(
         top: false,
         child: Padding(
-          // 抬高，避免与底部 toast / SnackBar 重叠。
           padding: const EdgeInsets.fromLTRB(20, 0, 120, 88),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -1201,7 +1242,6 @@ class _LandscapeForceButton extends StatelessWidget {
       child: SafeArea(
         top: false,
         child: Padding(
-          // 抬高，避免与底部 toast / SnackBar 重叠。
           padding: const EdgeInsets.fromLTRB(12, 0, 16, 88),
           child: Tooltip(
             message: forced ? '点击恢复跟随设备方向' : '点击锁定横屏观看',
