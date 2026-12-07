@@ -90,6 +90,10 @@ class _PlayerPaneState extends State<PlayerPane> {
   Timer? _readyDebounce;
   String? _playingUrl;
   int _loadGeneration = 0;
+  /// 换台后上一台迟到的硬错误先挂起，确认当前台仍未出画再显示。
+  String? _pendingHardError;
+  Timer? _pendingHardErrorTimer;
+  DateTime? _openStartedAt;
 
   _DragZone? _activeZone;
   _AdjustKind? _adjustKind;
@@ -136,28 +140,30 @@ class _PlayerPaneState extends State<PlayerPane> {
     }
     _playerSubs.add(_player.stream.error.listen((e) {
       if (!mounted || e.isEmpty) return;
-      // 软错误：模拟器无声、直播瞬时卡顿/读超时等 — 不盖「播放失败」。
-      if (_isSoftAudioError(e) || _isTransientStreamError(e)) {
+      final generation = _loadGeneration;
+      // 软错误：模拟器无声、直播瞬时卡顿/读超时、不可 seek 提示等 — 不盖「播放失败」。
+      if (_isSoftAudioError(e) ||
+          _isTransientStreamError(e) ||
+          _isNonFatalSeekHint(e)) {
         debugPrint('[player] soft stream error (ignored): $e');
-        if (_error != null && _hasVisibleVideo) {
+        _maybeDismissErrorOverlay();
+        if (_error != null && _isNonFatalSeekHint(_error!)) {
           setState(() => _error = null);
         }
         return;
       }
-      // 已出画仍报非致命网络类文案时，再兜一层，避免误挡画面。
+      // 当前台已出画：迟到的上一台失败、以及播放中的非致命网络毛刺，都不盖画面。
+      if (_isCurrentMediaOnScreen) {
+        debugPrint('[player] hard error while current video on screen (ignored): $e');
+        _maybeDismissErrorOverlay();
+        return;
+      }
       if (_hasVisibleVideo && _looksLikeNetworkBlip(e)) {
         debugPrint('[player] network blip while playing (ignored): $e');
         if (_error != null) setState(() => _error = null);
         return;
       }
-      _readyDebounce?.cancel();
-      _readyDebounce = null;
-      debugPrint('[player] overlay SHOW reason=hard_error error=$e');
-      setState(() {
-        _error = e;
-        _awaitingPlayback = false;
-        _openSettled = false;
-      });
+      _queueOrShowHardError(e, generation);
     }));
     _playerSubs.add(_player.stream.playing.listen((_) {
       if (!mounted) return;
@@ -165,6 +171,7 @@ class _PlayerPaneState extends State<PlayerPane> {
         unawaited(WakelockPlus.enable());
       }
       _maybeClearAwaitingPlayback();
+      _maybeDismissErrorOverlay();
     }));
     _playerSubs.add(_player.stream.buffering.listen((buffering) {
       if (!mounted) return;
@@ -173,14 +180,17 @@ class _PlayerPaneState extends State<PlayerPane> {
         _sawBufferingAfterOpen = true;
       }
       _maybeClearAwaitingPlayback();
+      _maybeDismissErrorOverlay();
     }));
     _playerSubs.add(_player.stream.width.listen((_) {
       if (!mounted) return;
       _maybeClearAwaitingPlayback();
+      _maybeDismissErrorOverlay();
     }));
     _playerSubs.add(_player.stream.height.listen((_) {
       if (!mounted) return;
       _maybeClearAwaitingPlayback();
+      _maybeDismissErrorOverlay();
     }));
     _playCurrent();
     _scheduleHide();
@@ -238,6 +248,75 @@ class _PlayerPaneState extends State<PlayerPane> {
         _awaitingPlayback = false;
         _error = null;
       });
+      _clearPendingHardError();
+    });
+  }
+
+  /// 当前这次开流已经真正出画：playing + 宽高 > 0，且不是上一台残留尺寸。
+  bool get _isCurrentMediaOnScreen {
+    if (!_openSettled) return false;
+    final state = _player.state;
+    final w = state.width ?? 0;
+    final h = state.height ?? 0;
+    if (!(state.playing && w > 0 && h > 0)) return false;
+    final dimsFresh =
+        w != (_baselineWidth ?? -1) || h != (_baselineHeight ?? -1);
+    return dimsFresh || _sawBufferingAfterOpen;
+  }
+
+  void _maybeDismissErrorOverlay() {
+    if (_error == null || !_isCurrentMediaOnScreen) return;
+    debugPrint('[player] overlay HIDE reason=current_video_on_screen');
+    setState(() => _error = null);
+    _clearPendingHardError();
+  }
+
+  void _clearPendingHardError() {
+    _pendingHardErrorTimer?.cancel();
+    _pendingHardErrorTimer = null;
+    _pendingHardError = null;
+  }
+
+  /// 硬错误先挂起一小段：换台时上一台的 format/TCP 失败经常晚到。
+  /// 当前台随后出画就丢掉；仍无画面才盖「播放失败」。
+  void _queueOrShowHardError(String e, int generation) {
+    if (generation != _loadGeneration) {
+      debugPrint('[player] stale generation error (ignored): $e');
+      return;
+    }
+    _pendingHardError = e;
+    debugPrint('[player] hard error queued generation=$generation error=$e');
+    _schedulePendingHardError(generation, const Duration(milliseconds: 500));
+  }
+
+  void _schedulePendingHardError(int generation, Duration delay) {
+    _pendingHardErrorTimer?.cancel();
+    _pendingHardErrorTimer = Timer(delay, () {
+      _pendingHardErrorTimer = null;
+      if (!mounted || generation != _loadGeneration) return;
+      final pending = _pendingHardError;
+      if (pending == null || pending.isEmpty) return;
+      // open() 未完成时，这条错误仍可能属于上一台。
+      final openWait = _openStartedAt == null
+          ? Duration.zero
+          : DateTime.now().difference(_openStartedAt!);
+      if (!_openSettled && openWait < const Duration(seconds: 3)) {
+        _schedulePendingHardError(generation, const Duration(milliseconds: 200));
+        return;
+      }
+      _pendingHardError = null;
+      if (_isCurrentMediaOnScreen) {
+        debugPrint('[player] queued hard error dropped, current video on screen');
+        _maybeDismissErrorOverlay();
+        return;
+      }
+      _readyDebounce?.cancel();
+      _readyDebounce = null;
+      debugPrint('[player] overlay SHOW reason=hard_error error=$pending');
+      setState(() {
+        _error = pending;
+        _awaitingPlayback = false;
+      });
     });
   }
 
@@ -289,6 +368,16 @@ class _PlayerPaneState extends State<PlayerPane> {
         lower.contains('audio device');
   }
 
+  /// 直播流通常不可精确 seek；mpv 仍可能打出 force-seekable 提示。
+  /// 这不是播放失败，出画前后都不应盖「播放失败」。
+  static bool _isNonFatalSeekHint(String e) {
+    final lower = e.toLowerCase();
+    return lower.contains('force-seekable') ||
+        lower.contains('cannot seek in this stream') ||
+        lower.contains("can't seek in this stream") ||
+        lower.contains('not seekable');
+  }
+
   /// 直播源瞬时读失败 / 超时：播放器常能自行恢复，勿当致命错误。
   static bool _isTransientStreamError(String e) {
     final lower = e.toLowerCase();
@@ -329,6 +418,8 @@ class _PlayerPaneState extends State<PlayerPane> {
     final generation = ++_loadGeneration;
     _readyDebounce?.cancel();
     _readyDebounce = null;
+    _clearPendingHardError();
+    _openStartedAt = DateTime.now();
     final baseline = _player.state;
     debugPrint(
       '[player] overlay SHOW reason=open_or_switch '
@@ -356,6 +447,7 @@ class _PlayerPaneState extends State<PlayerPane> {
       _maybeClearAwaitingPlayback();
     } catch (e) {
       if (mounted && generation == _loadGeneration) {
+        _clearPendingHardError();
         debugPrint('[player] overlay HIDE reason=open_exception error=$e');
         setState(() {
           _error = e.toString();
@@ -567,6 +659,7 @@ class _PlayerPaneState extends State<PlayerPane> {
   void dispose() {
     _hideTimer?.cancel();
     _readyDebounce?.cancel();
+    _pendingHardErrorTimer?.cancel();
     for (final sub in _playerSubs) {
       unawaited(sub.cancel());
     }
