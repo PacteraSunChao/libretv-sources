@@ -96,7 +96,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
         titleWidget: _GuideTitle('上下滑动换台', metrics: m),
         bodyWidget: _GuideBody(
           metrics: m,
-          lines: const ['在画面中间上下滑动，即可切换上一个 / 下一个频道。'],
+          lines: const ['在画面中间上下滑动，切换上一个或下一个频道。'],
         ),
         image: _IconBadge(Icons.swap_vert_rounded, metrics: m),
         decoration: m.decoration,
@@ -107,7 +107,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
         titleWidget: _GuideTitle('亮度与音量', metrics: m),
         bodyWidget: _GuideBody(
           metrics: m,
-          lines: const ['左侧上下滑调节亮度，右侧上下滑调节音量。'],
+          lines: const ['左侧上下滑调节亮度。', '右侧上下滑调节音量。'],
         ),
         image: _IconBadge(Icons.tune_rounded, metrics: m),
         decoration: m.decoration,
@@ -118,7 +118,11 @@ class _OnboardingPageState extends State<OnboardingPage> {
         titleWidget: _GuideTitle('打开频道列表', metrics: m),
         bodyWidget: _GuideBody(
           metrics: m,
-          lines: const ['在画面上从左向右滑动，即可打开频道列表。', '也可以点击右上角频道按钮打开。'],
+          lines: const [
+            '从左向右滑动，或点左上角列表按钮，打开频道列表。',
+            '列表顶部可切换频道、收藏和历史。',
+            '频道页可以按分组浏览，也可以搜索频道。',
+          ],
         ),
         image: _IconBadge(Icons.swipe_right_alt_rounded, metrics: m),
         decoration: m.decoration,
@@ -126,24 +130,23 @@ class _OnboardingPageState extends State<OnboardingPage> {
         useRowInLandscape: true,
       ),
       PageViewModel(
-        titleWidget: _GuideTitle('频道与快捷按钮', metrics: m),
+        titleWidget: _GuideTitle('收藏与刷新', metrics: m),
         bodyWidget: _GuideBody(
           metrics: m,
-          lines: const [
-            '侧栏顶部可切换「频道 / 收藏 / 历史」。',
-            '右上角：收藏 · 刷新订阅。',
-            '右下角可「横屏观看」或「跟随设备」方向。',
-          ],
+          lines: const ['点右上角星标，或长按画面，收藏或取消收藏。', '点右上角刷新按钮，重新获取最新订阅。'],
         ),
-        image: _IconBadge(Icons.view_sidebar_rounded, metrics: m),
+        image: _IconBadge(Icons.star_rounded, metrics: m),
         decoration: m.decoration,
         useScrollView: true,
         useRowInLandscape: true,
       ),
       PageViewModel(
-        titleWidget: _GuideTitle('收藏', metrics: m),
-        bodyWidget: _GuideBody(metrics: m, lines: const ['长按画面可快速收藏或取消收藏。']),
-        image: _IconBadge(Icons.star_rounded, metrics: m),
+        titleWidget: _GuideTitle('横屏与按钮', metrics: m),
+        bodyWidget: _GuideBody(
+          metrics: m,
+          lines: const ['点右下角按钮，锁定横屏，或恢复跟随设备方向。', '点一下画面，可以显示或隐藏这些按钮。'],
+        ),
+        image: _IconBadge(Icons.screen_rotation_rounded, metrics: m),
         decoration: m.decoration,
         useScrollView: true,
         useRowInLandscape: true,
