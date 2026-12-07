@@ -784,6 +784,17 @@ class _GroupTile extends StatelessWidget {
   }
 }
 
+/// 频道序号按最宽四位数 `9999` 量宽，保证 1–9999 都不折行。
+double _channelIndexWidth(BuildContext context, TextStyle style) {
+  final painter = TextPainter(
+    text: TextSpan(text: '9999', style: style),
+    textDirection: TextDirection.ltr,
+    textScaler: MediaQuery.textScalerOf(context),
+    maxLines: 1,
+  )..layout();
+  return painter.width.ceilToDouble() + 1;
+}
+
 class _ChannelTile extends StatelessWidget {
   const _ChannelTile({
     required this.channel,
@@ -805,6 +816,12 @@ class _ChannelTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final hPad = compact ? 6.0 : 8.0;
     final gap = compact ? 8.0 : 10.0;
+    final indexStyle = TextStyle(
+      color: active ? TvTheme.accent : TvTheme.textMuted,
+      fontSize: 16,
+      fontWeight: FontWeight.w600,
+      fontFeatures: const [FontFeature.tabularFigures()],
+    );
     return Material(
       color: Colors.transparent,
       child: InkWell(
@@ -826,16 +843,13 @@ class _ChannelTile extends StatelessWidget {
           child: Row(
             children: [
               SizedBox(
-                width: 32,
+                width: _channelIndexWidth(context, indexStyle),
                 child: Text(
                   '$index',
                   textAlign: TextAlign.right,
-                  style: TextStyle(
-                    color: active ? TvTheme.accent : TvTheme.textMuted,
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
-                    fontFeatures: const [FontFeature.tabularFigures()],
-                  ),
+                  maxLines: 1,
+                  softWrap: false,
+                  style: indexStyle,
                 ),
               ),
               SizedBox(width: gap),
