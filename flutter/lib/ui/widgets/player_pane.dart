@@ -887,10 +887,10 @@ class _PlayerPaneState extends State<PlayerPane> with WidgetsBindingObserver {
                           ),
                         ),
                         const SizedBox(height: 8),
-                        Text(
-                          _error!,
+                        const Text(
+                          '当前频道暂时无法播放，请切换到其他频道观看',
                           textAlign: TextAlign.center,
-                          style: const TextStyle(
+                          style: TextStyle(
                             color: TvTheme.textMuted,
                             fontSize: 12,
                           ),
