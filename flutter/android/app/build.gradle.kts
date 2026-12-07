@@ -22,11 +22,8 @@ android {
         // media_kit / libmpv 需要 API 21+；flutter_secure_storage AES-GCM 需 API 23+
         minSdk = maxOf(flutter.minSdkVersion, 23)
         targetSdk = flutter.targetSdkVersion
-        // Uses the version code from pubspec.yaml. When using split APKs, 1000 * ABI_VERSION
-        // is added automatically by Flutter. (https://developer.android.com/studio/build/configure-apk-splits#configure-APK-versions)
-        // You can force using the value of versionCode by specifying the `-P force-version-code-ignoring-abi=true`
-        // flag during build.
-        versionCode = flutter.versionCode
+        // 每次打包读取当前提交次数，作为 versionCode。
+        versionCode = commitBuildNumber()
         versionName = flutter.versionName
     }
 
@@ -47,4 +44,19 @@ kotlin {
 
 flutter {
     source = "../.."
+}
+
+fun commitBuildNumber(): Int {
+    val script = rootProject.projectDir.resolve("../tool/commit_build_number.sh")
+    val process = ProcessBuilder("sh", script.absolutePath)
+        .directory(rootProject.projectDir)
+        .redirectErrorStream(true)
+        .start()
+    val output = process.inputStream.bufferedReader().readText().trim()
+    val exit = process.waitFor()
+    val count = output.toIntOrNull()
+    if (exit != 0 || count == null || count <= 0) {
+        throw GradleException("无法把提交号写入 versionCode: $output")
+    }
+    return count
 }
