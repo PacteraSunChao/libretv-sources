@@ -20,15 +20,15 @@ class HomePage extends StatefulWidget {
   State<HomePage> createState() => _HomePageState();
 }
 
-class _HomePageState extends State<HomePage> {
-  static const _padBreakpoint = 768.0;
-
+class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   final _service = SubscriptionService();
   final _prefs = PrefsService();
 
   bool _bootstrapped = false;
   bool _refreshing = false;
   bool _channelsOpen = false;
+  bool _phoneSheetOpen = false;
+  bool? _portrait;
   String? _status;
   String? _error;
   String? _subscriptionName;
@@ -94,12 +94,33 @@ class _HomePageState extends State<HomePage> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
     _bootstrap();
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _portrait ??= MediaQuery.orientationOf(context) == Orientation.portrait;
+  }
+
+  @override
+  void didChangeMetrics() {
+    // 等新方向落到 MediaQuery 后再收起，避免竖屏抽屉在横屏里铺满或反过来看不见。
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final portrait =
+          MediaQuery.orientationOf(context) == Orientation.portrait;
+      if (_portrait == portrait) return;
+      _portrait = portrait;
+      _closeChannelsForOrientationChange();
+    });
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     _service.dispose();
     super.dispose();
@@ -361,7 +382,19 @@ class _HomePageState extends State<HomePage> {
     setState(() => _channelsOpen = !_channelsOpen);
   }
 
+  void _closeChannelsForOrientationChange() {
+    if (!_channelsOpen && !_phoneSheetOpen) return;
+    _unfocusChannelsSearch();
+    if (_phoneSheetOpen) {
+      final navigator = Navigator.of(context);
+      if (navigator.canPop()) navigator.pop();
+      _phoneSheetOpen = false;
+    }
+    if (_channelsOpen) setState(() => _channelsOpen = false);
+  }
+
   void _openPhoneSheet() {
+    _phoneSheetOpen = true;
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -403,6 +436,7 @@ class _HomePageState extends State<HomePage> {
         );
       },
     ).whenComplete(() {
+      _phoneSheetOpen = false;
       _unfocusChannelsSearch();
       if (mounted) setState(() => _channelsOpen = false);
     });
@@ -444,7 +478,7 @@ class _HomePageState extends State<HomePage> {
   @override
   Widget build(BuildContext context) {
     final size = MediaQuery.sizeOf(context);
-    final isPad = size.width >= _padBreakpoint;
+    final isPad = isPadLayout(size);
     final isPortrait = size.height > size.width;
     // 竖屏平板更宽（约 55% / 上限 640），横屏约 45% / 上限 560。
     final panelWidth = isPortrait

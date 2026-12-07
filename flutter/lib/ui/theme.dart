@@ -1,5 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
+/// 最短边达到该值视为平板。横屏手机宽度会超过 768，不能只看宽度。
+const double kPadShortestSide = 600;
+
+bool isPadLayout(Size size) => size.shortestSide >= kPadShortestSide;
+
 /// 影院深色主题：炭黑底 + 暖琥珀强调；尺寸按适老化加大。
 class TvTheme {
   static const bg = Color(0xFF0B0C0F);
