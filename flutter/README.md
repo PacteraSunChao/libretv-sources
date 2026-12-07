@@ -87,7 +87,7 @@ Android 和 iOS 都用 Fastlane：
 ```bash
 cd flutter
 fastlane android apk
-fastlane ios ipa
+fastlane ios release
 ```
 
 打包时会读取当前 Git 提交次数，写入 APK 的 `versionCode` 和 iOS 的 `CFBundleVersion`。版本名仍用 `pubspec.yaml` 里的 `1.0.0`。

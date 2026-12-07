@@ -28,7 +28,7 @@ end
 
 platform :ios do
   desc "打 IPA。CFBundleVersion 使用当前 Git 提交次数。"
-  lane :ipa do
+  lane :release do
     build_number = commit_build_number
     Dir.chdir(flutter_dir) do
       # Release 使用企业内部分发描述文件 SunTV InHouse。
