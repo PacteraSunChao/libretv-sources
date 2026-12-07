@@ -108,7 +108,8 @@ class VoiceSearchService {
   void _handlePlatformError(String raw) {
     final lower = raw.toLowerCase();
     // 无匹配 / 超时：Android 上很常见，若已有识别内容则当成功结束，不清空。
-    final soft = lower.contains('no_match') ||
+    final soft =
+        lower.contains('no_match') ||
         lower.contains('speech_timeout') ||
         lower.contains('timeout') ||
         lower.contains('network_timeout');

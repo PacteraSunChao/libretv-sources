@@ -31,8 +31,9 @@ String _nameFromUrl(String url) {
     final u = Uri.parse(url);
     final parts = u.pathSegments.where((s) => s.isNotEmpty).toList();
     if (parts.isNotEmpty) {
-      final decoded = Uri.decodeComponent(parts.last)
-          .replaceAll(RegExp(r'\.(m3u8?|flv|ts|mp4)$', caseSensitive: false), '');
+      final decoded = Uri.decodeComponent(
+        parts.last,
+      ).replaceAll(RegExp(r'\.(m3u8?|flv|ts|mp4)$', caseSensitive: false), '');
       if (decoded.isNotEmpty) return decoded;
     }
     return u.host;
@@ -42,10 +43,7 @@ String _nameFromUrl(String url) {
 }
 
 class _ExtinfContext {
-  _ExtinfContext({
-    required this.attrs,
-    required this.title,
-  });
+  _ExtinfContext({required this.attrs, required this.title});
 
   final Map<String, String> attrs;
   final String title;
@@ -74,16 +72,19 @@ List<LiveChannel> parseM3u(String content, [String? baseUrl]) {
           .replaceAll(_attrStripRe, '')
           .replaceFirst(RegExp(r'^#EXTINF\s*:\s*', caseSensitive: false), '');
       final commaIdx = stripped.indexOf(',');
-      final title = (commaIdx >= 0 ? stripped.substring(commaIdx + 1) : stripped)
-          .trim()
-          .replaceAll(RegExp(r'^"+|"+$'), '');
+      final title =
+          (commaIdx >= 0 ? stripped.substring(commaIdx + 1) : stripped)
+              .trim()
+              .replaceAll(RegExp(r'^"+|"+$'), '');
       ctx = _ExtinfContext(attrs: attrs, title: title);
       continue;
     }
 
     if (upper.startsWith('#EXTGRP:')) {
       final g = line.substring('#EXTGRP:'.length).trim();
-      if (ctx != null && g.isNotEmpty && !ctx.attrs.containsKey('group-title')) {
+      if (ctx != null &&
+          g.isNotEmpty &&
+          !ctx.attrs.containsKey('group-title')) {
         ctx.extGroup = g;
       }
       continue;
@@ -103,7 +104,9 @@ List<LiveChannel> parseM3u(String content, [String? baseUrl]) {
     final logo = logoRaw != null && logoRaw.isNotEmpty
         ? normalizeStreamUrl(logoRaw, baseUrl)
         : null;
-    final name = (cur?.title.isNotEmpty == true) ? cur!.title : _nameFromUrl(url);
+    final name = (cur?.title.isNotEmpty == true)
+        ? cur!.title
+        : _nameFromUrl(url);
     channels.add(
       LiveChannel(
         id: (tvgId != null && tvgId.isNotEmpty) ? tvgId : stableId(url),
@@ -114,7 +117,9 @@ List<LiveChannel> parseM3u(String content, [String? baseUrl]) {
             ? attrs['group-title']
             : (cur?.extGroup.isNotEmpty == true ? cur!.extGroup : null),
         tvgId: tvgId?.isNotEmpty == true ? tvgId : null,
-        rawName: attrs['tvg-name']?.isNotEmpty == true ? attrs['tvg-name'] : null,
+        rawName: attrs['tvg-name']?.isNotEmpty == true
+            ? attrs['tvg-name']
+            : null,
       ),
     );
   }
@@ -159,12 +164,7 @@ List<LiveChannel> parseDiyTxt(String content, [String? baseUrl]) {
     seen.add(url);
 
     channels.add(
-      LiveChannel(
-        id: stableId(url),
-        name: name,
-        url: url,
-        group: currentGroup,
-      ),
+      LiveChannel(id: stableId(url), name: name, url: url, group: currentGroup),
     );
   }
 
@@ -176,7 +176,8 @@ List<LiveChannel> parsePlaylist(String content, [String? baseUrl]) {
   final trimmed = content.trimLeft();
   if (trimmed.isEmpty) return const [];
 
-  final looksM3u = trimmed.toUpperCase().contains('#EXTM3U') ||
+  final looksM3u =
+      trimmed.toUpperCase().contains('#EXTM3U') ||
       trimmed.toUpperCase().contains('#EXTINF');
   if (looksM3u) return parseM3u(content, baseUrl);
 

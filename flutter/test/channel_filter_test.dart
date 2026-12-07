@@ -30,11 +30,7 @@ void main() {
   test('无匹配时返回空视图，主列表仍完整', () {
     final filtered = filterChannels(channels, query: 'garbage');
     expect(filtered, isEmpty);
-    expect(channels.map((c) => c.name).toList(), [
-      'CCTV-1 综合',
-      '湖南卫视',
-      '浙江卫视',
-    ]);
+    expect(channels.map((c) => c.name).toList(), ['CCTV-1 综合', '湖南卫视', '浙江卫视']);
   });
 
   test('按名称匹配（跨分组）', () {

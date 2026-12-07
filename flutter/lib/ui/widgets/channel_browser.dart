@@ -35,6 +35,7 @@ class ChannelBrowser extends StatefulWidget {
   final BrowseMode initialMode;
   final String? initialGroup;
   final bool compact;
+
   /// 历史 tab「清空历史」确认后回调；由父级写 prefs 并刷新列表。
   final VoidCallback? onClearHistory;
   final ValueChanged<String>? onGroupPicked;
@@ -71,7 +72,9 @@ class _ChannelBrowserState extends State<ChannelBrowser> {
     super.initState();
     _mode = widget.initialMode;
     final initial = widget.initialGroup;
-    if (initial != null && initial.isNotEmpty && widget.groups.contains(initial)) {
+    if (initial != null &&
+        initial.isNotEmpty &&
+        widget.groups.contains(initial)) {
       _group = initial;
     } else {
       _group = _all;
@@ -137,7 +140,10 @@ class _ChannelBrowserState extends State<ChannelBrowser> {
               style: TextButton.styleFrom(
                 minimumSize: const Size(120, TvTheme.touchMin),
                 foregroundColor: TvTheme.text,
-                textStyle: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
+                textStyle: const TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
               child: const Text('取消'),
             ),
@@ -147,7 +153,10 @@ class _ChannelBrowserState extends State<ChannelBrowser> {
                 minimumSize: const Size(140, TvTheme.touchMin),
                 backgroundColor: TvTheme.danger,
                 foregroundColor: TvTheme.text,
-                textStyle: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
+                textStyle: const TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.w800,
+                ),
               ),
               child: const Text('确认清空'),
             ),
@@ -160,7 +169,8 @@ class _ChannelBrowserState extends State<ChannelBrowser> {
     }
   }
 
-  bool get _searching => _mode == BrowseMode.channels && _query.trim().isNotEmpty;
+  bool get _searching =>
+      _mode == BrowseMode.channels && _query.trim().isNotEmpty;
 
   List<LiveChannel> get _channelFiltered {
     return filterChannels(
@@ -376,18 +386,14 @@ class _ChannelBrowserState extends State<ChannelBrowser> {
     // 紧凑（手机底栏）少留左右边距，尽量吃满可用宽度。
     final pad = widget.compact ? 6.0 : 12.0;
     final showChannelLevels = _mode == BrowseMode.channels;
-    final showChannels =
-        !showChannelLevels || _searching || _inGroup;
+    final showChannels = !showChannelLevels || _searching || _inGroup;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
           padding: EdgeInsets.fromLTRB(pad, widget.compact ? 10 : 14, pad, 4),
-          child: _TabBar(
-            mode: _mode,
-            onChanged: _setMode,
-          ),
+          child: _TabBar(mode: _mode, onChanged: _setMode),
         ),
         Padding(
           padding: EdgeInsets.fromLTRB(pad, 4, pad, 4),
@@ -401,7 +407,10 @@ class _ChannelBrowserState extends State<ChannelBrowser> {
                   style: IconButton.styleFrom(
                     minimumSize: const Size(TvTheme.touchMin, TvTheme.touchMin),
                   ),
-                  icon: const Icon(Icons.arrow_back_rounded, color: TvTheme.text),
+                  icon: const Icon(
+                    Icons.arrow_back_rounded,
+                    color: TvTheme.text,
+                  ),
                 ),
               Expanded(
                 child: Text(
@@ -477,17 +486,17 @@ class _ChannelBrowserState extends State<ChannelBrowser> {
                           : IconButton(
                               tooltip: '清除',
                               onPressed: _clearSearch,
-                              icon: const Icon(Icons.clear_rounded, color: TvTheme.textMuted),
+                              icon: const Icon(
+                                Icons.clear_rounded,
+                                color: TvTheme.textMuted,
+                              ),
                             ),
                     ),
                     onChanged: (v) => _applyQuery(v),
                   ),
                 ),
                 const SizedBox(width: 10),
-                _MicButton(
-                  state: _voice.state,
-                  onPressed: _toggleVoice,
-                ),
+                _MicButton(state: _voice.state, onPressed: _toggleVoice),
               ],
             ),
           ),
@@ -496,64 +505,71 @@ class _ChannelBrowserState extends State<ChannelBrowser> {
               padding: EdgeInsets.fromLTRB(pad, 0, pad, 8),
               child: const Text(
                 '正在听，请说频道名…',
-                style: TextStyle(color: TvTheme.accent, fontSize: 16, fontWeight: FontWeight.w600),
+                style: TextStyle(
+                  color: TvTheme.accent,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ),
         ],
         Expanded(
           child: showChannels
               ? (filtered.isEmpty
-                  ? Center(
-                      child: Padding(
-                        padding: const EdgeInsets.all(24),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              _emptyHint,
-                              textAlign: TextAlign.center,
-                              style: const TextStyle(
-                                color: TvTheme.textMuted,
-                                fontSize: TvTheme.fontBody,
-                                height: 1.4,
+                    ? Center(
+                        child: Padding(
+                          padding: const EdgeInsets.all(24),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                _emptyHint,
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(
+                                  color: TvTheme.textMuted,
+                                  fontSize: TvTheme.fontBody,
+                                  height: 1.4,
+                                ),
                               ),
-                            ),
-                            if (_searching) ...[
-                              const SizedBox(height: 16),
-                              FilledButton.tonalIcon(
-                                onPressed: _clearSearch,
-                                icon: const Icon(Icons.clear_rounded),
-                                label: const Text('清除搜索'),
-                              ),
+                              if (_searching) ...[
+                                const SizedBox(height: 16),
+                                FilledButton.tonalIcon(
+                                  onPressed: _clearSearch,
+                                  icon: const Icon(Icons.clear_rounded),
+                                  label: const Text('清除搜索'),
+                                ),
+                              ],
                             ],
-                          ],
-                        ),
-                      ),
-                    )
-                  : ListView.builder(
-                      padding: EdgeInsets.fromLTRB(pad, 0, pad, 28),
-                      itemCount: filtered.length,
-                      itemBuilder: (context, i) {
-                        final c = filtered[i];
-                        final active = c.url == widget.selectedUrl;
-                        return KeyedSubtree(
-                          key: active ? _listKey : ValueKey('${_mode.name}_${c.url}'),
-                          child: _ChannelTile(
-                            channel: c,
-                            active: active,
-                            index: i + 1,
-                            compact: widget.compact,
-                            showGroup: _mode != BrowseMode.channels ||
-                                _searching ||
-                                _group == _all,
-                            onTap: () {
-                              _unfocusSearch();
-                              widget.onSelect(c, _mode);
-                            },
                           ),
-                        );
-                      },
-                    ))
+                        ),
+                      )
+                    : ListView.builder(
+                        padding: EdgeInsets.fromLTRB(pad, 0, pad, 28),
+                        itemCount: filtered.length,
+                        itemBuilder: (context, i) {
+                          final c = filtered[i];
+                          final active = c.url == widget.selectedUrl;
+                          return KeyedSubtree(
+                            key: active
+                                ? _listKey
+                                : ValueKey('${_mode.name}_${c.url}'),
+                            child: _ChannelTile(
+                              channel: c,
+                              active: active,
+                              index: i + 1,
+                              compact: widget.compact,
+                              showGroup:
+                                  _mode != BrowseMode.channels ||
+                                  _searching ||
+                                  _group == _all,
+                              onTap: () {
+                                _unfocusSearch();
+                                widget.onSelect(c, _mode);
+                              },
+                            ),
+                          );
+                        },
+                      ))
               : ListView.separated(
                   padding: EdgeInsets.fromLTRB(pad, 4, pad, 28),
                   itemCount: groups.length,
@@ -569,7 +585,9 @@ class _ChannelBrowserState extends State<ChannelBrowser> {
                       }
                     }
                     final highlight =
-                        (g != _all && currentGroup != null && g == currentGroup);
+                        (g != _all &&
+                        currentGroup != null &&
+                        g == currentGroup);
                     return _GroupTile(
                       name: g,
                       count: count,
@@ -675,7 +693,9 @@ class _MicButton extends StatelessWidget {
     return Material(
       color: listening
           ? TvTheme.accent
-          : (errored ? TvTheme.danger.withValues(alpha: 0.25) : TvTheme.surfaceHigh),
+          : (errored
+                ? TvTheme.danger.withValues(alpha: 0.25)
+                : TvTheme.surfaceHigh),
       borderRadius: BorderRadius.circular(14),
       child: InkWell(
         onTap: onPressed,
@@ -728,7 +748,9 @@ class _GroupTile extends StatelessWidget {
                   : TvTheme.surfaceHigh.withValues(alpha: 0.95),
               borderRadius: BorderRadius.circular(14),
               border: Border.all(
-                color: highlight ? TvTheme.accent.withValues(alpha: 0.65) : TvTheme.border,
+                color: highlight
+                    ? TvTheme.accent.withValues(alpha: 0.65)
+                    : TvTheme.border,
                 width: highlight ? 2 : 1,
               ),
             ),
@@ -758,7 +780,10 @@ class _GroupTile extends StatelessWidget {
                   ),
                   const SizedBox(width: 8),
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 6,
+                    ),
                     decoration: BoxDecoration(
                       color: Colors.black.withValues(alpha: 0.28),
                       borderRadius: BorderRadius.circular(20),
@@ -773,7 +798,11 @@ class _GroupTile extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: 4),
-                  const Icon(Icons.chevron_right_rounded, color: TvTheme.textMuted, size: 28),
+                  const Icon(
+                    Icons.chevron_right_rounded,
+                    color: TvTheme.textMuted,
+                    size: 28,
+                  ),
                 ],
               ),
             ),
@@ -833,10 +862,14 @@ class _ChannelTile extends StatelessWidget {
           constraints: const BoxConstraints(minHeight: TvTheme.touchMin),
           padding: EdgeInsets.symmetric(horizontal: hPad, vertical: 10),
           decoration: BoxDecoration(
-            color: active ? TvTheme.accent.withValues(alpha: 0.18) : Colors.transparent,
+            color: active
+                ? TvTheme.accent.withValues(alpha: 0.18)
+                : Colors.transparent,
             borderRadius: BorderRadius.circular(12),
             border: Border.all(
-              color: active ? TvTheme.accent.withValues(alpha: 0.55) : Colors.transparent,
+              color: active
+                  ? TvTheme.accent.withValues(alpha: 0.55)
+                  : Colors.transparent,
               width: 2,
             ),
           ),
@@ -877,13 +910,20 @@ class _ChannelTile extends StatelessWidget {
                         maxLines: 1,
                         softWrap: true,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(color: TvTheme.textMuted, fontSize: 15),
+                        style: const TextStyle(
+                          color: TvTheme.textMuted,
+                          fontSize: 15,
+                        ),
                       ),
                   ],
                 ),
               ),
               if (active)
-                const Icon(Icons.play_arrow_rounded, color: TvTheme.accent, size: 28),
+                const Icon(
+                  Icons.play_arrow_rounded,
+                  color: TvTheme.accent,
+                  size: 28,
+                ),
             ],
           ),
         ),
@@ -908,7 +948,9 @@ class _Logo extends StatelessWidget {
         color: TvTheme.surfaceHigh,
         borderRadius: BorderRadius.circular(10),
         border: Border.all(
-          color: active ? TvTheme.accent.withValues(alpha: 0.45) : TvTheme.border,
+          color: active
+              ? TvTheme.accent.withValues(alpha: 0.45)
+              : TvTheme.border,
         ),
       ),
       child: Icon(

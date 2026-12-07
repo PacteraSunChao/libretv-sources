@@ -37,6 +37,7 @@ class PlayerPane extends StatefulWidget {
   final VoidCallback? onPrev;
   final VoidCallback? onNext;
   final VoidCallback? onToggleChannels;
+
   /// 左→右滑等场景：只打开频道列表，不切换关闭。
   final VoidCallback? onOpenChannels;
   final VoidCallback? onToggleFavorite;
@@ -63,9 +64,11 @@ class _PlayerPaneState extends State<PlayerPane> {
   /// 左右各 1/5 调亮度/音量，中间 3/5 换台。
   static const double _edgeFraction = 0.2;
   static const double _channelVelocityThreshold = 280;
+
   /// 左→右滑打开频道：速度或位移任一达标即可（适老、容错更大）。
   static const double _openChannelsVelocityThreshold = 280;
   static const double _openChannelsDistanceThreshold = 72;
+
   /// 竖滑一整屏高度约对应 100% 调节量。
   static const double _fullSwipeHeight = 280;
 
@@ -75,21 +78,27 @@ class _PlayerPaneState extends State<PlayerPane> {
   final List<StreamSubscription<dynamic>> _playerSubs = [];
 
   bool _chromeVisible = true;
-  /// Single source of truth: true from select/open until real video on screen or hard error.
+
+  /// 从选台/开流到真正出画或硬错误之前为 true。
   bool _awaitingPlayback = false;
-  /// After [Player.open] for the current switch — ignore stale pre-open state.
+
+  /// 当前这次 [Player.open] 返回后才采信播放状态，避免沿用上一台残留。
   bool _openSettled = false;
-  /// Snapshot of video size at switch start — reject stale dims from previous channel.
+
+  /// 换台开始时的画面尺寸，用来排除上一台残留宽高。
   int? _baselineWidth;
   int? _baselineHeight;
-  /// True once buffering=true after this open (proves new media is loading).
+
+  /// 本次 open 之后出现过 buffering，证明新媒体已开始加载。
   bool _sawBufferingAfterOpen = false;
   String? _error;
   Timer? _hideTimer;
-  /// Debounce fleeting playing=true before first frame.
+
+  /// 出画前短暂的 playing=true 不立刻收起等待层。
   Timer? _readyDebounce;
   String? _playingUrl;
   int _loadGeneration = 0;
+
   /// 换台后上一台迟到的硬错误先挂起，确认当前台仍未出画再显示。
   String? _pendingHardError;
   Timer? _pendingHardErrorTimer;
@@ -100,6 +109,7 @@ class _PlayerPaneState extends State<PlayerPane> {
   double _adjustValue = 0; // 0–1
   bool _adjustVisible = false;
   int _lastHapticBucket = -1;
+
   /// 水平拖动累计位移（正值 = 从左向右）。
   double _horizontalDragDx = 0;
 
@@ -138,68 +148,83 @@ class _PlayerPaneState extends State<PlayerPane> {
     } catch (_) {
       _volumeControlAvailable = false;
     }
-    _playerSubs.add(_player.stream.error.listen((e) {
-      if (!mounted || e.isEmpty) return;
-      final generation = _loadGeneration;
-      // 软错误：模拟器无声、直播瞬时卡顿/读超时、不可 seek 提示等 — 不盖「播放失败」。
-      if (_isSoftAudioError(e) ||
-          _isTransientStreamError(e) ||
-          _isNonFatalSeekHint(e)) {
-        debugPrint('[player] soft stream error (ignored): $e');
-        _maybeDismissErrorOverlay();
-        if (_error != null && _isNonFatalSeekHint(_error!)) {
-          setState(() => _error = null);
+    _playerSubs.add(
+      _player.stream.error.listen((e) {
+        if (!mounted || e.isEmpty) return;
+        final generation = _loadGeneration;
+        // 模拟器无声、seek 提示：始终不当成播放失败。
+        if (_isSoftAudioError(e) || _isNonFatalSeekHint(e)) {
+          debugPrint('[player] soft stream error (ignored): $e');
+          _maybeDismissErrorOverlay();
+          if (_error != null && _isNonFatalSeekHint(_error!)) {
+            setState(() => _error = null);
+          }
+          return;
         }
-        return;
-      }
-      // 当前台已出画：迟到的上一台失败、以及播放中的非致命网络毛刺，都不盖画面。
-      if (_isCurrentMediaOnScreen) {
-        debugPrint('[player] hard error while current video on screen (ignored): $e');
+        // 超时/断流只在当前台已出画后忽略；开流阶段仍走硬错误，避免坏链一直转圈。
+        if (_isTransientStreamError(e) && _isCurrentMediaOnScreen) {
+          debugPrint('[player] transient stream error (ignored): $e');
+          _maybeDismissErrorOverlay();
+          return;
+        }
+        // 当前台已出画：迟到的上一台失败、以及播放中的非致命网络毛刺，都不盖画面。
+        if (_isCurrentMediaOnScreen) {
+          debugPrint(
+            '[player] hard error while current video on screen (ignored): $e',
+          );
+          _maybeDismissErrorOverlay();
+          return;
+        }
+        if (_hasVisibleVideo && _looksLikeNetworkBlip(e)) {
+          debugPrint('[player] network blip while playing (ignored): $e');
+          if (_error != null) setState(() => _error = null);
+          return;
+        }
+        _queueOrShowHardError(e, generation);
+      }),
+    );
+    _playerSubs.add(
+      _player.stream.playing.listen((_) {
+        if (!mounted) return;
+        if (_player.state.playing) {
+          unawaited(WakelockPlus.enable());
+        }
+        _maybeClearAwaitingPlayback();
         _maybeDismissErrorOverlay();
-        return;
-      }
-      if (_hasVisibleVideo && _looksLikeNetworkBlip(e)) {
-        debugPrint('[player] network blip while playing (ignored): $e');
-        if (_error != null) setState(() => _error = null);
-        return;
-      }
-      _queueOrShowHardError(e, generation);
-    }));
-    _playerSubs.add(_player.stream.playing.listen((_) {
-      if (!mounted) return;
-      if (_player.state.playing) {
-        unawaited(WakelockPlus.enable());
-      }
-      _maybeClearAwaitingPlayback();
-      _maybeDismissErrorOverlay();
-    }));
-    _playerSubs.add(_player.stream.buffering.listen((buffering) {
-      if (!mounted) return;
-      // Count buffering that starts during open() too (before settle).
-      if (_awaitingPlayback && buffering) {
-        _sawBufferingAfterOpen = true;
-      }
-      _maybeClearAwaitingPlayback();
-      _maybeDismissErrorOverlay();
-    }));
-    _playerSubs.add(_player.stream.width.listen((_) {
-      if (!mounted) return;
-      _maybeClearAwaitingPlayback();
-      _maybeDismissErrorOverlay();
-    }));
-    _playerSubs.add(_player.stream.height.listen((_) {
-      if (!mounted) return;
-      _maybeClearAwaitingPlayback();
-      _maybeDismissErrorOverlay();
-    }));
+      }),
+    );
+    _playerSubs.add(
+      _player.stream.buffering.listen((buffering) {
+        if (!mounted) return;
+        // open() 尚未返回时的 buffering 也要记下来。
+        if (_awaitingPlayback && buffering) {
+          _sawBufferingAfterOpen = true;
+        }
+        _maybeClearAwaitingPlayback();
+        _maybeDismissErrorOverlay();
+      }),
+    );
+    _playerSubs.add(
+      _player.stream.width.listen((_) {
+        if (!mounted) return;
+        _maybeClearAwaitingPlayback();
+        _maybeDismissErrorOverlay();
+      }),
+    );
+    _playerSubs.add(
+      _player.stream.height.listen((_) {
+        if (!mounted) return;
+        _maybeClearAwaitingPlayback();
+        _maybeDismissErrorOverlay();
+      }),
+    );
     _playCurrent();
     _scheduleHide();
     _maybeShowGestureTip();
   }
 
-  /// Dismiss「等待播放…」only when real TV video is on screen:
-  /// playing + width/height > 0 + not buffering, with fresh dims or a post-open
-  /// buffering cycle (avoids stale size / fleeting playing=true).
+  /// 真正出画后才收起等待层：playing、宽高 > 0、非 buffering，
+  /// 并且尺寸相对换台前有变化，或本次 open 后出现过 buffering。
   void _maybeClearAwaitingPlayback() {
     if (!_awaitingPlayback || !_openSettled) {
       _readyDebounce?.cancel();
@@ -212,7 +237,7 @@ class _PlayerPaneState extends State<PlayerPane> {
     final hasVideo = w > 0 && h > 0;
     final dimsFresh =
         w != (_baselineWidth ?? -1) || h != (_baselineHeight ?? -1);
-    // Same-resolution switch still needs a buffering cycle after open.
+    // 同分辨率换台时，尺寸可能不变，需要靠 buffering 证明新媒体已加载。
     final mediaProgressed = dimsFresh || _sawBufferingAfterOpen;
     final ready =
         state.playing && !state.buffering && hasVideo && mediaProgressed;
@@ -223,7 +248,7 @@ class _PlayerPaneState extends State<PlayerPane> {
       return;
     }
 
-    // Sustain briefly so a flash of playing=true cannot clear the overlay.
+    // 稳住一小段，避免出画前闪一下 playing 就收起等待层。
     _readyDebounce ??= Timer(const Duration(milliseconds: 180), () {
       _readyDebounce = null;
       if (!mounted || !_awaitingPlayback || !_openSettled) return;
@@ -301,12 +326,17 @@ class _PlayerPaneState extends State<PlayerPane> {
           ? Duration.zero
           : DateTime.now().difference(_openStartedAt!);
       if (!_openSettled && openWait < const Duration(seconds: 3)) {
-        _schedulePendingHardError(generation, const Duration(milliseconds: 200));
+        _schedulePendingHardError(
+          generation,
+          const Duration(milliseconds: 200),
+        );
         return;
       }
       _pendingHardError = null;
       if (_isCurrentMediaOnScreen) {
-        debugPrint('[player] queued hard error dropped, current video on screen');
+        debugPrint(
+          '[player] queued hard error dropped, current video on screen',
+        );
         _maybeDismissErrorOverlay();
         return;
       }
@@ -356,7 +386,7 @@ class _PlayerPaneState extends State<PlayerPane> {
     return w > 0 && h > 0;
   }
 
-  /// Simulator / headless audio init failures — do not show error overlay.
+  /// 模拟器或无音频设备时的初始化失败，不盖「播放失败」。
   static bool _isSoftAudioError(String e) {
     final lower = e.toLowerCase();
     return (lower.contains('could not open') && lower.contains('audio')) ||
@@ -522,8 +552,9 @@ class _PlayerPaneState extends State<PlayerPane> {
     value = value.clamp(0.0, 1.0);
     if (!mounted) return;
     setState(() {
-      _adjustKind =
-          zone == _DragZone.brightness ? _AdjustKind.brightness : _AdjustKind.volume;
+      _adjustKind = zone == _DragZone.brightness
+          ? _AdjustKind.brightness
+          : _AdjustKind.volume;
       _adjustValue = value;
       _adjustVisible = true;
     });
@@ -580,7 +611,7 @@ class _PlayerPaneState extends State<PlayerPane> {
 
     final v = details.primaryVelocity ?? 0;
     if (v.abs() < _channelVelocityThreshold) return;
-    // OwnTV：上/下换台（滑屏：上滑下一台，下滑上一台）
+    // 上滑下一台，下滑上一台。
     if (v < 0) {
       widget.onNext?.call();
     } else {
@@ -704,7 +735,8 @@ class _PlayerPaneState extends State<PlayerPane> {
           _onTapSurface();
           return KeyEventResult.handled;
         }
-        if (key == LogicalKeyboardKey.escape || key == LogicalKeyboardKey.goBack) {
+        if (key == LogicalKeyboardKey.escape ||
+            key == LogicalKeyboardKey.goBack) {
           if (widget.channelsOpen) {
             widget.onToggleChannels?.call();
             return KeyEventResult.handled;
@@ -744,19 +776,24 @@ class _PlayerPaneState extends State<PlayerPane> {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(Icons.live_tv_rounded, color: TvTheme.textMuted, size: 48),
+                      const Icon(
+                        Icons.live_tv_rounded,
+                        color: TvTheme.textMuted,
+                        size: 48,
+                      ),
                       const SizedBox(height: 14),
                       Text(
                         widget.busyHint ?? '正在准备直播…',
-                        style: const TextStyle(color: TvTheme.textMuted, fontSize: 15),
+                        style: const TextStyle(
+                          color: TvTheme.textMuted,
+                          fontSize: 15,
+                        ),
                       ),
                     ],
                   ),
                 ),
               if (_awaitingPlayback)
-                _ChannelSwitchLoading(
-                  channelName: channel?.name,
-                ),
+                _ChannelSwitchLoading(channelName: channel?.name),
               if (_error != null)
                 Center(
                   child: Padding(
@@ -764,7 +801,11 @@ class _PlayerPaneState extends State<PlayerPane> {
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(Icons.error_outline, color: TvTheme.danger, size: 36),
+                        const Icon(
+                          Icons.error_outline,
+                          color: TvTheme.danger,
+                          size: 36,
+                        ),
                         const SizedBox(height: 12),
                         const Text(
                           '播放失败',
@@ -778,7 +819,10 @@ class _PlayerPaneState extends State<PlayerPane> {
                         Text(
                           _error!,
                           textAlign: TextAlign.center,
-                          style: const TextStyle(color: TvTheme.textMuted, fontSize: 12),
+                          style: const TextStyle(
+                            color: TvTheme.textMuted,
+                            fontSize: 12,
+                          ),
                         ),
                         const SizedBox(height: 16),
                         TextButton.icon(
@@ -798,10 +842,7 @@ class _PlayerPaneState extends State<PlayerPane> {
                   ),
                 ),
               if (_adjustVisible && _adjustKind != null)
-                _GestureAdjustOverlay(
-                  kind: _adjustKind!,
-                  value: _adjustValue,
-                ),
+                _GestureAdjustOverlay(kind: _adjustKind!, value: _adjustValue),
               AnimatedOpacity(
                 opacity: _chromeVisible || widget.channelsOpen ? 1 : 0,
                 duration: const Duration(milliseconds: 220),
@@ -843,10 +884,7 @@ class _PlayerPaneState extends State<PlayerPane> {
 /// 左下换台 OSD（电视家风格）：超大台号 + 可选分组一行。
 /// 频道名已在顶栏显示，此处不重复；无 EPG 时不做假节目名。
 class _ChannelNumberOsd extends StatelessWidget {
-  const _ChannelNumberOsd({
-    this.channelIndex = 0,
-    this.browseLabel,
-  });
+  const _ChannelNumberOsd({this.channelIndex = 0, this.browseLabel});
 
   final int channelIndex;
   final String? browseLabel;
@@ -996,10 +1034,7 @@ class _ChannelSwitchLoading extends StatelessWidget {
 
 /// 适老化大字号亮度 / 音量浮层。
 class _GestureAdjustOverlay extends StatelessWidget {
-  const _GestureAdjustOverlay({
-    required this.kind,
-    required this.value,
-  });
+  const _GestureAdjustOverlay({required this.kind, required this.value});
 
   final _AdjustKind kind;
   final double value;
@@ -1010,15 +1045,15 @@ class _GestureAdjustOverlay extends StatelessWidget {
     final isBrightness = kind == _AdjustKind.brightness;
     final icon = isBrightness
         ? (percent < 20
-            ? Icons.brightness_low_rounded
-            : percent < 60
-                ? Icons.brightness_medium_rounded
-                : Icons.wb_sunny_rounded)
+              ? Icons.brightness_low_rounded
+              : percent < 60
+              ? Icons.brightness_medium_rounded
+              : Icons.wb_sunny_rounded)
         : (percent == 0
-            ? Icons.volume_off_rounded
-            : percent < 40
-                ? Icons.volume_down_rounded
-                : Icons.volume_up_rounded);
+              ? Icons.volume_off_rounded
+              : percent < 40
+              ? Icons.volume_down_rounded
+              : Icons.volume_up_rounded);
 
     return IgnorePointer(
       child: Center(
@@ -1078,10 +1113,7 @@ class _GestureAdjustOverlay extends StatelessWidget {
 
 /// 控件栏右下角：适老化大触控的强制横屏 / 跟随设备切换按钮。
 class _LandscapeForceButton extends StatelessWidget {
-  const _LandscapeForceButton({
-    required this.forced,
-    required this.onTap,
-  });
+  const _LandscapeForceButton({required this.forced, required this.onTap});
 
   final bool forced;
   final VoidCallback onTap;
@@ -1209,7 +1241,10 @@ class _ChromeBar extends StatelessWidget {
                   onPressed: onChannels,
                   iconSize: 38,
                   style: IconButton.styleFrom(
-                    minimumSize: const Size(TvTheme.touchMin + 4, TvTheme.touchMin + 4),
+                    minimumSize: const Size(
+                      TvTheme.touchMin + 4,
+                      TvTheme.touchMin + 4,
+                    ),
                     backgroundColor: Colors.white.withValues(alpha: 0.12),
                   ),
                   icon: const Icon(Icons.list_rounded, color: Colors.white),
@@ -1258,11 +1293,16 @@ class _ChromeBar extends StatelessWidget {
                       onPressed: onFavorite,
                       iconSize: 38,
                       style: IconButton.styleFrom(
-                        minimumSize: const Size(TvTheme.touchMin + 4, TvTheme.touchMin + 4),
+                        minimumSize: const Size(
+                          TvTheme.touchMin + 4,
+                          TvTheme.touchMin + 4,
+                        ),
                         backgroundColor: Colors.white.withValues(alpha: 0.12),
                       ),
                       icon: Icon(
-                        isFavorite ? Icons.star_rounded : Icons.star_outline_rounded,
+                        isFavorite
+                            ? Icons.star_rounded
+                            : Icons.star_outline_rounded,
                         color: isFavorite ? TvTheme.accent : Colors.white,
                       ),
                     ),
@@ -1271,30 +1311,48 @@ class _ChromeBar extends StatelessWidget {
                       onPressed: onPrev,
                       iconSize: 38,
                       style: IconButton.styleFrom(
-                        minimumSize: const Size(TvTheme.touchMin + 4, TvTheme.touchMin + 4),
+                        minimumSize: const Size(
+                          TvTheme.touchMin + 4,
+                          TvTheme.touchMin + 4,
+                        ),
                         backgroundColor: Colors.white.withValues(alpha: 0.12),
                       ),
-                      icon: const Icon(Icons.keyboard_arrow_up_rounded, color: Colors.white),
+                      icon: const Icon(
+                        Icons.keyboard_arrow_up_rounded,
+                        color: Colors.white,
+                      ),
                     ),
                     IconButton(
                       tooltip: '下一个',
                       onPressed: onNext,
                       iconSize: 38,
                       style: IconButton.styleFrom(
-                        minimumSize: const Size(TvTheme.touchMin + 4, TvTheme.touchMin + 4),
+                        minimumSize: const Size(
+                          TvTheme.touchMin + 4,
+                          TvTheme.touchMin + 4,
+                        ),
                         backgroundColor: Colors.white.withValues(alpha: 0.12),
                       ),
-                      icon: const Icon(Icons.keyboard_arrow_down_rounded, color: Colors.white),
+                      icon: const Icon(
+                        Icons.keyboard_arrow_down_rounded,
+                        color: Colors.white,
+                      ),
                     ),
                     IconButton(
                       tooltip: '刷新订阅',
                       onPressed: onRefresh,
                       iconSize: 38,
                       style: IconButton.styleFrom(
-                        minimumSize: const Size(TvTheme.touchMin + 4, TvTheme.touchMin + 4),
+                        minimumSize: const Size(
+                          TvTheme.touchMin + 4,
+                          TvTheme.touchMin + 4,
+                        ),
                         backgroundColor: Colors.white.withValues(alpha: 0.12),
                       ),
-                      icon: const Icon(Icons.refresh_rounded, color: Colors.white),
+                      icon: const Icon(
+                        Icons.refresh_rounded,
+                        color: Colors.white,
+                      ),
                     ),
                   ],
                 ),

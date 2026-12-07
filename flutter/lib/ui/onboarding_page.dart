@@ -89,9 +89,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
         titleWidget: _GuideTitle('上下滑动换台', metrics: m),
         bodyWidget: _GuideBody(
           metrics: m,
-          lines: const [
-            '在画面中间上下滑动，即可切换上一个 / 下一个频道。',
-          ],
+          lines: const ['在画面中间上下滑动，即可切换上一个 / 下一个频道。'],
         ),
         image: _IconBadge(Icons.swap_vert_rounded, metrics: m),
         decoration: m.decoration,
@@ -102,9 +100,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
         titleWidget: _GuideTitle('亮度与音量', metrics: m),
         bodyWidget: _GuideBody(
           metrics: m,
-          lines: const [
-            '左侧上下滑调节亮度，右侧上下滑调节音量。',
-          ],
+          lines: const ['左侧上下滑调节亮度，右侧上下滑调节音量。'],
         ),
         image: _IconBadge(Icons.tune_rounded, metrics: m),
         decoration: m.decoration,
@@ -115,10 +111,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
         titleWidget: _GuideTitle('打开频道列表', metrics: m),
         bodyWidget: _GuideBody(
           metrics: m,
-          lines: const [
-            '在画面上从左向右滑动，即可打开频道列表。',
-            '也可以点击右上角频道按钮打开。',
-          ],
+          lines: const ['在画面上从左向右滑动，即可打开频道列表。', '也可以点击右上角频道按钮打开。'],
         ),
         image: _IconBadge(Icons.swipe_right_alt_rounded, metrics: m),
         decoration: m.decoration,
@@ -144,10 +137,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
         titleWidget: _GuideTitle('收藏与语音搜台', metrics: m),
         bodyWidget: _GuideBody(
           metrics: m,
-          lines: const [
-            '长按画面可快速收藏或取消收藏。',
-            '打开侧栏后，可用语音说出频道名称来搜索。',
-          ],
+          lines: const ['长按画面可快速收藏或取消收藏。', '打开侧栏后，可用语音说出频道名称来搜索。'],
         ),
         image: _IconBadge(Icons.mic_rounded, metrics: m),
         decoration: m.decoration,
@@ -273,7 +263,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
   }
 }
 
-/// Phone / Pad × 竖 / 横 的字号与间距。
+/// 手机 / 平板，以及竖屏 / 横屏下的字号与间距。
 class _OnboardingMetrics {
   const _OnboardingMetrics({
     required this.isPad,
@@ -324,35 +314,30 @@ class _OnboardingMetrics {
   final int bodyFlex;
 
   PageDecoration get decoration => PageDecoration(
-        pageColor: TvTheme.bg,
-        titleTextStyle: TextStyle(
-          color: TvTheme.text,
-          fontSize: titleFontSize,
-          fontWeight: FontWeight.w800,
-          height: 1.25,
-        ),
-        bodyTextStyle: TextStyle(
-          color: TvTheme.textMuted,
-          fontSize: bodyFontSize,
-          height: 1.45,
-          fontWeight: FontWeight.w500,
-        ),
-        titlePadding: EdgeInsets.only(
-          top: titlePadTop,
-          bottom: titlePadBottom,
-        ),
-        bodyPadding: EdgeInsets.symmetric(horizontal: contentHPad),
-        imagePadding: imagePad,
-        contentMargin: EdgeInsets.symmetric(
-          horizontal: isPad ? 24 : 8,
-        ),
-        bodyAlignment: Alignment.center,
-        imageAlignment: Alignment.center,
-        imageFlex: imageFlex,
-        bodyFlex: bodyFlex,
-      );
+    pageColor: TvTheme.bg,
+    titleTextStyle: TextStyle(
+      color: TvTheme.text,
+      fontSize: titleFontSize,
+      fontWeight: FontWeight.w800,
+      height: 1.25,
+    ),
+    bodyTextStyle: TextStyle(
+      color: TvTheme.textMuted,
+      fontSize: bodyFontSize,
+      height: 1.45,
+      fontWeight: FontWeight.w500,
+    ),
+    titlePadding: EdgeInsets.only(top: titlePadTop, bottom: titlePadBottom),
+    bodyPadding: EdgeInsets.symmetric(horizontal: contentHPad),
+    imagePadding: imagePad,
+    contentMargin: EdgeInsets.symmetric(horizontal: isPad ? 24 : 8),
+    bodyAlignment: Alignment.center,
+    imageAlignment: Alignment.center,
+    imageFlex: imageFlex,
+    bodyFlex: bodyFlex,
+  );
 
-  /// shortestSide≥600 视为 Pad；横屏 Phone 用并排 + 略收字号防溢出。
+  /// 最短边 ≥ 600 视为平板；横屏手机改并排并略收字号，避免溢出。
   factory _OnboardingMetrics.from({
     required Size size,
     required Orientation orientation,
@@ -395,7 +380,6 @@ class _OnboardingMetrics {
       );
     }
 
-    // Phone
     if (isLandscape) {
       return _OnboardingMetrics(
         isPad: false,
@@ -559,9 +543,7 @@ class _StatusOverlay extends StatelessWidget {
       child: SafeArea(
         child: Center(
           child: ConstrainedBox(
-            constraints: BoxConstraints(
-              maxWidth: metrics.isPad ? 520 : 420,
-            ),
+            constraints: BoxConstraints(maxWidth: metrics.isPad ? 520 : 420),
             child: Padding(
               padding: EdgeInsets.all(metrics.isPad ? 36 : 28),
               child: Column(

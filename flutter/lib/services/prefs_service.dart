@@ -6,14 +6,16 @@ import '../models/live_models.dart';
 import 'local_cache_crypto.dart';
 
 class PrefsService {
-  PrefsService({LocalCacheCrypto? crypto}) : _crypto = crypto ?? LocalCacheCrypto();
+  PrefsService({LocalCacheCrypto? crypto})
+    : _crypto = crypto ?? LocalCacheCrypto();
 
   static const _keyLastChannel = 'last_channel_enc';
   static const _keyLastGroup = 'last_group';
   static const _keyFavorites = 'favorites_enc';
   static const _keyHistory = 'history_enc';
   static const _keyChannelCatalog = 'channel_catalog_enc';
-  // Legacy plaintext keys — cleared on detect so they are not left readable.
+
+  /// 旧版明文键，发现后立刻删除，避免继续可读。
   static const _legacyLastChannel = 'last_channel_json';
   static const _legacyFavorites = 'favorites_json';
   static const _legacyHistory = 'history_json';
@@ -86,7 +88,11 @@ class PrefsService {
   }
 
   Future<void> saveFavorites(List<LiveChannel> channels) async {
-    await _saveChannelList(_keyFavorites, channels, legacyKey: _legacyFavorites);
+    await _saveChannelList(
+      _keyFavorites,
+      channels,
+      legacyKey: _legacyFavorites,
+    );
   }
 
   Future<List<LiveChannel>> loadHistory() async {

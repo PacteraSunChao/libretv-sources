@@ -1,10 +1,10 @@
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:libretv_live/models/live_models.dart';
 import 'package:libretv_live/services/local_cache_crypto.dart';
 import 'package:libretv_live/services/prefs_service.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -21,10 +21,7 @@ void main() {
   });
 
   test('saveChannelCatalog 空列表不写入；非空可回读且带拉取时间', () async {
-    await prefs.saveChannelCatalog(
-      channels: const [],
-      groups: const ['卫视'],
-    );
+    await prefs.saveChannelCatalog(channels: const [], groups: const ['卫视']);
     expect(await prefs.loadChannelCatalog(), isNull);
 
     const channels = [
@@ -51,8 +48,9 @@ void main() {
       at.millisecondsSinceEpoch,
     );
 
-    final raw = (await SharedPreferences.getInstance())
-        .getString('channel_catalog_enc');
+    final raw = (await SharedPreferences.getInstance()).getString(
+      'channel_catalog_enc',
+    );
     expect(raw, isNotNull);
     expect(raw!.startsWith('enc:v1:'), isTrue);
     expect(raw.contains('湖南卫视'), isFalse);

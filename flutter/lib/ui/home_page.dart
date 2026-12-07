@@ -1,5 +1,5 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../config.dart';
 import '../models/live_models.dart';
@@ -9,7 +9,7 @@ import 'theme.dart';
 import 'widgets/channel_browser.dart';
 import 'widgets/player_pane.dart';
 
-/// OwnTV 启发：打开即播 · 全屏播放器 · 侧栏/上滑频道面板。
+/// 打开即播的全屏播放页：侧栏或底部抽屉选台。
 class HomePage extends StatefulWidget {
   const HomePage({super.key, this.initialResult});
 
@@ -58,8 +58,9 @@ class _HomePageState extends State<HomePage> {
       case BrowseMode.channels:
         final group = _lastGroup?.trim();
         if (group != null && group.isNotEmpty) {
-          final inGroup =
-              _channels.where((c) => c.group == group).toList(growable: false);
+          final inGroup = _channels
+              .where((c) => c.group == group)
+              .toList(growable: false);
           if (inGroup.isNotEmpty) return inGroup;
         }
         return _channels;
@@ -126,7 +127,8 @@ class _HomePageState extends State<HomePage> {
       );
     }
 
-    final shouldAutoFetch = seed == null &&
+    final shouldAutoFetch =
+        seed == null &&
         PrefsService.needsSubscriptionAutoFetch(
           catalog: cachedCatalog,
           lastFetchAt: lastFetchAt,
@@ -175,7 +177,8 @@ class _HomePageState extends State<HomePage> {
       final match = result.channels.where((c) => c.url == next!.url);
       if (match.isNotEmpty) {
         next = match.first;
-      } else if (_current?.url.isNotEmpty != true && result.channels.isNotEmpty) {
+      } else if (_current?.url.isNotEmpty != true &&
+          result.channels.isNotEmpty) {
         next = result.channels.first;
       }
     } else if (result.channels.isNotEmpty) {
@@ -208,8 +211,8 @@ class _HomePageState extends State<HomePage> {
     }
   }
 
-  /// [force] 手动刷新始终为 true；自动仅在超过 24h / 无缓存时由 [_bootstrap] 调用。
-  Future<void> _load({bool initial = false, bool force = true}) async {
+  /// 手动刷新与超过 24h 的自动拉取都走这里。
+  Future<void> _load({bool initial = false}) async {
     setState(() {
       _refreshing = true;
       if (_current == null) {
@@ -219,8 +222,6 @@ class _HomePageState extends State<HomePage> {
     });
 
     try {
-      // force 预留给调用方语义；实际联网拉取都走这里。
-      assert(force);
       final result = await _service.loadAllChannels(
         onProgress: (msg) {
           if (mounted && _current == null) setState(() => _status = msg);
@@ -267,9 +268,8 @@ class _HomePageState extends State<HomePage> {
         if (_current == null) {
           _error = e.toString();
         } else {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('刷新失败：$e')),
-          );
+          ScaffoldMessenger.of(context)
+              .showSnackBar(SnackBar(content: Text('刷新失败：$e')));
         }
       });
     }
@@ -407,10 +407,7 @@ class _HomePageState extends State<HomePage> {
     if (_refreshing) return;
     final messenger = ScaffoldMessenger.of(context);
     messenger.showSnackBar(
-      const SnackBar(
-        content: Text('正在刷新订阅…'),
-        duration: Duration(seconds: 1),
-      ),
+      const SnackBar(content: Text('正在刷新订阅…'), duration: Duration(seconds: 1)),
     );
     await _load();
   }
@@ -429,7 +426,16 @@ class _HomePageState extends State<HomePage> {
       return const Scaffold(
         backgroundColor: Colors.black,
         body: Center(
-          child: CircularProgressIndicator(color: TvTheme.accent, strokeWidth: 2.5),
+          child: FractionallySizedBox(
+            widthFactor: 0.28,
+            child: AspectRatio(
+              aspectRatio: 1,
+              child: Image(
+                image: AssetImage('assets/branding/suntv-logo.png'),
+                fit: BoxFit.contain,
+              ),
+            ),
+          ),
         ),
       );
     }
@@ -453,10 +459,9 @@ class _HomePageState extends State<HomePage> {
           PlayerPane(
             channel: _current,
             channelsOpen: _channelsOpen,
-            busyHint: _status ??
-                (_refreshing
-                    ? '刷新中…'
-                    : (_channels.isEmpty ? '正在加载频道…' : null)),
+            busyHint:
+                _status ??
+                (_refreshing ? '刷新中…' : (_channels.isEmpty ? '正在加载频道…' : null)),
             isFavorite: _isFavorite,
             browseLabel: _browseLabel,
             channelIndex: _swipeChannelIndex,
@@ -520,7 +525,10 @@ class _HomePageState extends State<HomePage> {
                 child: Text(
                   '$_subscriptionName · ${_channels.length} 频道'
                   '${_liveSourceCount > 0 ? ' · $_liveSourceCount 源' : ''}',
-                  style: const TextStyle(color: Color(0x44FFFFFF), fontSize: 10),
+                  style: const TextStyle(
+                    color: Color(0x44FFFFFF),
+                    fontSize: 10,
+                  ),
                 ),
               ),
             ),
@@ -540,7 +548,6 @@ class _GlassSidePanel extends StatelessWidget {
     return SafeArea(
       right: false,
       child: Padding(
-        // 少占侧栏宽度，留给分组/台名。
         padding: const EdgeInsets.fromLTRB(4, 8, 0, 8),
         child: DecoratedBox(
           decoration: BoxDecoration(
@@ -566,11 +573,7 @@ class _GlassSidePanel extends StatelessWidget {
 }
 
 class _ErrorView extends StatelessWidget {
-  const _ErrorView({
-    required this.message,
-    required this.onRetry,
-    this.detail,
-  });
+  const _ErrorView({required this.message, required this.onRetry, this.detail});
 
   final String message;
   final String? detail;
@@ -584,11 +587,19 @@ class _ErrorView extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.cloud_off_rounded, color: TvTheme.danger, size: 42),
+            const Icon(
+              Icons.cloud_off_rounded,
+              color: TvTheme.danger,
+              size: 42,
+            ),
             const SizedBox(height: 14),
             const Text(
               '无法加载直播',
-              style: TextStyle(color: TvTheme.text, fontSize: 18, fontWeight: FontWeight.w600),
+              style: TextStyle(
+                color: TvTheme.text,
+                fontSize: 18,
+                fontWeight: FontWeight.w600,
+              ),
             ),
             const SizedBox(height: 8),
             Text(

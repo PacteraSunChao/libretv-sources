@@ -35,14 +35,19 @@ void _log(String message) {
 }
 
 String normalizeSubscriptionUrl(String raw) {
-  return raw.trim().replaceAll(RegExp(r'[?#]+$'), '').replaceAll(RegExp(r'/+$'), '');
+  return raw
+      .trim()
+      .replaceAll(RegExp(r'[?#]+$'), '')
+      .replaceAll(RegExp(r'/+$'), '');
 }
 
 String? _normalizeUrl(dynamic raw, {required bool trimTrailingSlash}) {
   if (raw is! String) return null;
   final trimmed = raw.trim();
   if (trimmed.isEmpty) return null;
-  if (!RegExp(r'^https?://', caseSensitive: false).hasMatch(trimmed)) return null;
+  if (!RegExp(r'^https?://', caseSensitive: false).hasMatch(trimmed)) {
+    return null;
+  }
   final withoutEmptyTail = trimmed.replaceAll(RegExp(r'[?#]+$'), '');
   try {
     Uri.parse(withoutEmptyTail);
@@ -63,7 +68,10 @@ String? unwrapGithubProxyUrl(String url) {
 
   // path 形如 `/https://raw.githubusercontent.com/...` 或 `/https:/raw...`
   final path = uri.path;
-  final match = RegExp(r'^/+(https?:/+/?.+)$', caseSensitive: false).firstMatch(path);
+  final match = RegExp(
+    r'^/+(https?:/+/?.+)$',
+    caseSensitive: false,
+  ).firstMatch(path);
   if (match == null) return null;
   var inner = match.group(1)!;
   // 部分代理 / Uri 规范化后写成 `https:/raw...`（少一个斜杠）
@@ -126,8 +134,7 @@ class _GithubFileRef {
   String get rawUrl =>
       'https://raw.githubusercontent.com/$owner/$repo/$ref/$path';
 
-  String jsdelivrUrl(String host) =>
-      'https://$host/gh/$owner/$repo@$ref/$path';
+  String jsdelivrUrl(String host) => 'https://$host/gh/$owner/$repo@$ref/$path';
 }
 
 _GithubFileRef? _parseGithubFileUrl(String url) {
@@ -205,7 +212,9 @@ SourceListPayload parseSourceListPayload(dynamic json) {
       return SourceListPayload(
         name: asObject['name'] is String ? asObject['name'] as String : null,
         liveSources: const [],
-        updated: asObject['updated'] is String ? asObject['updated'] as String : null,
+        updated: asObject['updated'] is String
+            ? asObject['updated'] as String
+            : null,
       );
     }
     throw StateError('订阅内容格式不正确（缺少 liveSources）');
@@ -221,7 +230,8 @@ SourceListPayload parseSourceListPayload(dynamic json) {
     if (url == null || seen.contains(url)) continue;
     seen.add(url);
     final epg = _normalizeUrl(map['epg'], trimTrailingSlash: false);
-    final name = map['name'] is String && (map['name'] as String).trim().isNotEmpty
+    final name =
+        map['name'] is String && (map['name'] as String).trim().isNotEmpty
         ? (map['name'] as String).trim()
         : Uri.tryParse(url)?.host ?? url;
     liveSources.add(LiveSource(name: name, url: url, epg: epg));
@@ -230,12 +240,15 @@ SourceListPayload parseSourceListPayload(dynamic json) {
   return SourceListPayload(
     name: asObject?['name'] is String ? asObject!['name'] as String : null,
     liveSources: liveSources,
-    updated: asObject?['updated'] is String ? asObject!['updated'] as String : null,
+    updated: asObject?['updated'] is String
+        ? asObject!['updated'] as String
+        : null,
   );
 }
 
 class SubscriptionService {
-  SubscriptionService({http.Client? client}) : _client = client ?? http.Client();
+  SubscriptionService({http.Client? client})
+    : _client = client ?? http.Client();
 
   final http.Client _client;
 
@@ -280,10 +293,7 @@ class SubscriptionService {
     return _client
         .get(
           Uri.parse(url),
-          headers: {
-            'Accept': '*/*',
-            'User-Agent': 'LibreTV-Live/1.0',
-          },
+          headers: {'Accept': '*/*', 'User-Agent': 'LibreTV-Live/1.0'},
         )
         .timeout(const Duration(seconds: 12));
   }
@@ -326,9 +336,7 @@ class SubscriptionService {
       }
     }
 
-    throw StateError(
-      '直播源请求失败 (${source.name}): ${lastError ?? '无可用地址'}',
-    );
+    throw StateError('直播源请求失败 (${source.name}): ${lastError ?? '无可用地址'}');
   }
 
   PlaylistLoadResult _buildResult({
@@ -337,13 +345,14 @@ class SubscriptionService {
     required String? subscriptionName,
     required int liveSourceCount,
   }) {
-    final groups = channels
-        .map((c) => c.group)
-        .whereType<String>()
-        .where((g) => g.isNotEmpty)
-        .toSet()
-        .toList()
-      ..sort((a, b) => a.compareTo(b));
+    final groups =
+        channels
+            .map((c) => c.group)
+            .whereType<String>()
+            .where((g) => g.isNotEmpty)
+            .toSet()
+            .toList()
+          ..sort((a, b) => a.compareTo(b));
 
     return PlaylistLoadResult(
       channels: List.unmodifiable(List<LiveChannel>.of(channels)),

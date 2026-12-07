@@ -4,22 +4,18 @@ import 'dart:typed_data';
 import 'package:encrypt/encrypt.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
-/// At-rest encryption for local channel cache (catalog / favorites / history).
-///
-/// Raises the bar against casual SharedPreferences / backup extraction.
-/// Not DRM: a determined attacker with a rooted/jailbroken device can still
-/// extract the Keychain/Keystore-backed key and decrypt.
+/// 本地频道缓存的静态加密。提高随手导出 SharedPreferences / 备份的门槛；
+/// 越狱或 root 设备仍可能取出密钥，不能当作 DRM。
 class LocalCacheCrypto {
-  LocalCacheCrypto({
-    FlutterSecureStorage? secureStorage,
-    this._testKeyBytes,
-  }) : _secureStorage = secureStorage ??
-            const FlutterSecureStorage(
-              aOptions: AndroidOptions(),
-              iOptions: IOSOptions(
-                accessibility: KeychainAccessibility.first_unlock_this_device,
-              ),
-            );
+  LocalCacheCrypto({FlutterSecureStorage? secureStorage, this._testKeyBytes})
+    : _secureStorage =
+          secureStorage ??
+          const FlutterSecureStorage(
+            aOptions: AndroidOptions(),
+            iOptions: IOSOptions(
+              accessibility: KeychainAccessibility.first_unlock_this_device,
+            ),
+          );
 
   static const _secureKeyName = 'libretv_local_cache_aes256';
   static const _blobPrefix = 'enc:v1:';
@@ -65,7 +61,7 @@ class LocalCacheCrypto {
     return _encrypter = Encrypter(AES(key, mode: AESMode.gcm, padding: null));
   }
 
-  /// Encrypt UTF-8 plaintext → opaque blob for prefs / documents.
+  /// 把 UTF-8 明文封成 prefs 可存的密文。
   Future<String> seal(String plaintext) async {
     final encrypter = await _aes();
     final iv = IV.fromSecureRandom(12);
@@ -73,7 +69,7 @@ class LocalCacheCrypto {
     return '$_blobPrefix${iv.base64}:${encrypted.base64}';
   }
 
-  /// Decrypt blob; returns null on format/auth failure (caller treats as empty).
+  /// 解密失败返回 null，调用方按空缓存处理。
   Future<String?> open(String blob) async {
     if (!blob.startsWith(_blobPrefix)) return null;
     final body = blob.substring(_blobPrefix.length);

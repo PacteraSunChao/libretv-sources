@@ -12,7 +12,6 @@ import 'ui/theme.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   MediaKit.ensureInitialized();
-  // 允许任意方向观看（竖屏/横屏）。
   if (!kIsWeb) {
     await SystemChrome.setPreferredOrientations(const [
       DeviceOrientation.portraitUp,

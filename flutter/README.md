@@ -37,7 +37,7 @@ Pad 优先的 Flutter 直播客户端（包名 `org.sun.tv.live`），UX 参考 
 ## 运行（Pad / 模拟器）
 
 ```bash
-cd flutter_tv
+cd flutter
 flutter pub get
 flutter devices
 # 平板或横屏模拟器
@@ -83,7 +83,7 @@ LibreTV-SourceList JSON，只用 `liveSources`：
 ## 打 APK
 
 ```bash
-cd flutter_tv
+cd flutter
 flutter build apk --release
 ```
 

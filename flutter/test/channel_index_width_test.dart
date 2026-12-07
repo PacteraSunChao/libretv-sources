@@ -75,8 +75,9 @@ void main() {
     expect(paragraph.maxLines, 1);
     expect(paragraph.softWrap, isFalse);
     expect(paragraph.didExceedMaxLines, isFalse);
-    final scaledFontSize =
-        paragraph.textScaler.scale(paragraph.text.style!.fontSize!);
+    final scaledFontSize = paragraph.textScaler.scale(
+      paragraph.text.style!.fontSize!,
+    );
     expect(paragraph.size.height, lessThan(scaledFontSize * 1.6));
 
     final box = tester.renderObject<RenderBox>(
