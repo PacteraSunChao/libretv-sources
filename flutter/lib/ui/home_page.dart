@@ -42,6 +42,9 @@ class _HomePageState extends State<HomePage> {
   String? _lastGroup;
   BrowseMode _browseMode = BrowseMode.channels;
 
+  /// 换台动画方向：`1` 下一台，`-1` 上一台，`0` 列表点选。
+  int _switchDirection = 0;
+
   bool get _isFavorite {
     final url = _current?.url;
     if (url == null || url.isEmpty) return false;
@@ -296,9 +299,14 @@ class _HomePageState extends State<HomePage> {
     }
   }
 
-  Future<void> _select(LiveChannel channel, BrowseMode mode) async {
+  Future<void> _select(
+    LiveChannel channel,
+    BrowseMode mode, {
+    int direction = 0,
+  }) async {
     _unfocusChannelsSearch();
     setState(() {
+      _switchDirection = direction;
       _current = channel;
       _browseMode = mode;
       if (mode == BrowseMode.channels) {
@@ -335,11 +343,11 @@ class _HomePageState extends State<HomePage> {
     if (list.isEmpty || _current == null) return;
     final idx = list.indexWhere((c) => c.url == _current!.url);
     if (idx < 0) {
-      _select(list.first, _browseMode);
+      _select(list.first, _browseMode, direction: delta);
       return;
     }
     final next = list[(idx + delta) % list.length];
-    _select(next, _browseMode);
+    _select(next, _browseMode, direction: delta);
   }
 
   void _unfocusChannelsSearch() {
@@ -486,6 +494,7 @@ class _HomePageState extends State<HomePage> {
             isFavorite: _isFavorite,
             browseLabel: _browseLabel,
             channelIndex: _swipeChannelIndex,
+            switchDirection: _switchDirection,
             onPrev: () => _step(-1),
             onNext: () => _step(1),
             onToggleChannels: () => _onToggleChannels(isPad),

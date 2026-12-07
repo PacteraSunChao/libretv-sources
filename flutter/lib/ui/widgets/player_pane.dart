@@ -31,6 +31,7 @@ class PlayerPane extends StatefulWidget {
     this.busyHint,
     this.browseLabel,
     this.channelIndex = 0,
+    this.switchDirection = 0,
   });
 
   final LiveChannel? channel;
@@ -51,6 +52,9 @@ class PlayerPane extends StatefulWidget {
 
   /// 当前滑动列表中的 1-based 台号（电视家风格大号显示）。
   final int channelIndex;
+
+  /// 换台方向：`1` 下一台（上滑），`-1` 上一台（下滑），`0` 列表点选等无方向切换。
+  final int switchDirection;
 
   @override
   State<PlayerPane> createState() => _PlayerPaneState();
@@ -793,7 +797,11 @@ class _PlayerPaneState extends State<PlayerPane> {
                   ),
                 ),
               if (_awaitingPlayback)
-                _ChannelSwitchLoading(channelName: channel?.name),
+                _ChannelSwitchMotion(
+                  switchKey: channel?.url ?? channel?.name ?? 'loading',
+                  direction: widget.switchDirection,
+                  child: _ChannelSwitchLoading(channelName: channel?.name),
+                ),
               if (_error != null)
                 Center(
                   child: Padding(
@@ -858,10 +866,17 @@ class _PlayerPaneState extends State<PlayerPane> {
                         onChannels: widget.onToggleChannels,
                         onFavorite: widget.onToggleFavorite,
                         onRefresh: widget.onRefresh,
+                        switchDirection: widget.switchDirection,
                       ),
-                      _ChannelNumberOsd(
-                        channelIndex: widget.channelIndex,
-                        browseLabel: widget.browseLabel,
+                      _ChannelSwitchMotion(
+                        switchKey:
+                            '${widget.channelIndex}-${channel?.url ?? ''}',
+                        direction: widget.switchDirection,
+                        alignment: Alignment.bottomLeft,
+                        child: _ChannelNumberOsd(
+                          channelIndex: widget.channelIndex,
+                          browseLabel: widget.browseLabel,
+                        ),
                       ),
                       _LandscapeForceButton(
                         forced: _landscapeForced,
@@ -875,6 +890,52 @@ class _PlayerPaneState extends State<PlayerPane> {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// 换台时按方向滑入：下一台从下往上，上一台从上往下；点选则淡入。
+class _ChannelSwitchMotion extends StatelessWidget {
+  const _ChannelSwitchMotion({
+    required this.switchKey,
+    required this.direction,
+    required this.child,
+    this.alignment = Alignment.center,
+  });
+
+  final String switchKey;
+  final int direction;
+  final Widget child;
+  final Alignment alignment;
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedSwitcher(
+      duration: const Duration(milliseconds: 280),
+      switchInCurve: Curves.easeOutCubic,
+      switchOutCurve: Curves.easeInCubic,
+      layoutBuilder: (currentChild, previousChildren) {
+        return Stack(
+          alignment: alignment,
+          children: [...previousChildren, ?currentChild],
+        );
+      },
+      transitionBuilder: (child, animation) {
+        final fade = FadeTransition(opacity: animation, child: child);
+        if (direction == 0) return fade;
+        final begin = Offset(0, direction > 0 ? 0.16 : -0.16);
+        return FadeTransition(
+          opacity: animation,
+          child: SlideTransition(
+            position: Tween<Offset>(
+              begin: begin,
+              end: Offset.zero,
+            ).animate(animation),
+            child: child,
+          ),
+        );
+      },
+      child: KeyedSubtree(key: ValueKey(switchKey), child: child),
     );
   }
 }
@@ -1197,6 +1258,7 @@ class _ChromeBar extends StatelessWidget {
     this.onChannels,
     this.onFavorite,
     this.onRefresh,
+    this.switchDirection = 0,
   });
 
   final LiveChannel? channel;
@@ -1205,6 +1267,7 @@ class _ChromeBar extends StatelessWidget {
   final VoidCallback? onChannels;
   final VoidCallback? onFavorite;
   final VoidCallback? onRefresh;
+  final int switchDirection;
 
   @override
   Widget build(BuildContext context) {
@@ -1245,37 +1308,42 @@ class _ChromeBar extends StatelessWidget {
                 ),
                 const SizedBox(width: 10),
                 Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        channel?.name ?? '电视直播',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 28,
-                          fontWeight: FontWeight.w800,
-                          height: 1.15,
-                        ),
-                      ),
-                      if (subtitle != null) ...[
-                        const SizedBox(height: 6),
+                  child: _ChannelSwitchMotion(
+                    switchKey: channel?.url ?? channel?.name ?? 'title',
+                    direction: switchDirection,
+                    alignment: Alignment.centerLeft,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
                         Text(
-                          subtitle,
+                          channel?.name ?? '电视直播',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: busyHint != null
-                                ? TvTheme.accent
-                                : const Color(0xD9FFFFFF),
-                            fontSize: 18,
-                            fontWeight: FontWeight.w600,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 28,
+                            fontWeight: FontWeight.w800,
+                            height: 1.15,
                           ),
                         ),
+                        if (subtitle != null) ...[
+                          const SizedBox(height: 6),
+                          Text(
+                            subtitle,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: busyHint != null
+                                  ? TvTheme.accent
+                                  : const Color(0xD9FFFFFF),
+                              fontSize: 18,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
                       ],
-                    ],
+                    ),
                   ),
                 ),
                 Row(
