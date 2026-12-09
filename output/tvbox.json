@@ -1,7 +1,7 @@
 {
   "name": "LibreTV/TVBox 每日实测源（点播+直播）",
-  "notes": "检测时间 2026-12-08T07:02:20.594Z；点播 94 个实测可用接口，直播 5 个可用源。仅供学习研究，请勿商用。",
-  "updated": "2026-12-08T07:02:20.594Z",
+  "notes": "检测时间 2026-12-09T05:25:17.280Z；点播 93 个实测可用接口，直播 5 个可用源。仅供学习研究，请勿商用。",
+  "updated": "2026-12-09T05:25:17.280Z",
   "sites": [
     {
       "key": "s1",
@@ -590,15 +590,6 @@
     },
     {
       "key": "s66",
-      "name": "非凡资源",
-      "type": 1,
-      "api": "http://ffzy1.tv/api.php/provide/vod",
-      "searchable": 1,
-      "quickSearch": 1,
-      "filterable": 1
-    },
-    {
-      "key": "s67",
       "name": "虎牙",
       "type": 1,
       "api": "https://www.huyaapi.com/api.php/provide/vod",
@@ -607,7 +598,7 @@
       "filterable": 1
     },
     {
-      "key": "s68",
+      "key": "s67",
       "name": "金鹰资源",
       "type": 1,
       "api": "https://jyzyapi.com/provide/vod/at/json",
@@ -616,7 +607,7 @@
       "filterable": 1
     },
     {
-      "key": "s69",
+      "key": "s68",
       "name": "360资源",
       "type": 1,
       "api": "https://360zy.com/api.php/seaxml/vod",
@@ -625,7 +616,7 @@
       "filterable": 1
     },
     {
-      "key": "s70",
+      "key": "s69",
       "name": "csp_xml_ikun",
       "type": 1,
       "api": "https://ikunzyapi.com/api.php/provide/vod/at/json",
@@ -634,7 +625,7 @@
       "filterable": 1
     },
     {
-      "key": "s71",
+      "key": "s70",
       "name": "🎬神马云",
       "type": 1,
       "api": "https://api.1080zyku.com/inc/apijson.php",
@@ -643,7 +634,7 @@
       "filterable": 1
     },
     {
-      "key": "s72",
+      "key": "s71",
       "name": "🎬虎牙资源",
       "type": 1,
       "api": "https://www.huyaapi.com/api.php/provide/vod/at/json",
@@ -652,7 +643,7 @@
       "filterable": 1
     },
     {
-      "key": "s73",
+      "key": "s72",
       "name": "🎬IK",
       "type": 1,
       "api": "https://ikunzyapi.com/api.php/provide/vod",
@@ -661,7 +652,7 @@
       "filterable": 1
     },
     {
-      "key": "s74",
+      "key": "s73",
       "name": "🎬大众资源采集接口",
       "type": 1,
       "api": "https://cdn.dzzyapi.com/api.php/provide/vod",
@@ -670,7 +661,7 @@
       "filterable": 1
     },
     {
-      "key": "s75",
+      "key": "s74",
       "name": "🎬大地资源网络",
       "type": 1,
       "api": "https://dadiapi.com/api.php/provide/vod",
@@ -679,7 +670,7 @@
       "filterable": 1
     },
     {
-      "key": "s76",
+      "key": "s75",
       "name": "🎬无广1线 (非凡)",
       "type": 1,
       "api": "https://yonghu.ffzyapi8.com/api.php/provide/vod/at/json",
@@ -688,7 +679,7 @@
       "filterable": 1
     },
     {
-      "key": "s77",
+      "key": "s76",
       "name": "🎬淘片资源",
       "type": 1,
       "api": "https://taopianapi.com/cjapi/mc10/vod/json.html",
@@ -697,7 +688,7 @@
       "filterable": 1
     },
     {
-      "key": "s78",
+      "key": "s77",
       "name": "🎬猫眼资源",
       "type": 1,
       "api": "https://maoyanzy.com/api.php/provide/vod",
@@ -706,7 +697,7 @@
       "filterable": 1
     },
     {
-      "key": "s79",
+      "key": "s78",
       "name": "🎬黄色资源啊啊",
       "type": 1,
       "api": "https://hsckzy888.com/api.php/provide/vod",
@@ -715,7 +706,7 @@
       "filterable": 1
     },
     {
-      "key": "s80",
+      "key": "s79",
       "name": "🎬🔅樱花资源ᴴ",
       "type": 1,
       "api": "https://yhzy.cc/api.php/provide/vod",
@@ -724,7 +715,7 @@
       "filterable": 1
     },
     {
-      "key": "s81",
+      "key": "s80",
       "name": "新极品资源站",
       "type": 1,
       "api": "https://jipinvip1.com/api.php/provide/vod",
@@ -733,7 +724,7 @@
       "filterable": 1
     },
     {
-      "key": "s82",
+      "key": "s81",
       "name": "豪华资源站",
       "type": 1,
       "api": "https://haohuazy.com/api.php/provide/vod",
@@ -742,7 +733,7 @@
       "filterable": 1
     },
     {
-      "key": "s83",
+      "key": "s82",
       "name": "虎牙资源站",
       "type": 1,
       "api": "https://huyazy.net/api.php/provide/vod",
@@ -751,7 +742,7 @@
       "filterable": 1
     },
     {
-      "key": "s84",
+      "key": "s83",
       "name": "JKUN资源站",
       "type": 1,
       "api": "https://jkunzyapi.com/api.php/provide/vod",
@@ -760,7 +751,7 @@
       "filterable": 1
     },
     {
-      "key": "s85",
+      "key": "s84",
       "name": "大X子资源站",
       "type": 1,
       "api": "https://apidanaizi.com/api.php/provide/vod",
@@ -769,7 +760,7 @@
       "filterable": 1
     },
     {
-      "key": "s86",
+      "key": "s85",
       "name": "黑料资源站",
       "type": 1,
       "api": "https://heiliaozyapi.com/api.php/provide/vod",
@@ -778,7 +769,7 @@
       "filterable": 1
     },
     {
-      "key": "s87",
+      "key": "s86",
       "name": "森林资源站",
       "type": 1,
       "api": "https://slapibf.com/api.php/provide/vod",
@@ -787,7 +778,7 @@
       "filterable": 1
     },
     {
-      "key": "s88",
+      "key": "s87",
       "name": "桃花资源站",
       "type": 1,
       "api": "https://thzy1.me/api.php/provide/vod",
@@ -796,7 +787,7 @@
       "filterable": 1
     },
     {
-      "key": "s89",
+      "key": "s88",
       "name": "麻豆资源站",
       "type": 1,
       "api": "https://91md.me/api.php/provide/vod",
@@ -805,7 +796,7 @@
       "filterable": 1
     },
     {
-      "key": "s90",
+      "key": "s89",
       "name": "小鸡资源站",
       "type": 1,
       "api": "https://api.xiaojizy.live/provide/vod",
@@ -814,7 +805,7 @@
       "filterable": 1
     },
     {
-      "key": "s91",
+      "key": "s90",
       "name": "番号资源站",
       "type": 1,
       "api": "http://fhapi9.com/api.php/provide/vod",
@@ -823,7 +814,7 @@
       "filterable": 1
     },
     {
-      "key": "s92",
+      "key": "s91",
       "name": "杏吧资源站",
       "type": 1,
       "api": "https://json.xingba222.com/api.php/provide/vod",
@@ -832,7 +823,7 @@
       "filterable": 1
     },
     {
-      "key": "s93",
+      "key": "s92",
       "name": "白嫖资源站",
       "type": 1,
       "api": "https://www.kxgav.com/api/json.php",
@@ -841,7 +832,7 @@
       "filterable": 1
     },
     {
-      "key": "s94",
+      "key": "s93",
       "name": "豆豆资源站",
       "type": 1,
       "api": "https://api.douapi.cc/api.php/provide/vod",
@@ -852,22 +843,17 @@
   ],
   "lives": [
     {
-      "name": "聚合直播IPTV4（336台）",
+      "name": "聚合直播IPTV4（330台）",
       "type": 0,
       "url": "https://ghfast.top/https://raw.githubusercontent.com/vbskycn/iptv/master/tv/iptv4.m3u"
     },
     {
-      "name": "全球中文台（519台）",
-      "type": 0,
-      "url": "https://ghfast.top/https://raw.githubusercontent.com/iptv-org/iptv/master/streams/cn.m3u"
-    },
-    {
-      "name": "直播聚合lite（7624台）",
+      "name": "直播聚合lite（7637台）",
       "type": 0,
       "url": "https://ghfast.top/https://raw.githubusercontent.com/kimwang1978/collect-tv-txt/main/bbxx365_lite.txt"
     },
     {
-      "name": "广东电信IPTV（130台）",
+      "name": "广东电信IPTV（124台）",
       "type": 0,
       "url": "https://ghfast.top/https://raw.githubusercontent.com/YueChan/Live/main/GNTV.m3u"
     },
@@ -876,6 +862,11 @@
       "type": 0,
       "url": "https://live.fanmingming.com/tv/m3u/ipv6.m3u",
       "epg": "https://live.fanmingming.com/e.xml"
+    },
+    {
+      "name": "全球中文台（519台）",
+      "type": 0,
+      "url": "https://ghfast.top/https://raw.githubusercontent.com/iptv-org/iptv/master/streams/cn.m3u"
     }
   ],
   "notice": "配置每日北京时间 00:00 自动更新；如当前地址失效，可依次尝试：https://ghfast.top / gh-proxy.com / cdn.jsdelivr.net 加速的同一仓库路径"

@@ -1,6 +1,6 @@
 {
-  "updated": "2026-12-08T07:02:20.594Z",
-  "count": 94,
+  "updated": "2026-12-09T05:25:17.280Z",
+  "count": 93,
   "apis": [
     {
       "name": "巨量资源",
@@ -261,10 +261,6 @@
     {
       "name": "baofeng2",
       "api": "https://app.bfzyapi.com/api.php/provide/vod"
-    },
-    {
-      "name": "非凡资源",
-      "api": "http://ffzy1.tv/api.php/provide/vod"
     },
     {
       "name": "虎牙",

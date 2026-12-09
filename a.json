@@ -1,7 +1,7 @@
 {
-  "name": "LibreTV 每日实测源（2026-12-08）",
+  "name": "LibreTV 每日实测源（2026-12-09）",
   "version": 2,
-  "updated": "2026-12-08T07:02:20.594Z",
+  "updated": "2026-12-09T05:25:17.280Z",
   "sources": [
     {
       "name": "巨量资源",
@@ -335,11 +335,6 @@
       "isAdult": false
     },
     {
-      "name": "非凡资源",
-      "url": "http://ffzy1.tv/api.php/provide/vod",
-      "isAdult": false
-    },
-    {
       "name": "虎牙",
       "url": "https://www.huyaapi.com/api.php/provide/vod",
       "isAdult": false
@@ -510,10 +505,6 @@
       "url": "https://ghfast.top/https://raw.githubusercontent.com/vbskycn/iptv/master/tv/iptv4.m3u"
     },
     {
-      "name": "全球中文台",
-      "url": "https://ghfast.top/https://raw.githubusercontent.com/iptv-org/iptv/master/streams/cn.m3u"
-    },
-    {
       "name": "直播聚合lite",
       "url": "https://ghfast.top/https://raw.githubusercontent.com/kimwang1978/collect-tv-txt/main/bbxx365_lite.txt"
     },
@@ -525,6 +516,10 @@
       "name": "肥羊IPv6",
       "url": "https://live.fanmingming.com/tv/m3u/ipv6.m3u",
       "epg": "https://live.fanmingming.com/e.xml"
+    },
+    {
+      "name": "全球中文台",
+      "url": "https://ghfast.top/https://raw.githubusercontent.com/iptv-org/iptv/master/streams/cn.m3u"
     }
   ]
 }
