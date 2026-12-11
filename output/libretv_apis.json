@@ -1,6 +1,6 @@
 {
-  "updated": "2026-12-09T05:25:17.280Z",
-  "count": 93,
+  "updated": "2026-12-11T10:49:54.071Z",
+  "count": 92,
   "apis": [
     {
       "name": "巨量资源",
@@ -103,18 +103,6 @@
       "api": "https://api.ffzyapi.com/api.php/provide/vod"
     },
     {
-      "name": "影视 | 非凡[直连]",
-      "api": "http://ffzy.tv/api.php/provide/vod"
-    },
-    {
-      "name": "️天堂┃采集",
-      "api": "http://caiji.dyttzyapi.com/api.php/provide/vod/at/m3u8"
-    },
-    {
-      "name": "新浪资源(切)",
-      "api": "http://api.xinlangapi.com/xinlangapi.php/provide/vod"
-    },
-    {
       "name": "🍀┃非凡┃资源",
       "api": "http://ffzy5.tv/api.php/provide/vod"
     },
@@ -147,6 +135,10 @@
       "api": "https://api.zuidapi.com/api.php/provide/vod"
     },
     {
+      "name": "🍀┃天堂┃资源",
+      "api": "https://api.dyttcj.com/api.php/provide/vod"
+    },
+    {
       "name": "🎬-爱奇艺-",
       "api": "https://iqiyizyapi.com/api.php/provide/vod"
     },
@@ -161,6 +153,10 @@
     {
       "name": "🎬360 资源",
       "api": "https://360zyzz.com/api.php/provide/vod"
+    },
+    {
+      "name": "🎬新浪资源",
+      "api": "https://api.xinlangapi.com/xinlangapi.php/provide/vod"
     },
     {
       "name": "🎬金鹰点播",
@@ -271,6 +267,10 @@
       "api": "https://jyzyapi.com/provide/vod/at/json"
     },
     {
+      "name": "天堂",
+      "api": "http://caiji.dyttzyapi.com/api.php/provide/vod/at/m3u8"
+    },
+    {
       "name": "360资源",
       "api": "https://360zy.com/api.php/seaxml/vod"
     },
@@ -365,10 +365,6 @@
     {
       "name": "杏吧资源站",
       "api": "https://json.xingba222.com/api.php/provide/vod"
-    },
-    {
-      "name": "白嫖资源站",
-      "api": "https://www.kxgav.com/api/json.php"
     },
     {
       "name": "豆豆资源站",
