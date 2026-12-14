@@ -1,7 +1,7 @@
 {
   "name": "LibreTV/TVBox 每日实测源（点播+直播）",
-  "notes": "检测时间 2026-12-13T09:01:06.281Z；点播 94 个实测可用接口，直播 5 个可用源。仅供学习研究，请勿商用。",
-  "updated": "2026-12-13T09:01:06.281Z",
+  "notes": "检测时间 2026-12-14T09:26:21.477Z；点播 81 个实测可用接口，直播 5 个可用源。仅供学习研究，请勿商用。",
+  "updated": "2026-12-14T09:26:21.477Z",
   "sites": [
     {
       "key": "s1",
@@ -731,133 +731,21 @@
       "searchable": 1,
       "quickSearch": 1,
       "filterable": 1
-    },
-    {
-      "key": "s82",
-      "name": "新极品资源站",
-      "type": 1,
-      "api": "https://jipinvip1.com/api.php/provide/vod",
-      "searchable": 1,
-      "quickSearch": 1,
-      "filterable": 1
-    },
-    {
-      "key": "s83",
-      "name": "豪华资源站",
-      "type": 1,
-      "api": "https://haohuazy.com/api.php/provide/vod",
-      "searchable": 1,
-      "quickSearch": 1,
-      "filterable": 1
-    },
-    {
-      "key": "s84",
-      "name": "虎牙资源站",
-      "type": 1,
-      "api": "https://huyazy.net/api.php/provide/vod",
-      "searchable": 1,
-      "quickSearch": 1,
-      "filterable": 1
-    },
-    {
-      "key": "s85",
-      "name": "JKUN资源站",
-      "type": 1,
-      "api": "https://jkunzyapi.com/api.php/provide/vod",
-      "searchable": 1,
-      "quickSearch": 1,
-      "filterable": 1
-    },
-    {
-      "key": "s86",
-      "name": "大X子资源站",
-      "type": 1,
-      "api": "https://apidanaizi.com/api.php/provide/vod",
-      "searchable": 1,
-      "quickSearch": 1,
-      "filterable": 1
-    },
-    {
-      "key": "s87",
-      "name": "黑料资源站",
-      "type": 1,
-      "api": "https://heiliaozyapi.com/api.php/provide/vod",
-      "searchable": 1,
-      "quickSearch": 1,
-      "filterable": 1
-    },
-    {
-      "key": "s88",
-      "name": "森林资源站",
-      "type": 1,
-      "api": "https://slapibf.com/api.php/provide/vod",
-      "searchable": 1,
-      "quickSearch": 1,
-      "filterable": 1
-    },
-    {
-      "key": "s89",
-      "name": "桃花资源站",
-      "type": 1,
-      "api": "https://thzy1.me/api.php/provide/vod",
-      "searchable": 1,
-      "quickSearch": 1,
-      "filterable": 1
-    },
-    {
-      "key": "s90",
-      "name": "麻豆资源站",
-      "type": 1,
-      "api": "https://91md.me/api.php/provide/vod",
-      "searchable": 1,
-      "quickSearch": 1,
-      "filterable": 1
-    },
-    {
-      "key": "s91",
-      "name": "小鸡资源站",
-      "type": 1,
-      "api": "https://api.xiaojizy.live/provide/vod",
-      "searchable": 1,
-      "quickSearch": 1,
-      "filterable": 1
-    },
-    {
-      "key": "s92",
-      "name": "番号资源站",
-      "type": 1,
-      "api": "http://fhapi9.com/api.php/provide/vod",
-      "searchable": 1,
-      "quickSearch": 1,
-      "filterable": 1
-    },
-    {
-      "key": "s93",
-      "name": "杏吧资源站",
-      "type": 1,
-      "api": "https://json.xingba222.com/api.php/provide/vod",
-      "searchable": 1,
-      "quickSearch": 1,
-      "filterable": 1
-    },
-    {
-      "key": "s94",
-      "name": "豆豆资源站",
-      "type": 1,
-      "api": "https://api.douapi.cc/api.php/provide/vod",
-      "searchable": 1,
-      "quickSearch": 1,
-      "filterable": 1
     }
   ],
   "lives": [
     {
-      "name": "聚合直播IPTV4（336台）",
+      "name": "广东电信IPTV（90台）",
+      "type": 0,
+      "url": "https://ghfast.top/https://raw.githubusercontent.com/YueChan/Live/main/GNTV.m3u"
+    },
+    {
+      "name": "聚合直播IPTV4（335台）",
       "type": 0,
       "url": "https://ghfast.top/https://raw.githubusercontent.com/vbskycn/iptv/master/tv/iptv4.m3u"
     },
     {
-      "name": "直播聚合lite（7491台）",
+      "name": "直播聚合lite（7494台）",
       "type": 0,
       "url": "https://ghfast.top/https://raw.githubusercontent.com/kimwang1978/collect-tv-txt/main/bbxx365_lite.txt"
     },
@@ -865,11 +753,6 @@
       "name": "全球中文台（519台）",
       "type": 0,
       "url": "https://ghfast.top/https://raw.githubusercontent.com/iptv-org/iptv/master/streams/cn.m3u"
-    },
-    {
-      "name": "广东电信IPTV（124台）",
-      "type": 0,
-      "url": "https://ghfast.top/https://raw.githubusercontent.com/YueChan/Live/main/GNTV.m3u"
     },
     {
       "name": "肥羊IPv6（82台）",

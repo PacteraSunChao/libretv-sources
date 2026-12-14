@@ -1,7 +1,7 @@
 {
-  "name": "LibreTV 每日实测源（2026-12-13）",
+  "name": "LibreTV 每日实测源（2026-12-14）",
   "version": 2,
-  "updated": "2026-12-13T09:01:06.281Z",
+  "updated": "2026-12-14T09:26:21.477Z",
   "sources": [
     {
       "name": "巨量资源",
@@ -423,87 +423,13 @@
       "url": "https://yhzy.cc/api.php/provide/vod",
       "isAdult": false,
       "detail": "https://yhzy.cc"
-    },
-    {
-      "name": "新极品资源站",
-      "url": "https://jipinvip1.com/api.php/provide/vod",
-      "isAdult": false,
-      "detail": "https://jipinvip1.com"
-    },
-    {
-      "name": "豪华资源站",
-      "url": "https://haohuazy.com/api.php/provide/vod",
-      "isAdult": false,
-      "detail": "https://haohuazy.com"
-    },
-    {
-      "name": "虎牙资源站",
-      "url": "https://huyazy.net/api.php/provide/vod",
-      "isAdult": false,
-      "detail": "https://huyazy.net"
-    },
-    {
-      "name": "JKUN资源站",
-      "url": "https://jkunzyapi.com/api.php/provide/vod",
-      "isAdult": false,
-      "detail": "https://jkunzyapi.com"
-    },
-    {
-      "name": "大X子资源站",
-      "url": "https://apidanaizi.com/api.php/provide/vod",
-      "isAdult": false,
-      "detail": "https://apidanaizi.com"
-    },
-    {
-      "name": "黑料资源站",
-      "url": "https://heiliaozyapi.com/api.php/provide/vod",
-      "isAdult": false,
-      "detail": "https://heiliaozyapi.com"
-    },
-    {
-      "name": "森林资源站",
-      "url": "https://slapibf.com/api.php/provide/vod",
-      "isAdult": false,
-      "detail": "https://slapibf.com"
-    },
-    {
-      "name": "桃花资源站",
-      "url": "https://thzy1.me/api.php/provide/vod",
-      "isAdult": false,
-      "detail": "https://thzy1.me"
-    },
-    {
-      "name": "麻豆资源站",
-      "url": "https://91md.me/api.php/provide/vod",
-      "isAdult": false,
-      "detail": "https://91md.me"
-    },
-    {
-      "name": "小鸡资源站",
-      "url": "https://api.xiaojizy.live/provide/vod",
-      "isAdult": false,
-      "detail": "https://api.xiaojizy.live"
-    },
-    {
-      "name": "番号资源站",
-      "url": "http://fhapi9.com/api.php/provide/vod",
-      "isAdult": false,
-      "detail": "http://fhapi9.com"
-    },
-    {
-      "name": "杏吧资源站",
-      "url": "https://json.xingba222.com/api.php/provide/vod",
-      "isAdult": false,
-      "detail": "https://json.xingba222.com"
-    },
-    {
-      "name": "豆豆资源站",
-      "url": "https://api.douapi.cc/api.php/provide/vod",
-      "isAdult": true,
-      "detail": "https://api.douapi.cc"
     }
   ],
   "liveSources": [
+    {
+      "name": "广东电信IPTV",
+      "url": "https://ghfast.top/https://raw.githubusercontent.com/YueChan/Live/main/GNTV.m3u"
+    },
     {
       "name": "聚合直播IPTV4",
       "url": "https://ghfast.top/https://raw.githubusercontent.com/vbskycn/iptv/master/tv/iptv4.m3u"
@@ -515,10 +441,6 @@
     {
       "name": "全球中文台",
       "url": "https://ghfast.top/https://raw.githubusercontent.com/iptv-org/iptv/master/streams/cn.m3u"
-    },
-    {
-      "name": "广东电信IPTV",
-      "url": "https://ghfast.top/https://raw.githubusercontent.com/YueChan/Live/main/GNTV.m3u"
     },
     {
       "name": "肥羊IPv6",
