@@ -1,6 +1,6 @@
 {
-  "updated": "2026-12-15T15:20:39.869Z",
-  "count": 102,
+  "updated": "2026-12-16T09:28:38.587Z",
+  "count": 100,
   "apis": [
     {
       "name": "巨量资源",
@@ -167,10 +167,6 @@
       "api": "https://dd.jzcbed.xyz/api.php/provide/vod"
     },
     {
-      "name": "HG┃资源",
-      "api": "https://hong.hgyx.vip/api.php/provide/vod"
-    },
-    {
       "name": "🥬魔都资源",
       "api": "https://www.mdzyapi.com/api.php/provide/vod"
     },
@@ -301,10 +297,6 @@
     {
       "name": "baofeng2",
       "api": "https://app.bfzyapi.com/api.php/provide/vod"
-    },
-    {
-      "name": "非凡资源",
-      "api": "http://ffzy1.tv/api.php/provide/vod"
     },
     {
       "name": "虎牙",

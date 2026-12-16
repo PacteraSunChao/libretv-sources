@@ -1,7 +1,7 @@
 {
-  "name": "LibreTV 每日实测源（2026-12-15）",
+  "name": "LibreTV 每日实测源（2026-12-16）",
   "version": 2,
-  "updated": "2026-12-15T15:20:39.869Z",
+  "updated": "2026-12-16T09:28:38.587Z",
   "sources": [
     {
       "name": "巨量资源",
@@ -209,11 +209,6 @@
       "isAdult": false
     },
     {
-      "name": "HG┃资源",
-      "url": "https://hong.hgyx.vip/api.php/provide/vod",
-      "isAdult": false
-    },
-    {
       "name": "🥬魔都资源",
       "url": "https://www.mdzyapi.com/api.php/provide/vod",
       "isAdult": false
@@ -386,11 +381,6 @@
       "isAdult": false
     },
     {
-      "name": "非凡资源",
-      "url": "http://ffzy1.tv/api.php/provide/vod",
-      "isAdult": false
-    },
-    {
       "name": "虎牙",
       "url": "https://www.huyaapi.com/api.php/provide/vod",
       "isAdult": false
@@ -544,22 +534,6 @@
     }
   ],
   "liveSources": [
-    {
-      "name": "聚合直播IPTV4",
-      "url": "https://ghfast.top/https://raw.githubusercontent.com/vbskycn/iptv/master/tv/iptv4.m3u"
-    },
-    {
-      "name": "直播聚合lite",
-      "url": "https://ghfast.top/https://raw.githubusercontent.com/kimwang1978/collect-tv-txt/main/bbxx365_lite.txt"
-    },
-    {
-      "name": "全球中文台",
-      "url": "https://ghfast.top/https://raw.githubusercontent.com/iptv-org/iptv/master/streams/cn.m3u"
-    },
-    {
-      "name": "广东电信IPTV",
-      "url": "https://ghfast.top/https://raw.githubusercontent.com/YueChan/Live/main/GNTV.m3u"
-    },
     {
       "name": "肥羊IPv6",
       "url": "https://live.fanmingming.com/tv/m3u/ipv6.m3u",
