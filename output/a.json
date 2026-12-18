@@ -1,7 +1,7 @@
 {
-  "name": "LibreTV 每日实测源（2026-12-17）",
+  "name": "LibreTV 每日实测源（2026-12-18）",
   "version": 2,
-  "updated": "2026-12-17T01:45:11.655Z",
+  "updated": "2026-12-18T00:20:02.026Z",
   "sources": [
     {
       "name": "巨量资源",
@@ -156,11 +156,6 @@
     {
       "name": "暴风┃镜像",
       "url": "https://bfzy2.tv/api.php/provide/vod",
-      "isAdult": false
-    },
-    {
-      "name": "麒麟┃影音",
-      "url": "https://www.qlys.cc/api.php/provide/vod",
       "isAdult": false
     },
     {
