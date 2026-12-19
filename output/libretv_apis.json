@@ -1,6 +1,6 @@
 {
-  "updated": "2026-12-18T00:20:02.026Z",
-  "count": 100,
+  "updated": "2026-12-19T00:12:10.410Z",
+  "count": 96,
   "apis": [
     {
       "name": "巨量资源",
@@ -91,10 +91,6 @@
       "api": "https://ckzy.me/api.php/provide/vod"
     },
     {
-      "name": "新4K采集",
-      "api": "http://cmsyun2.qijiyun.vip/api.php/provide/vod"
-    },
-    {
       "name": "非凡资源",
       "api": "https://api.ffzyapi.com/api.php/provide/vod"
     },
@@ -163,6 +159,10 @@
       "api": "https://dd.jzcbed.xyz/api.php/provide/vod"
     },
     {
+      "name": "HG┃资源",
+      "api": "https://hong.hgyx.vip/api.php/provide/vod"
+    },
+    {
       "name": "🥬魔都资源",
       "api": "https://www.mdzyapi.com/api.php/provide/vod"
     },
@@ -171,20 +171,12 @@
       "api": "https://api.zuidapi.com/api.php/provide/vod"
     },
     {
-      "name": "🍀┃天堂┃资源",
-      "api": "https://api.dyttcj.com/api.php/provide/vod"
-    },
-    {
       "name": "🎬-爱奇艺-",
       "api": "https://iqiyizyapi.com/api.php/provide/vod"
     },
     {
       "name": "🎬iKun资源",
       "api": "https://ikunzyapi.com/api.php/provide/vod"
-    },
-    {
-      "name": "🎬猫眼资源",
-      "api": "https://api.maoyanapi.top/api.php/provide/vod"
     },
     {
       "name": "🎬量子资源",
@@ -213,10 +205,6 @@
     {
       "name": "金鹰资源",
       "api": "http://jyzyapi.com/provide/vod"
-    },
-    {
-      "name": "最大",
-      "api": "http://zuidazy.me/api.php/provide/vod"
     },
     {
       "name": "无尽资源",
@@ -341,10 +329,6 @@
     {
       "name": "🎬淘片资源",
       "api": "https://taopianapi.com/cjapi/mc10/vod/json.html"
-    },
-    {
-      "name": "🎬猫眼资源",
-      "api": "https://maoyanzy.com/api.php/provide/vod"
     },
     {
       "name": "🎬黄色资源啊啊",

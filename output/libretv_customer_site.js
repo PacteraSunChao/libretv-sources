@@ -1,5 +1,5 @@
-// 由 maccms-source-checker 自动生成于 2026-12-18T00:20:02.026Z
-// 检测通过 100/150 个接口。仅用于个人学习研究。
+// 由 maccms-source-checker 自动生成于 2026-12-19T00:12:10.410Z
+// 检测通过 96/153 个接口。仅用于个人学习研究。
 const CUSTOMER_SITES = {
     juliang: {
         api: 'https://api.juliang.live/api/provide/vod',
@@ -89,10 +89,6 @@ const CUSTOMER_SITES = {
         api: 'https://ckzy.me/api.php/provide/vod',
         name: 'ckzy采集',
     },
-    qijiyun: {
-        api: 'http://cmsyun2.qijiyun.vip/api.php/provide/vod',
-        name: '新4K采集',
-    },
     ffzyapi2: {
         api: 'https://api.ffzyapi.com/api.php/provide/vod',
         name: '非凡资源',
@@ -161,6 +157,10 @@ const CUSTOMER_SITES = {
         api: 'https://dd.jzcbed.xyz/api.php/provide/vod',
         name: 'DD┃资源',
     },
+    hgyx: {
+        api: 'https://hong.hgyx.vip/api.php/provide/vod',
+        name: 'HG┃资源',
+    },
     mdzyapi: {
         api: 'https://www.mdzyapi.com/api.php/provide/vod',
         name: '🥬魔都资源',
@@ -169,10 +169,6 @@ const CUSTOMER_SITES = {
         api: 'https://api.zuidapi.com/api.php/provide/vod',
         name: '🥬最大资源',
     },
-    dyttcj: {
-        api: 'https://api.dyttcj.com/api.php/provide/vod',
-        name: '🍀┃天堂┃资源',
-    },
     iqiyizyapi: {
         api: 'https://iqiyizyapi.com/api.php/provide/vod',
         name: '🎬-爱奇艺-',
@@ -180,10 +176,6 @@ const CUSTOMER_SITES = {
     ikunzyapi: {
         api: 'https://ikunzyapi.com/api.php/provide/vod',
         name: '🎬iKun资源',
-    },
-    maoyanapi: {
-        api: 'https://api.maoyanapi.top/api.php/provide/vod',
-        name: '🎬猫眼资源',
     },
     lzcaiji: {
         api: 'https://cj.lzcaiji.com/api.php/provide/vod',
@@ -212,10 +204,6 @@ const CUSTOMER_SITES = {
     jyzyapi4: {
         api: 'http://jyzyapi.com/provide/vod',
         name: '金鹰资源',
-    },
-    zuidazy: {
-        api: 'http://zuidazy.me/api.php/provide/vod',
-        name: '最大',
     },
     wujinapi3: {
         api: 'https://api.wujinapi.com/api.php/provide/vod',
@@ -340,10 +328,6 @@ const CUSTOMER_SITES = {
     taopianapi: {
         api: 'https://taopianapi.com/cjapi/mc10/vod/json.html',
         name: '🎬淘片资源',
-    },
-    maoyanzy: {
-        api: 'https://maoyanzy.com/api.php/provide/vod',
-        name: '🎬猫眼资源',
     },
     hsckzy888: {
         api: 'https://hsckzy888.com/api.php/provide/vod',

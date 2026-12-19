@@ -1,7 +1,7 @@
 {
-  "name": "LibreTV 每日实测源（2026-12-18）",
+  "name": "LibreTV 每日实测源（2026-12-19）",
   "version": 2,
-  "updated": "2026-12-18T00:20:02.026Z",
+  "updated": "2026-12-19T00:12:10.410Z",
   "sources": [
     {
       "name": "巨量资源",
@@ -114,11 +114,6 @@
       "isAdult": false
     },
     {
-      "name": "新4K采集",
-      "url": "http://cmsyun2.qijiyun.vip/api.php/provide/vod",
-      "isAdult": false
-    },
-    {
       "name": "非凡资源",
       "url": "https://api.ffzyapi.com/api.php/provide/vod",
       "isAdult": false
@@ -204,6 +199,11 @@
       "isAdult": false
     },
     {
+      "name": "HG┃资源",
+      "url": "https://hong.hgyx.vip/api.php/provide/vod",
+      "isAdult": false
+    },
+    {
       "name": "🥬魔都资源",
       "url": "https://www.mdzyapi.com/api.php/provide/vod",
       "isAdult": false
@@ -211,11 +211,6 @@
     {
       "name": "🥬最大资源",
       "url": "https://api.zuidapi.com/api.php/provide/vod",
-      "isAdult": false
-    },
-    {
-      "name": "🍀┃天堂┃资源",
-      "url": "https://api.dyttcj.com/api.php/provide/vod",
       "isAdult": false
     },
     {
@@ -229,12 +224,6 @@
       "url": "https://ikunzyapi.com/api.php/provide/vod",
       "isAdult": false,
       "detail": "https://ikunzy.com"
-    },
-    {
-      "name": "🎬猫眼资源",
-      "url": "https://api.maoyanapi.top/api.php/provide/vod",
-      "isAdult": false,
-      "detail": "https://www.maoyanzy.com"
     },
     {
       "name": "🎬量子资源",
@@ -273,11 +262,6 @@
     {
       "name": "金鹰资源",
       "url": "http://jyzyapi.com/provide/vod",
-      "isAdult": false
-    },
-    {
-      "name": "最大",
-      "url": "http://zuidazy.me/api.php/provide/vod",
       "isAdult": false
     },
     {
@@ -441,12 +425,6 @@
       "url": "https://taopianapi.com/cjapi/mc10/vod/json.html",
       "isAdult": false,
       "detail": "https://www.taopianzy.com/help.html"
-    },
-    {
-      "name": "🎬猫眼资源",
-      "url": "https://maoyanzy.com/api.php/provide/vod",
-      "isAdult": false,
-      "detail": "https://maoyanzy.com"
     },
     {
       "name": "🎬黄色资源啊啊",
