@@ -1,7 +1,7 @@
 {
-  "name": "LibreTV 每日实测源（2026-12-19）",
+  "name": "LibreTV 每日实测源（2026-12-21）",
   "version": 2,
-  "updated": "2026-12-19T00:12:10.410Z",
+  "updated": "2026-12-21T00:17:44.597Z",
   "sources": [
     {
       "name": "巨量资源",
@@ -114,8 +114,8 @@
       "isAdult": false
     },
     {
-      "name": "非凡资源",
-      "url": "https://api.ffzyapi.com/api.php/provide/vod",
+      "name": "新4K采集",
+      "url": "http://cmsyun2.qijiyun.vip/api.php/provide/vod",
       "isAdult": false
     },
     {
@@ -214,6 +214,11 @@
       "isAdult": false
     },
     {
+      "name": "🍀┃天堂┃资源",
+      "url": "https://api.dyttcj.com/api.php/provide/vod",
+      "isAdult": false
+    },
+    {
       "name": "🎬-爱奇艺-",
       "url": "https://iqiyizyapi.com/api.php/provide/vod",
       "isAdult": false,
@@ -236,6 +241,12 @@
       "url": "https://360zyzz.com/api.php/provide/vod",
       "isAdult": false,
       "detail": "https://360zy.com"
+    },
+    {
+      "name": "🎬非凡资源",
+      "url": "https://api.ffzyapi.com/api.php/provide/vod",
+      "isAdult": false,
+      "detail": "https://cj.ffzyapi.com"
     },
     {
       "name": "🎬金鹰点播",
@@ -262,6 +273,11 @@
     {
       "name": "金鹰资源",
       "url": "http://jyzyapi.com/provide/vod",
+      "isAdult": false
+    },
+    {
+      "name": "最大",
+      "url": "http://zuidazy.me/api.php/provide/vod",
       "isAdult": false
     },
     {
