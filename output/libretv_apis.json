@@ -1,6 +1,6 @@
 {
-  "updated": "2026-12-23T01:09:58.457Z",
-  "count": 99,
+  "updated": "2026-12-25T01:10:16.452Z",
+  "count": 97,
   "apis": [
     {
       "name": "巨量资源",
@@ -157,10 +157,6 @@
     {
       "name": "DD┃资源",
       "api": "https://dd.jzcbed.xyz/api.php/provide/vod"
-    },
-    {
-      "name": "HG┃资源",
-      "api": "https://hong.hgyx.vip/api.php/provide/vod"
     },
     {
       "name": "🥬魔都资源",
@@ -381,10 +377,6 @@
     {
       "name": "麻豆资源站",
       "api": "https://91md.me/api.php/provide/vod"
-    },
-    {
-      "name": "小鸡资源站",
-      "api": "https://api.xiaojizy.live/provide/vod"
     },
     {
       "name": "番号资源站",

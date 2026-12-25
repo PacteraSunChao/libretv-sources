@@ -1,7 +1,7 @@
 {
-  "name": "LibreTV 每日实测源（2026-12-23）",
+  "name": "LibreTV 每日实测源（2026-12-25）",
   "version": 2,
-  "updated": "2026-12-23T01:09:58.457Z",
+  "updated": "2026-12-25T01:10:16.452Z",
   "sources": [
     {
       "name": "巨量资源",
@@ -196,11 +196,6 @@
     {
       "name": "DD┃资源",
       "url": "https://dd.jzcbed.xyz/api.php/provide/vod",
-      "isAdult": false
-    },
-    {
-      "name": "HG┃资源",
-      "url": "https://hong.hgyx.vip/api.php/provide/vod",
       "isAdult": false
     },
     {
@@ -501,12 +496,6 @@
       "url": "https://91md.me/api.php/provide/vod",
       "isAdult": false,
       "detail": "https://91md.me"
-    },
-    {
-      "name": "小鸡资源站",
-      "url": "https://api.xiaojizy.live/provide/vod",
-      "isAdult": false,
-      "detail": "https://api.xiaojizy.live"
     },
     {
       "name": "番号资源站",
