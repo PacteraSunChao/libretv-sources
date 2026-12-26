@@ -1,4 +1,4 @@
-// 由 maccms-source-checker 自动生成于 2026-12-25T01:10:16.452Z
+// 由 maccms-source-checker 自动生成于 2026-12-26T00:59:53.724Z
 // 检测通过 97/150 个接口。仅用于个人学习研究。
 const CUSTOMER_SITES = {
     juliang: {
@@ -93,18 +93,6 @@ const CUSTOMER_SITES = {
         api: 'http://cmsyun2.qijiyun.vip/api.php/provide/vod',
         name: '新4K采集',
     },
-    ffzy: {
-        api: 'http://ffzy.tv/api.php/provide/vod',
-        name: '影视 | 非凡[直连]',
-    },
-    dyttzyapi2: {
-        api: 'http://caiji.dyttzyapi.com/api.php/provide/vod/at/m3u8',
-        name: '️天堂┃采集',
-    },
-    xinlangapi2: {
-        api: 'http://api.xinlangapi.com/xinlangapi.php/provide/vod',
-        name: '新浪资源(切)',
-    },
     ffzy5: {
         api: 'http://ffzy5.tv/api.php/provide/vod',
         name: '🍀┃非凡┃资源',
@@ -157,14 +145,6 @@ const CUSTOMER_SITES = {
         api: 'https://dd.jzcbed.xyz/api.php/provide/vod',
         name: 'DD┃资源',
     },
-    mdzyapi: {
-        api: 'https://www.mdzyapi.com/api.php/provide/vod',
-        name: '🥬魔都资源',
-    },
-    zuidapi: {
-        api: 'https://api.zuidapi.com/api.php/provide/vod',
-        name: '🥬最大资源',
-    },
     dyttcj: {
         api: 'https://api.dyttcj.com/api.php/provide/vod',
         name: '🍀┃天堂┃资源',
@@ -185,9 +165,21 @@ const CUSTOMER_SITES = {
         api: 'https://360zyzz.com/api.php/provide/vod',
         name: '🎬360 资源',
     },
+    mdzyapi: {
+        api: 'https://www.mdzyapi.com/api.php/provide/vod',
+        name: '🎬魔都资源',
+    },
     ffzyapi2: {
         api: 'https://api.ffzyapi.com/api.php/provide/vod',
         name: '🎬非凡资源',
+    },
+    zuidapi: {
+        api: 'https://api.zuidapi.com/api.php/provide/vod',
+        name: '🎬最大资源',
+    },
+    xinlangapi2: {
+        api: 'https://api.xinlangapi.com/xinlangapi.php/provide/vod',
+        name: '🎬新浪资源',
     },
     jyzyapi3: {
         api: 'https://jyzyapi.com/provide/vod/at/json',
@@ -301,6 +293,10 @@ const CUSTOMER_SITES = {
         api: 'https://jyzyapi.com/provide/vod/at/json',
         name: '金鹰资源',
     },
+    dyttzyapi2: {
+        api: 'http://caiji.dyttzyapi.com/api.php/provide/vod/at/m3u8',
+        name: '天堂',
+    },
     s360zy2: {
         api: 'https://360zy.com/api.php/seaxml/vod',
         name: '360资源',
@@ -376,6 +372,10 @@ const CUSTOMER_SITES = {
     s91md: {
         api: 'https://91md.me/api.php/provide/vod',
         name: '麻豆资源站',
+    },
+    xiaojizy: {
+        api: 'https://api.xiaojizy.live/provide/vod',
+        name: '小鸡资源站',
     },
     fhapi9: {
         api: 'http://fhapi9.com/api.php/provide/vod',

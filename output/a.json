@@ -1,7 +1,7 @@
 {
-  "name": "LibreTV 每日实测源（2026-12-25）",
+  "name": "LibreTV 每日实测源（2026-12-26）",
   "version": 2,
-  "updated": "2026-12-25T01:10:16.452Z",
+  "updated": "2026-12-26T00:59:53.724Z",
   "sources": [
     {
       "name": "巨量资源",
@@ -119,21 +119,6 @@
       "isAdult": false
     },
     {
-      "name": "影视 | 非凡[直连]",
-      "url": "http://ffzy.tv/api.php/provide/vod",
-      "isAdult": false
-    },
-    {
-      "name": "️天堂┃采集",
-      "url": "http://caiji.dyttzyapi.com/api.php/provide/vod/at/m3u8",
-      "isAdult": false
-    },
-    {
-      "name": "新浪资源(切)",
-      "url": "http://api.xinlangapi.com/xinlangapi.php/provide/vod",
-      "isAdult": false
-    },
-    {
       "name": "🍀┃非凡┃资源",
       "url": "http://ffzy5.tv/api.php/provide/vod",
       "isAdult": false
@@ -199,16 +184,6 @@
       "isAdult": false
     },
     {
-      "name": "🥬魔都资源",
-      "url": "https://www.mdzyapi.com/api.php/provide/vod",
-      "isAdult": false
-    },
-    {
-      "name": "🥬最大资源",
-      "url": "https://api.zuidapi.com/api.php/provide/vod",
-      "isAdult": false
-    },
-    {
       "name": "🍀┃天堂┃资源",
       "url": "https://api.dyttcj.com/api.php/provide/vod",
       "isAdult": false
@@ -238,10 +213,28 @@
       "detail": "https://360zy.com"
     },
     {
+      "name": "🎬魔都资源",
+      "url": "https://www.mdzyapi.com/api.php/provide/vod",
+      "isAdult": false,
+      "detail": "https://www.moduzy.net"
+    },
+    {
       "name": "🎬非凡资源",
       "url": "https://api.ffzyapi.com/api.php/provide/vod",
       "isAdult": false,
       "detail": "https://cj.ffzyapi.com"
+    },
+    {
+      "name": "🎬最大资源",
+      "url": "https://api.zuidapi.com/api.php/provide/vod",
+      "isAdult": false,
+      "detail": "https://zuida.xyz"
+    },
+    {
+      "name": "🎬新浪资源",
+      "url": "https://api.xinlangapi.com/xinlangapi.php/provide/vod",
+      "isAdult": false,
+      "detail": "https://xinlangapi.com"
     },
     {
       "name": "🎬金鹰点播",
@@ -386,6 +379,11 @@
       "isAdult": false
     },
     {
+      "name": "天堂",
+      "url": "http://caiji.dyttzyapi.com/api.php/provide/vod/at/m3u8",
+      "isAdult": false
+    },
+    {
       "name": "360资源",
       "url": "https://360zy.com/api.php/seaxml/vod",
       "isAdult": false
@@ -496,6 +494,12 @@
       "url": "https://91md.me/api.php/provide/vod",
       "isAdult": false,
       "detail": "https://91md.me"
+    },
+    {
+      "name": "小鸡资源站",
+      "url": "https://api.xiaojizy.live/provide/vod",
+      "isAdult": false,
+      "detail": "https://api.xiaojizy.live"
     },
     {
       "name": "番号资源站",
