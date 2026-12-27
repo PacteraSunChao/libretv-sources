@@ -1,7 +1,7 @@
 {
-  "name": "LibreTV 每日实测源（2026-12-26）",
+  "name": "LibreTV 每日实测源（2026-12-27）",
   "version": 2,
-  "updated": "2026-12-26T00:59:53.724Z",
+  "updated": "2026-12-27T00:27:19.340Z",
   "sources": [
     {
       "name": "巨量资源",
@@ -119,6 +119,21 @@
       "isAdult": false
     },
     {
+      "name": "影视 | 非凡[直连]",
+      "url": "http://ffzy.tv/api.php/provide/vod",
+      "isAdult": false
+    },
+    {
+      "name": "️天堂┃采集",
+      "url": "http://caiji.dyttzyapi.com/api.php/provide/vod/at/m3u8",
+      "isAdult": false
+    },
+    {
+      "name": "新浪资源(切)",
+      "url": "http://api.xinlangapi.com/xinlangapi.php/provide/vod",
+      "isAdult": false
+    },
+    {
       "name": "🍀┃非凡┃资源",
       "url": "http://ffzy5.tv/api.php/provide/vod",
       "isAdult": false
@@ -184,6 +199,16 @@
       "isAdult": false
     },
     {
+      "name": "🥬魔都资源",
+      "url": "https://www.mdzyapi.com/api.php/provide/vod",
+      "isAdult": false
+    },
+    {
+      "name": "🥬最大资源",
+      "url": "https://api.zuidapi.com/api.php/provide/vod",
+      "isAdult": false
+    },
+    {
       "name": "🍀┃天堂┃资源",
       "url": "https://api.dyttcj.com/api.php/provide/vod",
       "isAdult": false
@@ -213,28 +238,10 @@
       "detail": "https://360zy.com"
     },
     {
-      "name": "🎬魔都资源",
-      "url": "https://www.mdzyapi.com/api.php/provide/vod",
-      "isAdult": false,
-      "detail": "https://www.moduzy.net"
-    },
-    {
       "name": "🎬非凡资源",
       "url": "https://api.ffzyapi.com/api.php/provide/vod",
       "isAdult": false,
       "detail": "https://cj.ffzyapi.com"
-    },
-    {
-      "name": "🎬最大资源",
-      "url": "https://api.zuidapi.com/api.php/provide/vod",
-      "isAdult": false,
-      "detail": "https://zuida.xyz"
-    },
-    {
-      "name": "🎬新浪资源",
-      "url": "https://api.xinlangapi.com/xinlangapi.php/provide/vod",
-      "isAdult": false,
-      "detail": "https://xinlangapi.com"
     },
     {
       "name": "🎬金鹰点播",
@@ -376,11 +383,6 @@
     {
       "name": "金鹰资源",
       "url": "https://jyzyapi.com/provide/vod/at/json",
-      "isAdult": false
-    },
-    {
-      "name": "天堂",
-      "url": "http://caiji.dyttzyapi.com/api.php/provide/vod/at/m3u8",
       "isAdult": false
     },
     {
