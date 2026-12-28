@@ -1,5 +1,5 @@
-// 由 maccms-source-checker 自动生成于 2026-12-27T00:27:19.340Z
-// 检测通过 98/150 个接口。仅用于个人学习研究。
+// 由 maccms-source-checker 自动生成于 2026-12-28T00:46:48.083Z
+// 检测通过 96/144 个接口。仅用于个人学习研究。
 const CUSTOMER_SITES = {
     juliang: {
         api: 'https://api.juliang.live/api/provide/vod',
@@ -93,69 +93,9 @@ const CUSTOMER_SITES = {
         api: 'http://cmsyun2.qijiyun.vip/api.php/provide/vod',
         name: '新4K采集',
     },
-    ffzy: {
-        api: 'http://ffzy.tv/api.php/provide/vod',
-        name: '影视 | 非凡[直连]',
-    },
-    dyttzyapi2: {
-        api: 'http://caiji.dyttzyapi.com/api.php/provide/vod/at/m3u8',
-        name: '️天堂┃采集',
-    },
-    xinlangapi2: {
-        api: 'http://api.xinlangapi.com/xinlangapi.php/provide/vod',
-        name: '新浪资源(切)',
-    },
     ffzy5: {
         api: 'http://ffzy5.tv/api.php/provide/vod',
         name: '🍀┃非凡┃资源',
-    },
-    jyzyapi2: {
-        api: 'https://jyzyapi.com/provide/vod',
-        name: '金鹰┃资源',
-    },
-    subocj: {
-        api: 'https://subocj.com/api.php/provide/vod',
-        name: '速播┃资源',
-    },
-    bfzy2: {
-        api: 'https://bfzy2.tv/api.php/provide/vod',
-        name: '暴风┃镜像',
-    },
-    yyzytv: {
-        api: 'https://api.yyzy-tv.vip/inc/apijson.php',
-        name: '优质┃采集',
-    },
-    huyazy: {
-        api: 'https://huyazy.net/api.php/provide/vod',
-        name: '虎牙┃资源',
-    },
-    ukuapi88: {
-        api: 'https://api.ukuapi88.com/api.php/provide/vod',
-        name: 'U酷┃资源',
-    },
-    lzizy8: {
-        api: 'https://lzizy8.com/api.php/provide/vod',
-        name: '量子┃二号',
-    },
-    jjzyapi: {
-        api: 'http://caiji.jjzyapi.com/api.php/provide/vod',
-        name: '巨量┃资源',
-    },
-    jisuziyuan: {
-        api: 'http://www.jisuziyuan.com/api.php/provide/vod',
-        name: '极速┃二号',
-    },
-    changzhang: {
-        api: 'https://api.changzhang.tv/api.php/provide/vod',
-        name: '厂长┃二号',
-    },
-    dyttzy5: {
-        api: 'http://dyttzy5.tv/api.php/provide/vod',
-        name: '天堂┃弹幕',
-    },
-    jzcbed: {
-        api: 'https://dd.jzcbed.xyz/api.php/provide/vod',
-        name: 'DD┃资源',
     },
     mdzyapi: {
         api: 'https://www.mdzyapi.com/api.php/provide/vod',
@@ -189,11 +129,19 @@ const CUSTOMER_SITES = {
         api: 'https://api.ffzyapi.com/api.php/provide/vod',
         name: '🎬非凡资源',
     },
-    jyzyapi3: {
+    bfzy2: {
+        api: 'https://bfzy2.tv/api.php/provide/vod',
+        name: '🎬暴风资源',
+    },
+    xinlangapi2: {
+        api: 'https://api.xinlangapi.com/xinlangapi.php/provide/vod',
+        name: '🎬新浪资源',
+    },
+    jyzyapi2: {
         api: 'https://jyzyapi.com/provide/vod/at/json',
         name: '🎬金鹰点播',
     },
-    ukuapi882: {
+    ukuapi88: {
         api: 'https://api.ukuapi88.com/api.php/provide/vod',
         name: '🎬U酷影视',
     },
@@ -205,13 +153,17 @@ const CUSTOMER_SITES = {
         api: 'http://cj.lziapi.com/api.php/provide/vod',
         name: '量子資源',
     },
-    jyzyapi4: {
+    jyzyapi3: {
         api: 'http://jyzyapi.com/provide/vod',
         name: '金鹰资源',
     },
     zuidazy: {
         api: 'http://zuidazy.me/api.php/provide/vod',
         name: '最大',
+    },
+    yyzytv: {
+        api: 'https://api.yyzy-tv.vip/inc/apijson.php',
+        name: '优质资源',
     },
     wujinapi3: {
         api: 'https://api.wujinapi.com/api.php/provide/vod',
@@ -240,6 +192,10 @@ const CUSTOMER_SITES = {
     jinyingzy: {
         api: 'https://jinyingzy.com/api.php/provide/vod',
         name: '金鹰点播②',
+    },
+    jyzyapi4: {
+        api: 'https://jyzyapi.com/provide/vod',
+        name: '金鹰点播③',
     },
     wujinapi4: {
         api: 'https://api.wujinapi.cc/api.php/provide/vod',
@@ -285,9 +241,21 @@ const CUSTOMER_SITES = {
         api: 'https://lbapi9.com/api.php/provide/vod',
         name: '乐播资源',
     },
+    lzizy8: {
+        api: 'https://lzizy8.com/api.php/provide/vod',
+        name: 'itv_04',
+    },
     bfzyapi2: {
         api: 'https://app.bfzyapi.com/api.php/provide/vod',
         name: 'baofeng2',
+    },
+    jzcbed: {
+        api: 'https://dd.jzcbed.xyz/api.php/provide/vod',
+        name: 'itv_09',
+    },
+    changzhang: {
+        api: 'https://api.changzhang.tv/api.php/provide/vod',
+        name: 'itv_07',
     },
     ffzy1: {
         api: 'http://ffzy1.tv/api.php/provide/vod',
@@ -301,9 +269,37 @@ const CUSTOMER_SITES = {
         api: 'https://jyzyapi.com/provide/vod/at/json',
         name: '金鹰资源',
     },
+    huyazy: {
+        api: 'https://huyazy.net/api.php/provide/vod',
+        name: 'itv_02',
+    },
+    jisuziyuan: {
+        api: 'http://www.jisuziyuan.com/api.php/provide/vod',
+        name: 'itv_06',
+    },
+    subocj: {
+        api: 'https://subocj.com/api.php/provide/vod',
+        name: 'cms_subo',
+    },
+    dyttzyapi2: {
+        api: 'http://caiji.dyttzyapi.com/api.php/provide/vod/at/m3u8',
+        name: '天堂',
+    },
+    jjzyapi: {
+        api: 'http://caiji.jjzyapi.com/api.php/provide/vod',
+        name: 'itv_05',
+    },
+    dyttzy5: {
+        api: 'http://dyttzy5.tv/api.php/provide/vod',
+        name: 'itv_08',
+    },
     s360zy2: {
         api: 'https://360zy.com/api.php/seaxml/vod',
         name: '360资源',
+    },
+    ukuapi882: {
+        api: 'https://api.ukuapi88.com/api.php/provide/vod',
+        name: 'itv_03',
     },
     ikunzyapi2: {
         api: 'https://ikunzyapi.com/api.php/provide/vod/at/json',
@@ -376,10 +372,6 @@ const CUSTOMER_SITES = {
     s91md: {
         api: 'https://91md.me/api.php/provide/vod',
         name: '麻豆资源站',
-    },
-    xiaojizy: {
-        api: 'https://api.xiaojizy.live/provide/vod',
-        name: '小鸡资源站',
     },
     fhapi9: {
         api: 'http://fhapi9.com/api.php/provide/vod',
