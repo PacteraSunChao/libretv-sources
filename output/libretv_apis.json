@@ -1,6 +1,6 @@
 {
-  "updated": "2026-12-29T03:32:22.231Z",
-  "count": 95,
+  "updated": "2026-12-30T01:48:37.160Z",
+  "count": 92,
   "apis": [
     {
       "name": "巨量资源",
@@ -69,14 +69,6 @@
     {
       "name": "360采集",
       "api": "https://360zy.com/api.php/provide/vod"
-    },
-    {
-      "name": "无尽采集",
-      "api": "https://api.wujinapi.net/api.php/provide/vod"
-    },
-    {
-      "name": "无尽采集2",
-      "api": "https://api.wujinapi.me/api.php/provide/vod"
     },
     {
       "name": "光速采集",
@@ -231,10 +223,6 @@
       "api": "https://jinyingzy.com/api.php/provide/vod"
     },
     {
-      "name": "无尽资源②",
-      "api": "https://api.wujinapi.cc/api.php/provide/vod"
-    },
-    {
       "name": "辣椒资源",
       "api": "http://apilj.com/api.php/provide/vod"
     },
@@ -339,6 +327,10 @@
       "api": "https://yhzy.cc/api.php/provide/vod"
     },
     {
+      "name": "新极品资源站",
+      "api": "https://jipinvip1.com/api.php/provide/vod"
+    },
+    {
       "name": "豪华资源站",
       "api": "https://haohuazy.com/api.php/provide/vod"
     },
@@ -365,10 +357,6 @@
     {
       "name": "麻豆资源站",
       "api": "https://91md.me/api.php/provide/vod"
-    },
-    {
-      "name": "小鸡资源站",
-      "api": "https://api.xiaojizy.live/provide/vod"
     },
     {
       "name": "番号资源站",

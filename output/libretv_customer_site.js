@@ -1,5 +1,5 @@
-// 由 maccms-source-checker 自动生成于 2026-12-29T03:32:22.231Z
-// 检测通过 95/149 个接口。仅用于个人学习研究。
+// 由 maccms-source-checker 自动生成于 2026-12-30T01:48:37.160Z
+// 检测通过 92/148 个接口。仅用于个人学习研究。
 const CUSTOMER_SITES = {
     juliang: {
         api: 'https://api.juliang.live/api/provide/vod',
@@ -68,14 +68,6 @@ const CUSTOMER_SITES = {
     s360zy: {
         api: 'https://360zy.com/api.php/provide/vod',
         name: '360采集',
-    },
-    wujinapi: {
-        api: 'https://api.wujinapi.net/api.php/provide/vod',
-        name: '无尽采集',
-    },
-    wujinapi2: {
-        api: 'https://api.wujinapi.me/api.php/provide/vod',
-        name: '无尽采集2',
     },
     guangsuapi2: {
         api: 'https://api.guangsuapi.com/api.php/provide/vod',
@@ -201,7 +193,7 @@ const CUSTOMER_SITES = {
         api: 'http://zuidazy.me/api.php/provide/vod',
         name: '最大',
     },
-    wujinapi3: {
+    wujinapi: {
         api: 'https://api.wujinapi.com/api.php/provide/vod',
         name: '无尽资源',
     },
@@ -228,10 +220,6 @@ const CUSTOMER_SITES = {
     jinyingzy: {
         api: 'https://jinyingzy.com/api.php/provide/vod',
         name: '金鹰点播②',
-    },
-    wujinapi4: {
-        api: 'https://api.wujinapi.cc/api.php/provide/vod',
-        name: '无尽资源②',
     },
     apilj: {
         api: 'http://apilj.com/api.php/provide/vod',
@@ -337,6 +325,10 @@ const CUSTOMER_SITES = {
         api: 'https://yhzy.cc/api.php/provide/vod',
         name: '🎬🔅樱花资源ᴴ',
     },
+    jipinvip1: {
+        api: 'https://jipinvip1.com/api.php/provide/vod',
+        name: '新极品资源站',
+    },
     haohuazy: {
         api: 'https://haohuazy.com/api.php/provide/vod',
         name: '豪华资源站',
@@ -364,10 +356,6 @@ const CUSTOMER_SITES = {
     s91md: {
         api: 'https://91md.me/api.php/provide/vod',
         name: '麻豆资源站',
-    },
-    xiaojizy: {
-        api: 'https://api.xiaojizy.live/provide/vod',
-        name: '小鸡资源站',
     },
     fhapi9: {
         api: 'http://fhapi9.com/api.php/provide/vod',
