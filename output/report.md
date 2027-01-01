@@ -1,154 +1,153 @@
 # 采集接口与直播源检测报告
 
-- **检测时间**：2026-12-31T01:33:45.625Z
+- **检测时间**：2027-01-01T01:50:33.425Z
 - **模式**：full（含播放流抽查）
-- **点播结果**：97 个可用 / 共检测 149 个接口
+- **点播结果**：97 个可用 / 共检测 148 个接口
 - **直播结果**：1 个可用 / 共检测 6 个源
 
 | 状态 | 名称 | 接口地址 | 片库总数 | 搜索耗时 | 播放抽查 | 来源 |
 |---|---|---|---|---|---|---|
-| ✅ | 巨量资源 | `https://api.juliang.live/api/provide/vod` | 18 | 567ms | ❌ fail(HTTP 403) | applecms-sources |
-| ✅ | 暴风资源 | `https://bfzyapi.com/api.php/provide/vod` | 1000 | 496ms | ❌ fail(HTTP 404) | applecms-sources |
-| ✅ | 量子资源 | `https://cj.lziapi.com/api.php/provide/vod` | 1000 | 345ms | ✅ | applecms-sources |
+| ✅ | 巨量资源 | `https://api.juliang.live/api/provide/vod` | 18 | 813ms | ❌ fail(HTTP 403) | applecms-sources |
+| ✅ | 暴风资源 | `https://bfzyapi.com/api.php/provide/vod` | 1000 | 744ms | ❌ fail(HTTP 404) | applecms-sources |
+| ✅ | 量子资源 | `https://cj.lziapi.com/api.php/provide/vod` | 1000 | 383ms | ❌ fail(HTTP 404) | applecms-sources |
 | ⚠️ 搜索空 | 索尼资源 | `https://suoniapi.com/api.php/provide/vod` | - | -ms | — | applecms-sources |
 | ⚠️ 搜索空 | 闪电资源 | `http://sdzyapi.com/api.php/provide/vod` | - | -ms | — | applecms-sources |
-| ✅ | 光速资源 | `https://api.guangsuapi.com/api.php/provide/vod` | 12 | 125ms | ❌ fail(UND_ERR_SOCKET) | applecms-sources |
-| ✅ | 金鹰资源 | `http://jyzyapi.com/api.php/provide/vod` | 12 | 59ms | ✅ | applecms-sources |
-| ✅ | 素博资源 | `https://subocaiji.com/api.php/provide/vod` | 12 | 215ms | ❌ fail(UND_ERR_SOCKET) | applecms-sources |
-| ✅ | 红牛资源 | `https://www.hongniuzy2.com/api.php/provide/vod` | 12 | 368ms | ✅ | applecms-sources |
-| ✅ | 豪华资源 | `https://hhzyapi.com/api.php/provide/vod` | 12 | 242ms | ❌ fail(UND_ERR_SOCKET) | applecms-sources |
-| ✅ | 虎牙资源 | `https://www.huyaapi.com/api.php/provide/vod` | 12 | 217ms | ❌ fail(UND_ERR_SOCKET) | applecms-sources |
-| ✅ | 极速资源 | `https://jszyapi.com/api.php/provide/vod` | 9 | 152ms | ❌ fail(UND_ERR_SOCKET) | applecms-sources |
-| ✅ | 优质资源 | `https://api.yzzy-api.com/inc/apijson.php` | 6 | 39ms | ✅ | applecms-sources |
-| ✅ | 非凡资源 | `https://cj.ffzyapi.com/api.php/provide/vod` | 4 | 35ms | ❌ fail(HTTP 403) | applecms-sources |
-| ✅ | 魔都资源 | `https://caiji.moduapi.cc/api.php/provide/vod` | 4 | 116ms | ✅ | applecms-sources |
-| ✅ | 如意资源 | `https://cj.rycjapi.com/api.php/provide/vod` | 8 | 427ms | ✅ | applecms-sources |
-| ✅ | 电影天堂资源 | `https://caiji.dyttzyapi.com/api.php/provide/vod` | 3 | 52ms | ❌ fail(HTTP 403) | applecms-sources |
+| ✅ | 光速资源 | `https://api.guangsuapi.com/api.php/provide/vod` | 12 | 334ms | ❌ fail(UND_ERR_SOCKET) | applecms-sources |
+| ✅ | 金鹰资源 | `http://jyzyapi.com/api.php/provide/vod` | 12 | 106ms | ✅ | applecms-sources |
+| ✅ | 素博资源 | `https://subocaiji.com/api.php/provide/vod` | 12 | 304ms | ❌ fail(UND_ERR_SOCKET) | applecms-sources |
+| ✅ | 红牛资源 | `https://www.hongniuzy2.com/api.php/provide/vod` | 12 | 244ms | ✅ | applecms-sources |
+| ✅ | 豪华资源 | `https://hhzyapi.com/api.php/provide/vod` | 12 | 290ms | ❌ fail(UND_ERR_SOCKET) | applecms-sources |
+| ✅ | 虎牙资源 | `https://www.huyaapi.com/api.php/provide/vod` | 12 | 382ms | ❌ fail(UND_ERR_SOCKET) | applecms-sources |
+| ✅ | 极速资源 | `https://jszyapi.com/api.php/provide/vod` | 9 | 122ms | ❌ fail(UND_ERR_SOCKET) | applecms-sources |
+| ✅ | 优质资源 | `https://api.yzzy-api.com/inc/apijson.php` | 6 | 76ms | ❌ fail(HTTP 403) | applecms-sources |
+| ✅ | 非凡资源 | `https://cj.ffzyapi.com/api.php/provide/vod` | 4 | 80ms | ❌ fail(HTTP 403) | applecms-sources |
+| ✅ | 魔都资源 | `https://caiji.moduapi.cc/api.php/provide/vod` | 4 | 207ms | ✅ | applecms-sources |
+| ✅ | 如意资源 | `https://cj.rycjapi.com/api.php/provide/vod` | 8 | 431ms | ✅ | applecms-sources |
+| ✅ | 电影天堂资源 | `https://caiji.dyttzyapi.com/api.php/provide/vod` | 3 | 86ms | ❌ fail(HTTP 403) | applecms-sources |
 | ⚠️ 搜索空 | 天涯资源 | `https://tyyszyapi.com/api.php/provide/vod` | - | -ms | — | applecms-sources |
-| ✅ | U酷资源 | `https://api.ukuapi.com/api.php/provide/vod` | 6 | 87ms | ❌ fail(HTTP 403) | applecms-sources |
-| ✅ | 360采集 | `https://360zy.com/api.php/provide/vod` | 7 | 193ms | ✅ | tvbox-config |
-| ✅ | 无尽采集 | `https://api.wujinapi.net/api.php/provide/vod` | 128519 | 97ms | ❌ fail(HTTP 403) | tvbox-config |
-| ✅ | 无尽采集2 | `https://api.wujinapi.me/api.php/provide/vod` | 128519 | 137ms | ❌ fail(HTTP 403) | tvbox-config |
-| ✅ | 光速采集 | `https://api.guangsuapi.com/api.php/provide/vod` | 12 | 30ms | ❌ fail(UND_ERR_SOCKET) | tvbox-config |
-| ✅ | 新浪采集 | `https://api.xinlangapi.com/xinlangapi.php/provide//vod` | 12 | 297ms | ❌ fail(UND_ERR_SOCKET) | tvbox-config |
+| ✅ | U酷资源 | `https://api.ukuapi.com/api.php/provide/vod` | 6 | 130ms | ❌ fail(HTTP 403) | applecms-sources |
+| ✅ | 360采集 | `https://360zy.com/api.php/provide/vod` | 7 | 221ms | ✅ | tvbox-config |
+| ✅ | 无尽采集 | `https://api.wujinapi.net/api.php/provide/vod` | 128586 | 198ms | ❌ fail(HTTP 403) | tvbox-config |
+| ✅ | 无尽采集2 | `https://api.wujinapi.me/api.php/provide/vod` | 128586 | 217ms | ❌ fail(HTTP 403) | tvbox-config |
+| ✅ | 光速采集 | `https://api.guangsuapi.com/api.php/provide/vod` | 12 | 16ms | ❌ fail(UND_ERR_SOCKET) | tvbox-config |
+| ✅ | 新浪采集 | `https://api.xinlangapi.com/xinlangapi.php/provide//vod` | 12 | 310ms | ❌ fail(UND_ERR_SOCKET) | tvbox-config |
 | ❌ 不可达 | 百度采集 | `https://api.apibdzy.com/api.php/provide/vod` | - | -ms | — | tvbox-config |
-| ✅ | ckzy采集 | `https://ckzy.me/api.php/provide/vod` | 2 | 143ms | ✅ | tvbox-config |
+| ✅ | ckzy采集 | `https://ckzy.me/api.php/provide/vod` | 2 | 137ms | ✅ | tvbox-config |
 | ⚠️ 搜索空 | 纯净采集 | `https://api.wsyzy.net/api.php/provide/vod` | - | -ms | — | tvbox-config |
-| ✅ | 新4K采集 | `http://cmsyun2.qijiyun.vip/api.php/provide/vod` | 1 | 223ms | ❌ no-m3u8(mp4) | tvbox-config |
+| ✅ | 新4K采集 | `http://cmsyun2.qijiyun.vip/api.php/provide/vod` | 1 | 280ms | ❌ no-m3u8(mp4) | tvbox-config |
 | ❌ 不可达 | 海外看 | `https://haiwaikan.com/api.php/provide/vod` | - | -ms | — | gao-0825 |
 | ❌ 不可达 | 快帆 | `https://api.kuaifan.tv/api.php/provide/vod` | - | -ms | — | gao-0825 |
 | ❌ 不可达 | 乐视 | `https://leshiapi.com/api.php/provide/vod` | - | -ms | — | gao-0825 |
 | ⚠️ 搜索空 | 影视 \| 天涯 | `http://tyyszy.com/api.php/provide/vod` | - | -ms | — | xiaoma |
-| ✅ | 影视 \| 非凡[直连] | `http://ffzy.tv/api.php/provide/vod` | 4 | 343ms | ❌ fail(HTTP 403) | xiaoma |
-| ⚠️ 无播放地址 | 影视 \| 建安 | `http://154.219.117.232:9981/jacloudapi.php/provide/vod` | 66542 | 689ms | — | xiaoma |
-| ✅ | ️天堂┃采集 | `http://caiji.dyttzyapi.com/api.php/provide/vod/at/m3u8` | 3 | 54ms | ❌ fail(HTTP 403) | xiaoma |
-| ✅ | 新浪资源(切) | `http://api.xinlangapi.com/xinlangapi.php/provide/vod` | 12 | 108ms | ❌ fail(UND_ERR_SOCKET) | xiaoma |
-| ✅ | 🍀┃非凡┃资源 | `http://ffzy5.tv/api.php/provide/vod` | 4 | 47ms | ❌ fail(HTTP 403) | eryuehong |
+| ✅ | 影视 \| 非凡[直连] | `http://ffzy.tv/api.php/provide/vod` | 4 | 92ms | ❌ fail(HTTP 403) | xiaoma |
+| ⚠️ 无播放地址 | 影视 \| 建安 | `http://154.219.117.232:9981/jacloudapi.php/provide/vod` | 66571 | 876ms | — | xiaoma |
+| ✅ | ️天堂┃采集 | `http://caiji.dyttzyapi.com/api.php/provide/vod/at/m3u8` | 3 | 88ms | ❌ fail(HTTP 403) | xiaoma |
+| ✅ | 新浪资源(切) | `http://api.xinlangapi.com/xinlangapi.php/provide/vod` | 12 | 95ms | ❌ fail(UND_ERR_SOCKET) | xiaoma |
+| ✅ | 🍀┃非凡┃资源 | `http://ffzy5.tv/api.php/provide/vod` | 4 | 396ms | ❌ fail(HTTP 403) | eryuehong |
 | ⚠️ 搜索空 | 极速┃零一 | `https://ww96.taiee.xyz/api.php/provide/vod` | - | -ms | — | canglan |
-| ✅ | 金鹰┃资源 | `https://jyzyapi.com/provide/vod` | 12 | 58ms | ✅ | canglan |
-| ✅ | 速播┃资源 | `https://subocj.com/api.php/provide/vod` | 12 | 573ms | ❌ fail(UND_ERR_SOCKET) | canglan |
+| ✅ | 金鹰┃资源 | `https://jyzyapi.com/provide/vod` | 12 | 94ms | ✅ | canglan |
+| ✅ | 速播┃资源 | `https://subocj.com/api.php/provide/vod` | 12 | 725ms | ❌ fail(UND_ERR_SOCKET) | canglan |
 | ⚠️ 搜索空 | 第一┃资源 | `https://caiji.diyizy.net/api.php/provide/vod` | - | -ms | — | canglan |
-| ✅ | 暴风┃镜像 | `https://bfzy2.tv/api.php/provide/vod` | 1000 | 223ms | ❌ fail(HTTP 404) | canglan |
-| ❌ 不可达 | 麒麟┃影音 | `https://www.qlys.cc/api.php/provide/vod` | - | -ms | — | canglan |
-| ✅ | 优质┃采集 | `https://api.yyzy-tv.vip/inc/apijson.php` | 6 | 213ms | ✅ | canglan |
-| ✅ | 虎牙┃资源 | `https://huyazy.net/api.php/provide/vod` | 12 | 108ms | ❌ fail(UND_ERR_SOCKET) | canglan |
-| ✅ | U酷┃资源 | `https://api.ukuapi88.com/api.php/provide/vod` | 6 | 66ms | ❌ fail(HTTP 403) | canglan |
-| ✅ | 量子┃二号 | `https://lzizy8.com/api.php/provide/vod` | 1000 | 346ms | ✅ | canglan |
-| ✅ | 巨量┃资源 | `http://caiji.jjzyapi.com/api.php/provide/vod` | 7 | 1083ms | ❌ fail(HTTP 403) | canglan |
-| ✅ | 极速┃二号 | `http://www.jisuziyuan.com/api.php/provide/vod` | 9 | 172ms | ❌ fail(UND_ERR_SOCKET) | canglan |
-| ✅ | 厂长┃二号 | `https://api.changzhang.tv/api.php/provide/vod` | 8 | 466ms | ✅ | canglan |
-| ✅ | 天堂┃弹幕 | `http://dyttzy5.tv/api.php/provide/vod` | 3 | 343ms | ❌ fail(HTTP 403) | canglan |
-| ⚠️ 无播放地址 | DD┃资源 | `https://dd.jzcbed.xyz/api.php/provide/vod` | 26 | 1649ms | — | canglan |
-| ❌ 不可达 | HG┃资源 | `https://hong.hgyx.vip/api.php/provide/vod` | - | -ms | — | canglan |
+| ✅ | 暴风┃镜像 | `https://bfzy2.tv/api.php/provide/vod` | 1000 | 352ms | ❌ fail(HTTP 404) | canglan |
+| ✅ | 优质┃采集 | `https://api.yyzy-tv.vip/inc/apijson.php` | 6 | 95ms | ❌ fail(HTTP 403) | canglan |
+| ✅ | 虎牙┃资源 | `https://huyazy.net/api.php/provide/vod` | 12 | 141ms | ❌ fail(UND_ERR_SOCKET) | canglan |
+| ✅ | U酷┃资源 | `https://api.ukuapi88.com/api.php/provide/vod` | 6 | 116ms | ❌ fail(HTTP 403) | canglan |
+| ✅ | 量子┃二号 | `https://lzizy8.com/api.php/provide/vod` | 1000 | 370ms | ❌ fail(HTTP 404) | canglan |
+| ✅ | 巨量┃资源 | `http://caiji.jjzyapi.com/api.php/provide/vod` | 7 | 1242ms | ❌ fail(HTTP 403) | canglan |
+| ✅ | 极速┃二号 | `http://www.jisuziyuan.com/api.php/provide/vod` | 9 | 147ms | ❌ fail(UND_ERR_SOCKET) | canglan |
+| ✅ | 厂长┃二号 | `https://api.changzhang.tv/api.php/provide/vod` | 8 | 534ms | ✅ | canglan |
+| ✅ | 天堂┃弹幕 | `http://dyttzy5.tv/api.php/provide/vod` | 3 | 388ms | ❌ fail(HTTP 403) | canglan |
+| ⚠️ 无播放地址 | DD┃资源 | `https://dd.jzcbed.xyz/api.php/provide/vod` | 26 | 2208ms | — | canglan |
 | ❌ 不可达 | 天天┃影视 | `http://www.zitv.cc/api.php/provide/vod` | - | -ms | — | canglan |
 | ⚠️ 搜索空 | 闪电┃二号 | `https://shandianzy.com/api.php/provide/vod` | - | -ms | — | canglan |
 | ⚠️ 搜索空 | 🥬牛牛资源 | `https://api.niuniuzy.me/api.php/provide/vod` | - | -ms | — | fengdou |
 | ⚠️ 搜索空 | 🥬丫丫资源 | `https://cj.yayazy.net/api.php/provide/vod` | - | -ms | — | fengdou |
-| ✅ | 🥬魔都资源 | `https://www.mdzyapi.com/api.php/provide/vod` | 4 | 586ms | ✅ | fengdou |
-| ✅ | 🥬最大资源 | `https://api.zuidapi.com/api.php/provide/vod` | 127788 | 156ms | ❌ fail(HTTP 403) | fengdou |
-| ✅ | 🍀┃天堂┃资源 | `https://api.dyttcj.com/api.php/provide/vod` | 3 | 56ms | ❌ fail(HTTP 403) | uuccc |
-| ✅ | 🎬-爱奇艺- | `https://iqiyizyapi.com/api.php/provide/vod` | 3 | 1145ms | ✅ | haojun-libretv |
+| ✅ | 🥬魔都资源 | `https://www.mdzyapi.com/api.php/provide/vod` | 4 | 212ms | ✅ | fengdou |
+| ✅ | 🥬最大资源 | `https://api.zuidapi.com/api.php/provide/vod` | 127822 | 273ms | ❌ fail(HTTP 403) | fengdou |
+| ✅ | 🍀┃天堂┃资源 | `https://api.dyttcj.com/api.php/provide/vod` | 3 | 99ms | ❌ fail(HTTP 403) | uuccc |
+| ✅ | 🎬-爱奇艺- | `https://iqiyizyapi.com/api.php/provide/vod` | 3 | 1465ms | ✅ | haojun-libretv |
 | ❌ 不可达 | 🎬豆瓣资源 | `https://caiji.dbzy5.com/api.php/provide/vod` | - | -ms | — | haojun-libretv |
 | ⚠️ 搜索空 | 🎬茅台资源 | `https://caiji.maotaizy.cc/api.php/provide/vod` | - | -ms | — | haojun-libretv |
 | ❌ 不可达 | 🎬卧龙资源 | `https://wolongzyw.com/api.php/provide/vod` | - | -ms | — | haojun-libretv |
-| ✅ | 🎬iKun资源 | `https://ikunzyapi.com/api.php/provide/vod` | 7 | 108ms | ✅ | haojun-libretv |
+| ✅ | 🎬iKun资源 | `https://ikunzyapi.com/api.php/provide/vod` | 7 | 137ms | ✅ | haojun-libretv |
 | ❌ 不可达 | 🎬猫眼资源 | `https://api.maoyanapi.top/api.php/provide/vod` | - | -ms | — | haojun-libretv |
-| ✅ | 🎬量子资源 | `https://cj.lzcaiji.com/api.php/provide/vod` | 1000 | 291ms | ✅ | haojun-libretv |
-| ✅ | 🎬360 资源 | `https://360zyzz.com/api.php/provide/vod` | 7 | 93ms | ✅ | haojun-libretv |
-| ✅ | 🎬非凡资源 | `https://api.ffzyapi.com/api.php/provide/vod` | 4 | 61ms | ❌ fail(HTTP 403) | haojun-libretv |
+| ✅ | 🎬量子资源 | `https://cj.lzcaiji.com/api.php/provide/vod` | 1000 | 325ms | ❌ fail(HTTP 404) | haojun-libretv |
+| ✅ | 🎬360 资源 | `https://360zyzz.com/api.php/provide/vod` | 7 | 118ms | ✅ | haojun-libretv |
+| ✅ | 🎬非凡资源 | `https://api.ffzyapi.com/api.php/provide/vod` | 4 | 156ms | ❌ fail(HTTP 403) | haojun-libretv |
 | ❌ 不可达 | 🎬旺旺资源 | `https://api.wwzy.tv/api.php/provide/vod` | - | -ms | — | haojun-libretv |
-| ✅ | 🎬金鹰点播 | `https://jyzyapi.com/provide/vod/at/json` | 12 | 194ms | ✅ | haojun-libretv |
+| ✅ | 🎬金鹰点播 | `https://jyzyapi.com/provide/vod/at/json` | 12 | 276ms | ✅ | haojun-libretv |
 | ❌ 不可达 | 🎬飘零资源 | `https://p2100.net/api.php/provide/vod` | - | -ms | — | haojun-libretv |
-| ✅ | 🎬U酷影视 | `https://api.ukuapi88.com/api.php/provide/vod` | 6 | 60ms | ❌ fail(HTTP 403) | haojun-libretv |
+| ✅ | 🎬U酷影视 | `https://api.ukuapi88.com/api.php/provide/vod` | 6 | 126ms | ❌ fail(HTTP 403) | haojun-libretv |
 | ❌ 不可达 | 🎬百度云zy | `https://pz.v88.qzz.io/?url=https://api.apibdzy.com/api.php/provide/vod` | - | -ms | — | haojun-libretv |
-| ✅ | 紅牛資源 | `http://hongniuzy2.com/api.php/provide/vod` | 12 | 170ms | ✅ | haojun-libretv |
-| ✅ | 量子資源 | `http://cj.lziapi.com/api.php/provide/vod` | 1000 | 505ms | ✅ | haojun-libretv |
-| ✅ | 金鹰资源 | `http://jyzyapi.com/provide/vod` | 12 | 232ms | ✅ | haojun-libretv |
+| ✅ | 紅牛資源 | `http://hongniuzy2.com/api.php/provide/vod` | 12 | 232ms | ✅ | haojun-libretv |
+| ✅ | 量子資源 | `http://cj.lziapi.com/api.php/provide/vod` | 1000 | 474ms | ❌ fail(HTTP 404) | haojun-libretv |
+| ✅ | 金鹰资源 | `http://jyzyapi.com/provide/vod` | 12 | 143ms | ✅ | haojun-libretv |
 | ❌ 不可达 | 艾旦影视 | `http://lovedan.net/api.php/provide/vod` | - | -ms | — | haojun-libretv |
-| ✅ | 最大 | `http://zuidazy.me/api.php/provide/vod` | 127788 | 144ms | ❌ fail(HTTP 403) | haojun-libretv |
-| ✅ | 无尽资源 | `https://api.wujinapi.com/api.php/provide/vod` | 128519 | 132ms | ❌ fail(HTTP 403) | rss1126-libretv |
-| ✅ | 魔都动漫 | `https://caiji.moduapi.cc/api.php/provide/vod` | 4 | 177ms | ✅ | rss1126-libretv |
-| ✅ | 母鸡资源 | `https://mujiziyuan00.com/api.php/provide/vod` | 6 | 634ms | ✅ | rss1126-libretv |
-| ✅ | 母鸡资源(镜像) | `https://mujiziyuan01.com/api.php/provide/vod` | 6 | 756ms | ✅ | rss1126-libretv |
-| ✅ | 母鸡资源(主站) | `https://mujiziyuan.com/api.php/provide/vod` | 6 | 931ms | ✅ | rss1126-libretv |
-| ✅ | 红牛资源③ | `https://www.hongniuzy3.com/api.php/provide/vod` | 12 | 91ms | ✅ | rss1126-libretv |
-| ✅ | 金鹰点播② | `https://jinyingzy.com/api.php/provide/vod` | 12 | 110ms | ✅ | rss1126-libretv |
-| ✅ | 无尽资源② | `https://api.wujinapi.cc/api.php/provide/vod` | 128519 | 127ms | ❌ fail(HTTP 403) | rss1126-libretv |
-| ✅ | 辣椒资源 | `http://apilj.com/api.php/provide/vod` | 2000 | 249ms | ✅ | erxuw196-libretv |
-| ✅ | 鲨鱼资源 | `https://shayuapi.com/api.php/provide/vod` | 2000 | 278ms | ✅ | erxuw196-libretv |
-| ✅ | 155资源 | `https://155api.com/api.php/provide/vod` | 1303 | 172ms | ✅ | erxuw196-libretv |
-| ✅ | 蕃茄资源 | `https://fqzy.me/api.php/provide/vod` | 1 | 1166ms | ✅ | erxuw196-libretv |
-| ✅ | 精品资源 | `https://www.jingpinx.com/api.php/provide/vod` | 11 | 881ms | ✅ | erxuw196-libretv |
-| ✅ | 玉兔资源 | `https://apiyutu.com/api.php/provide/vod` | 2 | 6125ms | ✅ | erxuw196-libretv |
-| ✅ | lsb资源 | `https://apilsbzy1.com/api.php/provide/vod` | 2 | 5778ms | ✅ | erxuw196-libretv |
-| ✅ | 秒播资源 | `https://api.zeqaht.com/api.php/provide/vod` | 10 | 913ms | ❌ fail(ENOTFOUND) | erxuw196-libretv |
-| ✅ | 滴滴资源 | `https://api.ddapi.cc/api.php/provide/vod` | 4 | 508ms | ✅ | erxuw196-libretv |
-| ✅ | 乐播资源 | `https://lbapi9.com/api.php/provide/vod` | 4098 | 289ms | ✅ | erxuw196-libretv |
-| ⚠️ 无播放地址 | csp_xml_优质 | `https://api.1080zyku.com/inc/api_mac10.php?ac=list` | 6 | 204ms | — | erxuw196-libretv |
-| ✅ | baofeng2 | `https://app.bfzyapi.com/api.php/provide/vod` | 1000 | 497ms | ❌ fail(HTTP 404) | erxuw196-libretv |
-| ✅ | 非凡资源 | `http://ffzy1.tv/api.php/provide/vod` | 4 | 47ms | ❌ fail(HTTP 403) | erxuw196-libretv |
+| ✅ | 最大 | `http://zuidazy.me/api.php/provide/vod` | 127822 | 208ms | ❌ fail(HTTP 403) | haojun-libretv |
+| ❌ 不可达 | 麒麟资源 | `https://www.qlys.cc/api.php/provide/vod` | - | -ms | — | haojun-libretv |
+| ✅ | 无尽资源 | `https://api.wujinapi.com/api.php/provide/vod` | 128586 | 287ms | ❌ fail(HTTP 403) | rss1126-libretv |
+| ✅ | 魔都动漫 | `https://caiji.moduapi.cc/api.php/provide/vod` | 4 | 267ms | ✅ | rss1126-libretv |
+| ✅ | 母鸡资源 | `https://mujiziyuan00.com/api.php/provide/vod` | 6 | 987ms | ✅ | rss1126-libretv |
+| ✅ | 母鸡资源(镜像) | `https://mujiziyuan01.com/api.php/provide/vod` | 6 | 995ms | ✅ | rss1126-libretv |
+| ✅ | 母鸡资源(主站) | `https://mujiziyuan.com/api.php/provide/vod` | 6 | 989ms | ✅ | rss1126-libretv |
+| ✅ | 红牛资源③ | `https://www.hongniuzy3.com/api.php/provide/vod` | 12 | 132ms | ✅ | rss1126-libretv |
+| ✅ | 金鹰点播② | `https://jinyingzy.com/api.php/provide/vod` | 12 | 166ms | ✅ | rss1126-libretv |
+| ✅ | 无尽资源② | `https://api.wujinapi.cc/api.php/provide/vod` | 128586 | 296ms | ❌ fail(HTTP 403) | rss1126-libretv |
+| ✅ | 辣椒资源 | `http://apilj.com/api.php/provide/vod` | 2000 | 297ms | ✅ | erxuw196-libretv |
+| ✅ | 鲨鱼资源 | `https://shayuapi.com/api.php/provide/vod` | 2000 | 315ms | ✅ | erxuw196-libretv |
+| ✅ | 155资源 | `https://155api.com/api.php/provide/vod` | 1304 | 255ms | ✅ | erxuw196-libretv |
+| ✅ | 蕃茄资源 | `https://fqzy.me/api.php/provide/vod` | 1 | 1135ms | ✅ | erxuw196-libretv |
+| ✅ | 精品资源 | `https://www.jingpinx.com/api.php/provide/vod` | 11 | 817ms | ✅ | erxuw196-libretv |
+| ✅ | 玉兔资源 | `https://apiyutu.com/api.php/provide/vod` | 2 | 7849ms | ✅ | erxuw196-libretv |
+| ✅ | lsb资源 | `https://apilsbzy1.com/api.php/provide/vod` | 2 | 6951ms | ✅ | erxuw196-libretv |
+| ✅ | 秒播资源 | `https://api.zeqaht.com/api.php/provide/vod` | 10 | 1256ms | ❌ fail(ENOTFOUND) | erxuw196-libretv |
+| ✅ | 滴滴资源 | `https://api.ddapi.cc/api.php/provide/vod` | 4 | 547ms | ✅ | erxuw196-libretv |
+| ✅ | 乐播资源 | `https://lbapi9.com/api.php/provide/vod` | 4099 | 386ms | ✅ | erxuw196-libretv |
+| ⚠️ 无播放地址 | csp_xml_优质 | `https://api.1080zyku.com/inc/api_mac10.php?ac=list` | 6 | 230ms | — | erxuw196-libretv |
+| ✅ | baofeng2 | `https://app.bfzyapi.com/api.php/provide/vod` | 1000 | 681ms | ❌ fail(HTTP 404) | erxuw196-libretv |
+| ✅ | 非凡资源 | `http://ffzy1.tv/api.php/provide/vod` | 4 | 403ms | ❌ fail(HTTP 403) | erxuw196-libretv |
 | ✅ | 虎牙 | `https://www.huyaapi.com/api.php/provide/vod` | 12 | 26ms | ❌ fail(UND_ERR_SOCKET) | erxuw196-libretv |
-| ✅ | 金鹰资源 | `https://jyzyapi.com/provide/vod/at/json` | 12 | 23ms | ✅ | erxuw196-libretv |
-| ⚠️ 无播放地址 | 电影天堂 | `http://caiji.dyttzyapi.com/api.php/provide/vod/at/json/?ac=list` | 3 | 61ms | — | erxuw196-libretv |
-| ✅ | 360资源 | `https://360zy.com/api.php/seaxml/vod` | 7 | 220ms | ✅ | erxuw196-libretv |
-| ✅ | csp_xml_ikun | `https://ikunzyapi.com/api.php/provide/vod/at/json` | 7 | 113ms | ✅ | erxuw196-libretv |
+| ✅ | 金鹰资源 | `https://jyzyapi.com/provide/vod/at/json` | 12 | 14ms | ✅ | erxuw196-libretv |
+| ⚠️ 无播放地址 | 电影天堂 | `http://caiji.dyttzyapi.com/api.php/provide/vod/at/json/?ac=list` | 3 | 102ms | — | erxuw196-libretv |
+| ✅ | 360资源 | `https://360zy.com/api.php/seaxml/vod` | 7 | 434ms | ✅ | erxuw196-libretv |
+| ✅ | csp_xml_ikun | `https://ikunzyapi.com/api.php/provide/vod/at/json` | 7 | 157ms | ✅ | erxuw196-libretv |
 | ⚠️ 搜索空 | 🎬快车资源 | `https://caiji.kuaichezy.org/api.php/provide/vod` | - | -ms | — | moontv-aggr-lite |
 | ⚠️ 搜索空 | 🎬樱花资源 | `https://m3u8.apiyhzy.com/api.php/provide/vod` | - | -ms | — | moontv-aggr-lite |
 | ⚠️ 搜索空 | 🎬闪电资源 | `https://xsd.sdzyapi.com/api.php/provide/vod` | - | -ms | — | moontv-aggr-lite |
-| ✅ | 🎬神马云 | `https://api.1080zyku.com/inc/apijson.php` | 6 | 204ms | ✅ | moontv-aggr-full |
-| ✅ | 🎬虎牙资源 | `https://www.huyaapi.com/api.php/provide/vod/at/json` | 12 | 197ms | ❌ fail(UND_ERR_SOCKET) | moontv-aggr-full |
-| ✅ | 🎬IK | `https://ikunzyapi.com/api.php/provide/vod` | 7 | 122ms | ✅ | moontv-aggr-full |
+| ✅ | 🎬神马云 | `https://api.1080zyku.com/inc/apijson.php` | 6 | 256ms | ❌ fail(HTTP 403) | moontv-aggr-full |
+| ✅ | 🎬虎牙资源 | `https://www.huyaapi.com/api.php/provide/vod/at/json` | 12 | 242ms | ❌ fail(UND_ERR_SOCKET) | moontv-aggr-full |
+| ✅ | 🎬IK | `https://ikunzyapi.com/api.php/provide/vod` | 7 | 125ms | ✅ | moontv-aggr-full |
 | ⚠️ 搜索空 | 🎬OK资源 | `https://api.okzyw.net/api.php/provide/vod` | - | -ms | — | moontv-aggr-full |
-| ✅ | 🎬大众资源采集接口 | `https://cdn.dzzyapi.com/api.php/provide/vod` | 7 | 54ms | ✅ | moontv-aggr-full |
-| ✅ | 🎬大地资源网络 | `https://dadiapi.com/api.php/provide/vod` | 2000 | 281ms | ✅ | moontv-aggr-full |
-| ✅ | 🎬无广1线 (非凡) | `https://yonghu.ffzyapi8.com/api.php/provide/vod/at/json` | 8 | 1692ms | ❌ fail(HTTP 403) | moontv-aggr-full |
-| ✅ | 🎬淘片资源 | `https://taopianapi.com/cjapi/mc10/vod/json.html` | 7 | 355ms | ❌ fail(HTTP 404) | moontv-aggr-full |
-| ✅ | 🎬黄色资源啊啊 | `https://hsckzy888.com/api.php/provide/vod` | 5 | 683ms | ❌ fail(HTTP 502) | moontv-aggr-full |
-| ✅ | 🎬🔅樱花资源ᴴ | `https://yhzy.cc/api.php/provide/vod` | 7 | 819ms | ✅ | moontv-aggr-full |
-| ✅ | 新极品资源站 | `https://jipinvip1.com/api.php/provide/vod` | 1 | 906ms | ✅ | ziyuanzhan-online |
-| ✅ | 豪华资源站 | `https://haohuazy.com/api.php/provide/vod` | 12 | 202ms | ❌ fail(UND_ERR_SOCKET) | ziyuanzhan-online |
+| ✅ | 🎬大众资源采集接口 | `https://cdn.dzzyapi.com/api.php/provide/vod` | 7 | 153ms | ✅ | moontv-aggr-full |
+| ✅ | 🎬大地资源网络 | `https://dadiapi.com/api.php/provide/vod` | 2000 | 320ms | ✅ | moontv-aggr-full |
+| ✅ | 🎬无广1线 (非凡) | `https://yonghu.ffzyapi8.com/api.php/provide/vod/at/json` | 8 | 1767ms | ❌ fail(HTTP 403) | moontv-aggr-full |
+| ✅ | 🎬淘片资源 | `https://taopianapi.com/cjapi/mc10/vod/json.html` | 7 | 688ms | ❌ fail(HTTP 404) | moontv-aggr-full |
+| ✅ | 🎬黄色资源啊啊 | `https://hsckzy888.com/api.php/provide/vod` | 5 | 665ms | ✅ | moontv-aggr-full |
+| ✅ | 🎬🔅樱花资源ᴴ | `https://yhzy.cc/api.php/provide/vod` | 7 | 1598ms | ✅ | moontv-aggr-full |
+| ✅ | 新极品资源站 | `https://jipinvip1.com/api.php/provide/vod` | 1 | 957ms | ❌ fail(UND_ERR_CONNECT_TIMEOUT) | ziyuanzhan-online |
+| ✅ | 豪华资源站 | `https://haohuazy.com/api.php/provide/vod` | 12 | 262ms | ❌ fail(UND_ERR_SOCKET) | ziyuanzhan-online |
 | ⚠️ 搜索空 | 奶香香资源站 | `https://naixxzy.com/api.php/provide/vod` | - | -ms | — | ziyuanzhan-online |
 | ⚠️ 搜索空 | 索尼采集站 | `https://suonizy.net/api.php/provide/vod` | - | -ms | — | ziyuanzhan-online |
-| ✅ | JKUN资源站 | `https://jkunzyapi.com/api.php/provide/vod` | 2 | 824ms | ✅ | ziyuanzhan-online |
-| ✅ | 大X子资源站 | `https://apidanaizi.com/api.php/provide/vod` | 2 | 1510ms | ✅ | ziyuanzhan-online |
+| ✅ | JKUN资源站 | `https://jkunzyapi.com/api.php/provide/vod` | 2 | 1077ms | ✅ | ziyuanzhan-online |
+| ✅ | 大X子资源站 | `https://apidanaizi.com/api.php/provide/vod` | 2 | 1447ms | ✅ | ziyuanzhan-online |
 | ❌ 不可达 | 细胞网资源站 | `https://www.xxibaozyw.com/api.php/provide/vod` | - | -ms | — | ziyuanzhan-online |
-| ✅ | 黑料资源站 | `https://heiliaozyapi.com/api.php/provide/vod` | 2 | 1014ms | ✅ | ziyuanzhan-online |
+| ✅ | 黑料资源站 | `https://heiliaozyapi.com/api.php/provide/vod` | 2 | 1029ms | ✅ | ziyuanzhan-online |
 | ⚠️ 搜索空 | 茅台资源站 | `https://mtzy5.com/api.php/provide/vod` | - | -ms | — | ziyuanzhan-online |
 | ❌ 不可达 | 豆瓣资源站 | `https://dbzy.tv/api.php/provide/vod` | - | -ms | — | ziyuanzhan-online |
-| ✅ | 森林资源站 | `https://slapibf.com/api.php/provide/vod` | 1863 | 127ms | ✅ | ziyuanzhan-online |
+| ✅ | 森林资源站 | `https://slapibf.com/api.php/provide/vod` | 1863 | 143ms | ✅ | ziyuanzhan-online |
 | ⚠️ 搜索空 | 奥斯卡资源站 | `https://aosikazy.com/api.php/provide/vod` | - | -ms | — | ziyuanzhan-online |
-| ✅ | 桃花资源站 | `https://thzy1.me/api.php/provide/vod` | 1 | 1381ms | ✅ | ziyuanzhan-online |
+| ✅ | 桃花资源站 | `https://thzy1.me/api.php/provide/vod` | 1 | 1291ms | ✅ | ziyuanzhan-online |
 | ❌ 不可达 | 香蕉资源站 | `https://www.xiangjiaozyw.com/api.php/provide/vod` | - | -ms | — | ziyuanzhan-online |
-| ✅ | 麻豆资源站 | `https://91md.me/api.php/provide/vod` | 1 | 531ms | ✅ | ziyuanzhan-online |
-| ✅ | 小鸡资源站 | `https://api.xiaojizy.live/provide/vod` | 87078 | 105ms | ✅ | ziyuanzhan-online |
+| ✅ | 麻豆资源站 | `https://91md.me/api.php/provide/vod` | 1 | 705ms | ✅ | ziyuanzhan-online |
+| ✅ | 小鸡资源站 | `https://api.xiaojizy.live/provide/vod` | 87130 | 404ms | ✅ | ziyuanzhan-online |
 | ❌ 不可达 | 湿乐园资源站 | `https://xxavs.com/api.php/provide/vod` | - | -ms | — | ziyuanzhan-online |
-| ✅ | 番号资源站 | `http://fhapi9.com/api.php/provide/vod` | 3688 | 241ms | ✅ | ziyuanzhan-online |
+| ✅ | 番号资源站 | `http://fhapi9.com/api.php/provide/vod` | 3691 | 254ms | ✅ | ziyuanzhan-online |
 | ⚠️ 搜索空 | 越南资源站 | `https://api.vnzyz.com/api.php/provide/vod` | - | -ms | — | ziyuanzhan-online |
-| ✅ | 杏吧资源站 | `https://json.xingba222.com/api.php/provide/vod` | 1048 | 299ms | ✅ | ziyuanzhan-online |
+| ✅ | 杏吧资源站 | `https://json.xingba222.com/api.php/provide/vod` | 1049 | 389ms | ✅ | ziyuanzhan-online |
 | ❌ 不可达 | 搜av资源站 | `https://api.souavzyw.net/api.php/provide/vod` | - | -ms | — | ziyuanzhan-online |
 | ❌ 不可达 | 白嫖资源站 | `https://www.kxgav.com/api/json.php` | - | -ms | — | ziyuanzhan-online |
 | ❌ 不可达 | 美少女资源站 | `https://www.msnii.com/api/json.php` | - | -ms | — | ziyuanzhan-online |
-| ✅ | 豆豆资源站 | `https://api.douapi.cc/api.php/provide/vod` | 4 | 438ms | ✅ | ziyuanzhan-online |
+| ✅ | 豆豆资源站 | `https://api.douapi.cc/api.php/provide/vod` | 4 | 448ms | ✅ | ziyuanzhan-online |
 | ❌ 不可达 | 黄av资源站 | `https://www.pgxdy.com/api/json.php` | - | -ms | — | ziyuanzhan-online |
 | ❌ 不可达 | X水机资源站 | `https://www.xrbsp.com/api/json.php` | - | -ms | — | ziyuanzhan-online |
 | ❌ 不可达 | 香X儿资源站 | `https://www.gdlsp.com/api/json.php` | - | -ms | — | ziyuanzhan-online |

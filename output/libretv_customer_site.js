@@ -1,5 +1,5 @@
-// 由 maccms-source-checker 自动生成于 2026-12-31T01:33:45.625Z
-// 检测通过 97/149 个接口。仅用于个人学习研究。
+// 由 maccms-source-checker 自动生成于 2027-01-01T01:50:33.425Z
+// 检测通过 97/148 个接口。仅用于个人学习研究。
 const CUSTOMER_SITES = {
     juliang: {
         api: 'https://api.juliang.live/api/provide/vod',
